@@ -12,10 +12,10 @@ or coding agent working in this repository. `CONTRIBUTING.md` has the longer ver
 
 - Work on a branch of this repository, or a branch of your fork. Changes land through a pull
   request.
-- Run `just setup` once. Before you push, run the gate this repository's own section names for a
-  push, with stdin from `/dev/null`: `just check-fast` where the `justfile` has that recipe (`just
-  setup` installs a pre-push hook that runs it), otherwise `just check`. Say in the pull request
-  what you ran and what you left to CI.
+- Run `just setup` once. Before you push, run `just check-fast` where the `justfile` has that recipe
+  (`just setup` installs a pre-push hook that runs it, so cheap failures never reach CI), otherwise
+  the narrowest tests that cover your change, with stdin from `/dev/null`. CI runs the full
+  `just check` on the pull request. Say in the pull request what you ran and what you left to CI.
 - After changing a pull request's base branch, push a commit or run `gh pr update-branch`: the
   required workflow does not restart for a base change, so its check stays missing or stale.
 - The pull request title is a Conventional Commit subject (`fix: ...`, `feat: ...`), using one of
@@ -34,10 +34,13 @@ or coding agent working in this repository. `CONTRIBUTING.md` has the longer ver
   account ids) in code, commits, issues or pull requests. When the repository has
   `.github/privacy/sweep`, run `python3 .github/privacy/sweep --staged` before you commit.
 - Work is tracked in GitHub issues and labels only; there is no project board. The queue is the
-  open issues labelled `ready`, and the other working labels are `blocked`, `needs-owner`, `p1`,
-  `p2` and `p3`. Maintainers and the owner's agents create, label, comment on and close issues
-  with `gh` (`just tracker`, where the repository has it, is a thin wrapper over `gh`), and every
-  close carries a comment or pull request with the evidence. An outside contributor does not label
+  open issues labelled `ready`. Use `labels.managed` in the [fleet label standard](https://github.com/rknightion/.github/blob/main/fleet/repo-settings-standard.json)
+  for names, colours and meanings. Keep one status on each open issue. Pick one area, or two when
+  the work genuinely crosses areas. When an agent claims work as `queued` or `in-progress`, add a
+  comment naming the run or session and the UTC time. Labels do not gate a merge.
+- Maintainers and the owner's agents create, label, comment on and close issues with `gh`
+  (`just tracker`, where the repository has it, is a thin wrapper over `gh`), and every close
+  carries a comment or pull request with the evidence. An outside contributor does not label
   or close issues.
 
 ### Skills
@@ -72,7 +75,7 @@ with `repo-conventions`:
 - `diagnosing-bugs` before you change code to fix a bug or a failing test.
 - `write-tests` before you add or change tests.
 - `audit-tests` before you judge whether a test suite proves what it claims.
-- `refactor-clean` before a refactor, a rename or a dead code cleanup.
+- `refactor-change` before a refactor, a rename or a dead code cleanup.
 - `find-state-machines` when one lifecycle is spread across flags, callbacks or async work.
 - `write-docs` before you write or restructure documentation.
 - `audit-performance` before you change code for speed or memory, or diagnose a slow path.
