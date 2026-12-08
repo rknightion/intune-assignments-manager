@@ -1,0 +1,196 @@
+{
+	"appAssignments": {
+		"@odata.context": "https://graph.microsoft.com/beta/$metadata#deviceAppManagement/mobileApps('00000000-0000-4000-8000-000000000101')/assignments",
+		"value": [
+			{
+				"id": "00000000-0000-4000-8000-000000001001",
+				"intent": "available",
+				"settings": null,
+				"target": {
+					"@odata.type": "#microsoft.graph.groupAssignmentTarget",
+					"groupId": "00000000-0000-4000-8000-000000000201",
+					"deviceAndAppManagementAssignmentFilterId": null,
+					"deviceAndAppManagementAssignmentFilterType": "none"
+				}
+			},
+			{
+				"id": "00000000-0000-4000-8000-000000001002",
+				"intent": "required",
+				"settings": null,
+				"target": {
+					"@odata.type": "#microsoft.graph.allLicensedUsersAssignmentTarget",
+					"deviceAndAppManagementAssignmentFilterId": null,
+					"deviceAndAppManagementAssignmentFilterType": "none"
+				}
+			},
+			{
+				"id": "00000000-0000-4000-8000-000000001003",
+				"intent": "required",
+				"settings": null,
+				"target": {
+					"@odata.type": "#microsoft.graph.exclusionGroupAssignmentTarget",
+					"groupId": "00000000-0000-4000-8000-000000000202",
+					"deviceAndAppManagementAssignmentFilterId": null,
+					"deviceAndAppManagementAssignmentFilterType": "none"
+				}
+			}
+		]
+	},
+	"appAssignmentsPagedTrigger": {
+		"@odata.nextLink": "https://graph.microsoft.com/beta/deviceAppManagement/mobileApps/00000000-0000-4000-8000-000000000101/assignments?$skiptoken=page2",
+		"value": [
+			{
+				"id": "00000000-0000-4000-8000-000000001001",
+				"intent": "available",
+				"settings": null,
+				"target": {
+					"@odata.type": "#microsoft.graph.groupAssignmentTarget",
+					"groupId": "00000000-0000-4000-8000-000000000201",
+					"deviceAndAppManagementAssignmentFilterId": null,
+					"deviceAndAppManagementAssignmentFilterType": "none"
+				}
+			}
+		]
+	},
+	"profileAssignments": {
+		"@odata.context": "https://graph.microsoft.com/beta/$metadata#deviceManagement/configurationPolicies('00000000-0000-4000-8000-000000000102')/assignments",
+		"value": [
+			{
+				"id": "00000000-0000-4000-8000-000000002001",
+				"intent": null,
+				"target": {
+					"@odata.type": "#microsoft.graph.groupAssignmentTarget",
+					"groupId": "00000000-0000-4000-8000-000000000201",
+					"deviceAndAppManagementAssignmentFilterId": "00000000-0000-4000-8000-000000000301",
+					"deviceAndAppManagementAssignmentFilterType": "include"
+				}
+			},
+			{
+				"id": "00000000-0000-4000-8000-000000002002",
+				"intent": null,
+				"target": {
+					"@odata.type": "#microsoft.graph.exclusionGroupAssignmentTarget",
+					"groupId": "00000000-0000-4000-8000-000000000202",
+					"deviceAndAppManagementAssignmentFilterId": null,
+					"deviceAndAppManagementAssignmentFilterType": "none"
+				}
+			}
+		]
+	},
+	"complianceAssignments": {
+		"@odata.context": "https://graph.microsoft.com/beta/$metadata#deviceManagement/deviceCompliancePolicies('00000000-0000-4000-8000-000000000103')/assignments",
+		"value": [
+			{
+				"id": "00000000-0000-4000-8000-000000003001",
+				"target": {
+					"@odata.type": "#microsoft.graph.allDevicesAssignmentTarget",
+					"deviceAndAppManagementAssignmentFilterId": null,
+					"deviceAndAppManagementAssignmentFilterType": "none"
+				}
+			}
+		]
+	},
+	"remediationAssignments": {
+		"@odata.context": "https://graph.microsoft.com/beta/$metadata#deviceManagement/deviceHealthScripts('00000000-0000-4000-8000-000000000104')/assignments",
+		"value": [
+			{
+				"id": "00000000-0000-4000-8000-000000004001",
+				"intent": null,
+				"target": {
+					"@odata.type": "#microsoft.graph.groupAssignmentTarget",
+					"groupId": "00000000-0000-4000-8000-000000000201",
+					"deviceAndAppManagementAssignmentFilterId": null,
+					"deviceAndAppManagementAssignmentFilterType": "none"
+				}
+			}
+		]
+	},
+	"scriptAssignments": {
+		"@odata.context": "https://graph.microsoft.com/beta/$metadata#deviceManagement/deviceManagementScripts('00000000-0000-4000-8000-000000000105')/assignments",
+		"value": []
+	},
+	"pagedApps": {
+		"page1": {
+			"@odata.nextLink": "https://graph.microsoft.com/beta/deviceAppManagement/mobileApps?$skiptoken=page2",
+			"value": [
+				{
+					"id": "00000000-0000-4000-8000-000000000101",
+					"displayName": "Example VPN Client",
+					"description": "Synthetic VPN fixture",
+					"publisher": "Example Publisher",
+					"@odata.type": "#microsoft.graph.win32LobApp",
+					"largeIcon": null,
+					"isAssigned": true,
+					"appAvailability": "global"
+				}
+			]
+		},
+		"page2": {
+			"@odata.nextLink": "https://graph.microsoft.com/beta/deviceAppManagement/mobileApps?$skiptoken=page3",
+			"value": [
+				{
+					"id": "00000000-0000-4000-8000-000000000106",
+					"displayName": "Example Browser",
+					"description": "Synthetic browser fixture",
+					"publisher": "Example Publisher",
+					"@odata.type": "#microsoft.graph.win32LobApp",
+					"largeIcon": null,
+					"isAssigned": false,
+					"appAvailability": "global"
+				}
+			]
+		},
+		"page3": {
+			"value": [
+				{
+					"id": "00000000-0000-4000-8000-000000000107",
+					"displayName": "Example Archive Tool",
+					"description": null,
+					"publisher": "Example Publisher",
+					"@odata.type": "#microsoft.graph.win32LobApp",
+					"largeIcon": null,
+					"isAssigned": false,
+					"appAvailability": "global"
+				}
+			]
+		}
+	},
+	"errors": {
+		"rateLimited": {
+			"error": {
+				"code": "TooManyRequests",
+				"message": "Too many requests from client"
+			}
+		},
+		"unauthorized": {
+			"error": {
+				"code": "InvalidAuthenticationToken",
+				"message": "Access token has expired"
+			}
+		},
+		"forbidden": {
+			"error": {
+				"code": "Forbidden",
+				"message": "Insufficient privileges to complete the operation"
+			}
+		},
+		"notFound": {
+			"error": {
+				"code": "ResourceNotFound",
+				"message": "Assignment resource not found"
+			}
+		},
+		"serverError": {
+			"error": {
+				"code": "InternalServerError",
+				"message": "Transient Graph backend error"
+			}
+		},
+		"badRequest": {
+			"error": {
+				"code": "BadRequest",
+				"message": "Invalid assignment target payload"
+			}
+		}
+	}
+}

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { Shield, Flame, Lock, Radar, ShieldOff, UserCheck } from 'lucide-svelte';
-import type { ConfigurationPolicy } from '#lib/types/graph';
 import type { EndpointSecurityCategory } from '#lib/types/security';
 
 // ─── Types ──────────────────────────────────────────────────────────
@@ -74,11 +73,4 @@ export function getSecurityCategoryInfo(templateFamily: string): SecurityCategor
 
 export function getSecurityCategoryLabel(templateFamily: string): string {
 	return categoryByFamily.get(templateFamily)?.label ?? templateFamily;
-}
-
-export function isEndpointSecurityPolicy(policy: ConfigurationPolicy): boolean {
-	return (
-		policy.templateReference?.templateFamily != null &&
-		categoryByFamily.has(policy.templateReference.templateFamily)
-	);
 }

@@ -79,13 +79,6 @@ export async function loadMoreDevices(
 	};
 }
 
-export async function getDevice(client: GraphClient, deviceId: string): Promise<ManagedDevice> {
-	const response = await client.request<ManagedDevice>(
-		`/deviceManagement/managedDevices/${deviceId}`
-	);
-	return managedDeviceSchema.parse(response) as ManagedDevice;
-}
-
 // ─── Device Detail (Batch) ─────────────────────────────────────────
 
 interface BatchBody {
@@ -158,42 +151,6 @@ export async function getDeviceDetail(
 	}
 
 	return { device, compliancePolicyStates, configurationStates, detectedApps };
-}
-
-// ─── Individual Fetch Functions ────────────────────────────────────
-
-export async function getDeviceCompliancePolicyStates(
-	client: GraphClient,
-	deviceId: string
-): Promise<DeviceCompliancePolicyState[]> {
-	const response = await client.request<GraphPagedResponse<DeviceCompliancePolicyState>>(
-		`/deviceManagement/managedDevices/${deviceId}/deviceCompliancePolicyStates`
-	);
-	return response.value.map(
-		(item) => deviceCompliancePolicyStateSchema.parse(item) as DeviceCompliancePolicyState
-	);
-}
-
-export async function getDeviceConfigurationStates(
-	client: GraphClient,
-	deviceId: string
-): Promise<DeviceConfigurationState[]> {
-	const response = await client.request<GraphPagedResponse<DeviceConfigurationState>>(
-		`/deviceManagement/managedDevices/${deviceId}/deviceConfigurationStates`
-	);
-	return response.value.map(
-		(item) => deviceConfigurationStateSchema.parse(item) as DeviceConfigurationState
-	);
-}
-
-export async function getDeviceDetectedApps(
-	client: GraphClient,
-	deviceId: string
-): Promise<DetectedApp[]> {
-	const response = await client.request<GraphPagedResponse<DetectedApp>>(
-		`/deviceManagement/managedDevices/${deviceId}/detectedApps`
-	);
-	return response.value.map((item) => detectedAppSchema.parse(item) as DetectedApp);
 }
 
 // ─── Remote Device Actions ─────────────────────────────────────────

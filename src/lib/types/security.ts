@@ -10,13 +10,6 @@ export type EndpointSecurityCategory =
 	| 'attackSurfaceReduction'
 	| 'accountProtection';
 
-export interface SecurityCategoryInfo {
-	category: EndpointSecurityCategory;
-	templateFamily: string;
-	label: string;
-	description: string;
-}
-
 // ─── Policy Setting Types ──────────────────────────────────────────
 
 export interface PolicySettingInstance {

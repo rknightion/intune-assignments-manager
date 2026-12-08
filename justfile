@@ -43,27 +43,36 @@ fmt-check:
     pnpm exec prettier --check .
     just --fmt --check
 
-# static analysis (eslint)
+# static analysis (eslint + biome)
 [group('check')]
 [no-exit-message]
 lint:
     pnpm exec eslint .
+    pnpm exec biome lint --error-on-warnings .
 
-# type-check (svelte-check via svelte-kit sync)
+# type-check (strict tsc + svelte-check via svelte-kit sync)
 [group('check')]
 [no-exit-message]
 typecheck:
     pnpm exec svelte-kit sync
+    pnpm exec tsc --noEmit
     pnpm exec svelte-check --tsconfig ./tsconfig.json
 
-# no test suite in this repo (client-side app, no test framework configured)
+# dead-export and unused-file detection (knip v6)
 [group('check')]
+[no-exit-message]
+knip:
+    pnpm exec knip
+
+# run the Vitest behavioural/contract suite
+[group('check')]
+[no-exit-message]
 test filter="":
-    @echo "no tests in this repo"
+    pnpm exec vitest run {{ filter }}
 
 # the full PR gate — exactly what CI enforces
 [group('check')]
-check: fmt-check lint typecheck test
+check: fmt-check lint typecheck knip test
 
 # production build to .svelte-kit/cloudflare
 [group('build')]

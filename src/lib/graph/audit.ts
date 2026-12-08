@@ -28,18 +28,6 @@ export interface AuditFilterOptions {
 
 // ─── Constants ──────────────────────────────────────────────────────
 
-export const AUDIT_CATEGORIES = [
-	'Application',
-	'Compliance',
-	'Device',
-	'DeviceConfiguration',
-	'DeviceIntent',
-	'Enrollment',
-	'Other',
-	'Role',
-	'SoftwareUpdates'
-] as const;
-
 const ASSIGNMENT_FILTER =
 	"componentName eq 'Assignment'" +
 	" or activity eq 'Assign'" +

@@ -22,14 +22,6 @@ export const TIER_3_SCOPES = ['DeviceManagementManagedDevices.ReadWrite.All'] as
 /** Tier 4: Enrollment/Autopilot */
 export const TIER_4_SCOPES = ['DeviceManagementServiceConfig.Read.All'] as const;
 
-/** All known scopes across all tiers */
-export const ALL_SCOPES = [
-	...TIER_1_SCOPES,
-	...TIER_2_SCOPES,
-	...TIER_3_SCOPES,
-	...TIER_4_SCOPES
-] as const;
-
 // ─── Login Configuration ────────────────────────────────────────────
 
 /** Backward-compatible alias — default scopes for graph client token requests */

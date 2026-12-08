@@ -188,7 +188,7 @@ async function fetchCurrentAssignments(
 		// If paginated, fall back to individual fetch
 		if (body['@odata.nextLink']) {
 			try {
-				let fullAssignments;
+				let fullAssignments: FetchedItem['assignments'];
 				if (item.kind === 'app') {
 					fullAssignments = await getAppAssignments(client, item.id);
 				} else if (item.kind === 'compliance') {

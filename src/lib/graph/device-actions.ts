@@ -12,20 +12,6 @@ interface BatchResponseBody {
 }
 
 /**
- * Execute a single device action via Graph API.
- */
-export async function executeDeviceAction(
-	client: GraphClient,
-	deviceId: string,
-	action: DeviceAction
-): Promise<void> {
-	await client.request(`/deviceManagement/managedDevices/${deviceId}/${action}`, {
-		method: 'POST',
-		body: {}
-	});
-}
-
-/**
  * Execute a device action on multiple devices using the Graph batch API.
  * Chunks into batches of 20 (Graph batch limit), tracks progress via callback,
  * and handles 429/5xx errors with retry.

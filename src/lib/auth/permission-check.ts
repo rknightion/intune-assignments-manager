@@ -38,10 +38,3 @@ export async function requestConsent(scopes: string[]): Promise<boolean> {
 		return false;
 	}
 }
-
-/**
- * Get the current set of granted scopes.
- */
-export function getGrantedScopes(): string[] {
-	return [...auth.grantedScopes];
-}

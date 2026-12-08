@@ -70,7 +70,3 @@ export function getAppTypeInfo(odataType: string): AppTypeInfo {
 	const suffix = odataType.replace('#microsoft.graph.', '');
 	return APP_TYPE_MAP[suffix] ?? DEFAULT_APP_TYPE;
 }
-
-export function getAppTypeLabel(odataType: string): string {
-	return getAppTypeInfo(odataType).label;
-}

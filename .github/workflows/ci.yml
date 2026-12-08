@@ -65,6 +65,14 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: just typecheck
 
+      - name: Dead exports
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: just knip
+
+      - name: Test
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: just test
+
       - name: Build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: just build

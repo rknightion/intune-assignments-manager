@@ -2,7 +2,7 @@
 
 import { browser } from '$app/env';
 import { auth } from '#lib/stores/auth.svelte';
-import { hasConsented, hasAllScopes, requestConsent } from '#lib/auth/permission-check';
+import { hasAllScopes, requestConsent } from '#lib/auth/permission-check';
 
 // ─── State ──────────────────────────────────────────────────────────
 
@@ -23,14 +23,6 @@ export const permissions = {
 };
 
 // ─── Derived Checks ─────────────────────────────────────────────────
-
-/**
- * Check if a specific scope has been granted.
- * Reads from auth.grantedScopes reactively.
- */
-export function hasPermission(scope: string): boolean {
-	return hasConsented(scope);
-}
 
 /**
  * Check if all provided scopes have been granted.

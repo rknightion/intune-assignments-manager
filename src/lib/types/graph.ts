@@ -124,14 +124,6 @@ export interface BatchResponseItem {
 	headers?: Record<string, string>;
 }
 
-export interface BatchRequest {
-	requests: BatchRequestItem[];
-}
-
-export interface BatchResponse {
-	responses: BatchResponseItem[];
-}
-
 // ─── Audit Event Types ──────────────────────────────────────────────
 
 export interface AuditActor {

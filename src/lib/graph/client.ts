@@ -84,7 +84,7 @@ async function parseGraphError(
 		const retryAfter = parseInt(response.headers.get('Retry-After') ?? '5', 10);
 		return new RateLimitError({
 			message,
-			retryAfterSeconds: isNaN(retryAfter) ? 5 : retryAfter,
+			retryAfterSeconds: Number.isNaN(retryAfter) ? 5 : retryAfter,
 			requestId
 		});
 	}
@@ -228,7 +228,7 @@ export function createGraphClient(getAccessToken: () => Promise<string>): GraphC
 						if (original) {
 							retryItems.push(original);
 							const retryAfter = parseInt(item.headers?.['Retry-After'] ?? '5', 10);
-							maxRetryAfter = Math.max(maxRetryAfter, isNaN(retryAfter) ? 5 : retryAfter);
+							maxRetryAfter = Math.max(maxRetryAfter, Number.isNaN(retryAfter) ? 5 : retryAfter);
 						}
 					} else {
 						allResponses.push(item);
@@ -236,7 +236,10 @@ export function createGraphClient(getAccessToken: () => Promise<string>): GraphC
 				}
 			}
 
-			if (retryItems.length === 0) break;
+			if (retryItems.length === 0) {
+				pendingRequests = [];
+				break;
+			}
 
 			await sleep(maxRetryAfter * 1000);
 			pendingRequests = retryItems;

@@ -2,28 +2,6 @@
 
 // ─── App Install Status Types ───────────────────────────────────────
 
-export type AppInstallState =
-	| 'installed'
-	| 'failed'
-	| 'notInstalled'
-	| 'uninstallFailed'
-	| 'pendingInstall'
-	| 'unknown'
-	| 'notApplicable';
-
-export interface MobileAppInstallStatus {
-	deviceName: string;
-	deviceId: string;
-	osVersion: string;
-	osDescription: string;
-	installState: AppInstallState;
-	installStateDetail: string;
-	errorCode: number;
-	lastSyncDateTime: string;
-	userName: string;
-	userPrincipalName: string;
-}
-
 export interface MobileAppInstallSummary {
 	installedDeviceCount: number;
 	failedDeviceCount: number;
@@ -113,29 +91,5 @@ export interface DeviceComplianceDeviceStatus {
 	status: string;
 	lastReportedDateTime: string;
 	userPrincipalName: string;
-	complianceGracePeriodExpirationDateTime: string;
-}
-
-export interface SettingStateDeviceSummary {
-	id: string;
-	settingName: string;
-	instancePath: string;
-	compliantDeviceCount: number;
-	conflictDeviceCount: number;
-	errorDeviceCount: number;
-	nonCompliantDeviceCount: number;
-	notApplicableDeviceCount: number;
-	remediatedDeviceCount: number;
-}
-
-export interface DeviceComplianceSettingState {
-	id: string;
-	setting: string;
-	settingName: string;
-	deviceId: string;
-	deviceName: string;
-	userId: string;
-	userPrincipalName: string;
-	state: string;
 	complianceGracePeriodExpirationDateTime: string;
 }
