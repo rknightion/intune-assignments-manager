@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import type { GraphClient } from './client';
-import type { GraphPagedResponse } from '#lib/types/graph';
 import type {
 	MobileAppInstallSummary,
 	IntuneReportResponse,
@@ -9,16 +8,12 @@ import type {
 	AppDeviceInstallStatusRow,
 	DeviceConfigurationDeviceStatus,
 	DeviceConfigurationDeviceOverview,
-	DeviceComplianceDeviceStatus,
-	SettingStateDeviceSummary,
-	DeviceComplianceSettingState
+	DeviceComplianceDeviceStatus
 } from '#lib/types/status';
 import {
 	deviceConfigurationDeviceStatusSchema,
 	deviceConfigurationDeviceOverviewSchema,
-	deviceComplianceDeviceStatusSchema,
-	settingStateDeviceSummarySchema,
-	deviceComplianceSettingStateSchema
+	deviceComplianceDeviceStatusSchema
 } from '#lib/types/status-schemas';
 
 // Config/compliance status endpoints use v1.0
@@ -246,31 +241,5 @@ export async function getComplianceDeviceStatuses(
 	);
 	return items.map(
 		(item) => deviceComplianceDeviceStatusSchema.parse(item) as DeviceComplianceDeviceStatus
-	);
-}
-
-export async function getComplianceSettingSummaries(
-	client: GraphClient,
-	policyId: string
-): Promise<SettingStateDeviceSummary[]> {
-	const response = await client.request<GraphPagedResponse<SettingStateDeviceSummary>>(
-		`/deviceManagement/deviceCompliancePolicies/${policyId}/deviceSettingStateSummaries`,
-		V1
-	);
-	return response.value.map(
-		(item) => settingStateDeviceSummarySchema.parse(item) as SettingStateDeviceSummary
-	);
-}
-
-export async function getComplianceSettingStates(
-	client: GraphClient,
-	summaryId: string
-): Promise<DeviceComplianceSettingState[]> {
-	const response = await client.request<GraphPagedResponse<DeviceComplianceSettingState>>(
-		`/deviceManagement/deviceCompliancePolicySettingStateSummaries/${summaryId}/deviceComplianceSettingStates`,
-		V1
-	);
-	return response.value.map(
-		(item) => deviceComplianceSettingStateSchema.parse(item) as DeviceComplianceSettingState
 	);
 }

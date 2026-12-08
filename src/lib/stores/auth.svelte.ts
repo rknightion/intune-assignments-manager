@@ -2,6 +2,8 @@
 
 import type { AccountInfo } from '@azure/msal-browser';
 import { browser } from '$app/env';
+import { clearFilterCache } from '#lib/stores/filter-cache';
+import { clearGroupCache } from '#lib/stores/group-cache';
 
 // ─── Constants ──────────────────────────────────────────────────────
 
@@ -142,6 +144,8 @@ export async function logout(): Promise<void> {
 		await signOut();
 		account = null;
 		clearScopes();
+		clearFilterCache();
+		clearGroupCache();
 	} catch (err) {
 		console.error('Logout failed:', err);
 		error = err instanceof Error ? err.message : 'Sign-out failed';

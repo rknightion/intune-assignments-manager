@@ -1,0 +1,252 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
+	"files": {
+		"includes": [
+			"src/**",
+			"tests/**",
+			"*.ts",
+			"*.js",
+			"*.json",
+			"!src/app.css",
+			"!build",
+			"!.svelte-kit",
+			"!dist",
+			"!.wrangler",
+			"!site"
+		]
+	},
+	"formatter": {
+		"enabled": false
+	},
+	"assist": {
+		"enabled": false
+	},
+	"html": {
+		"experimentalFullSupportEnabled": true
+	},
+	"linter": {
+		"enabled": true,
+		"rules": {
+			"preset": "recommended",
+			"correctness": {
+				"noNodejsModules": "error",
+				"noProcessGlobal": "error",
+				"noUnusedImports": "error",
+				"noUnusedVariables": "error",
+				"noUnusedFunctionParameters": "error"
+			},
+			"style": {
+				"noNonNullAssertion": "off",
+				"noRestrictedGlobals": {
+					"level": "error",
+					"options": {
+						"deniedGlobals": {
+							"fetch": "Use GraphClient from #lib/graph/client instead of bare fetch()."
+						}
+					}
+				},
+				"noRestrictedImports": {
+					"level": "error",
+					"options": {
+						"paths": {
+							"#lib/graph/client": {
+								"importNames": ["createGraphClient"],
+								"message": "Use getGraphClient() from #lib/stores/graph instead of createGraphClient()."
+							}
+						}
+					}
+				}
+			},
+			"suspicious": {
+				"noExplicitAny": "off"
+			}
+		}
+	},
+	"overrides": [
+		{
+			"includes": ["src/lib/types/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"paths": {
+									"#lib/graph/client": {
+										"importNames": ["createGraphClient"],
+										"message": "Use getGraphClient() from #lib/stores/graph instead of createGraphClient()."
+									}
+								},
+								"patterns": [
+									{
+										"group": [
+											"#lib/graph/*",
+											"#lib/stores/*",
+											"#lib/components/*",
+											"#lib/auth/*",
+											"#lib/utils/*",
+											"$app/*"
+										],
+										"message": "src/lib/types/ is a leaf schema/type layer and must not import higher layers."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/lib/graph/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"paths": {
+									"#lib/graph/client": {
+										"importNames": ["createGraphClient"],
+										"message": "Use getGraphClient() from #lib/stores/graph instead of createGraphClient()."
+									}
+								},
+								"patterns": [
+									{
+										"group": ["#lib/components/*", "#lib/auth/*", "#lib/stores/*", "$app/*"],
+										"message": "src/lib/graph/ must stay decoupled from UI components, auth, stores, and SvelteKit $app."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/lib/graph/errors.ts"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"paths": {
+									"#lib/graph/client": {
+										"importNames": ["createGraphClient"],
+										"message": "Use getGraphClient() from #lib/stores/graph instead of createGraphClient()."
+									}
+								},
+								"patterns": [
+									{
+										"group": ["#lib/components/*", "#lib/auth/*", "$app/*"],
+										"message": "src/lib/graph/ must stay decoupled from UI components, auth, and SvelteKit $app."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/lib/utils/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"paths": {
+									"#lib/graph/client": {
+										"importNames": ["createGraphClient"],
+										"message": "Use getGraphClient() from #lib/stores/graph instead of createGraphClient()."
+									}
+								},
+								"patterns": [
+									{
+										"group": ["#lib/components/*", "#lib/auth/*", "$app/*"],
+										"message": "src/lib/utils/ must stay decoupled from UI components, auth, and SvelteKit $app."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/lib/stores/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"paths": {
+									"#lib/graph/client": {
+										"importNames": ["createGraphClient"],
+										"message": "Use getGraphClient() from #lib/stores/graph instead of createGraphClient()."
+									}
+								},
+								"patterns": [
+									{
+										"group": ["#lib/components/*"],
+										"message": "src/lib/stores/ must not import UI components."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/lib/stores/graph.ts"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": "off"
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/lib/graph/client.ts"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedGlobals": "off"
+					}
+				}
+			}
+		},
+		{
+			"includes": ["**/*.svelte"],
+			"linter": {
+				"rules": {
+					"a11y": {
+						"recommended": false
+					},
+					"style": {
+						"noRestrictedGlobals": "off"
+					}
+				}
+			}
+		},
+		{
+			"includes": ["tests/**", "*.config.*", "eslint.config.js"],
+			"linter": {
+				"rules": {
+					"correctness": {
+						"noNodejsModules": "off",
+						"noProcessGlobal": "off"
+					},
+					"style": {
+						"noRestrictedGlobals": "off",
+						"noRestrictedImports": "off"
+					}
+				}
+			}
+		}
+	]
+}

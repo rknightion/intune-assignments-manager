@@ -118,8 +118,3 @@ export async function acquireToken(scopes: string[]): Promise<TokenResult> {
 		throw error;
 	}
 }
-
-export function getAccount(): AccountInfo | null {
-	if (!msalInstance) return null;
-	return msalInstance.getActiveAccount();
-}

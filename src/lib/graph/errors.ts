@@ -53,6 +53,7 @@ export class PermissionError extends GraphApiError {
 	}
 }
 
+/** @public Dispatches a user-friendly toast notification for a Graph API error. */
 export function notifyGraphError(error: unknown): void {
 	// Lazy import to avoid circular dependency at module load time
 	import('#lib/stores/notifications.svelte').then(({ notifyError }) => {

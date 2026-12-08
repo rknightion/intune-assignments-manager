@@ -107,29 +107,6 @@ export const assignmentFilterSchema = z.looseObject({
 	rule: z.string()
 });
 
-// ─── Graph Paged Response Schema Factory ────────────────────────────
-
-export function graphPagedResponseSchema<T extends z.ZodType>(itemSchema: T) {
-	return z.object({
-		value: z.array(itemSchema),
-		'@odata.nextLink': z.string().optional(),
-		'@odata.count': z.number().optional()
-	});
-}
-
-// ─── Batch Schemas ──────────────────────────────────────────────────
-
-export const batchResponseItemSchema = z.looseObject({
-	id: z.string(),
-	status: z.number(),
-	body: z.unknown(),
-	headers: z.record(z.string(), z.string()).optional()
-});
-
-export const batchResponseSchema = z.object({
-	responses: z.array(batchResponseItemSchema)
-});
-
 // ─── Audit Event Schemas ───────────────────────────────────────────
 
 export const auditPropertySchema = z.looseObject({

@@ -79,6 +79,7 @@ export const SCOPE_DESCRIPTIONS: Record<string, string> = {
 // ─── Utility Functions ─────────────────────────────────────────────
 
 /**
+ * @public
  * Returns the scopes required for a given feature route.
  * Returns an empty array for routes that only need Tier 1 (sign-in) scopes.
  */
@@ -92,6 +93,7 @@ export function getRequiredScopes(feature: string): string[] {
 }
 
 /**
+ * @public
  * Returns the PermissionTier that contains the given scope,
  * or undefined if the scope is not in any tier.
  */
@@ -100,6 +102,7 @@ export function getTierForScope(scope: string): PermissionTier | undefined {
 }
 
 /**
+ * @public
  * Returns the PermissionTier for a given tier ID.
  */
 export function getTierById(id: number): PermissionTier | undefined {

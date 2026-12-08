@@ -72,14 +72,6 @@ export function notifyWarning(title: string, message?: string): string {
 	return notify({ type: 'warning', title, message });
 }
 
-export function notifyInfo(title: string, message?: string): string {
-	return notify({ type: 'info', title, message });
-}
-
 export function dismiss(id: string): void {
 	items = items.filter((n) => n.id !== id);
-}
-
-export function dismissAll(): void {
-	items = [];
 }
