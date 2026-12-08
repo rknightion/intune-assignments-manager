@@ -9,7 +9,7 @@
 # Renovate window produces PRs that are guaranteed to fail CI until they age out.
 # That is not theoretical - it happened here on eslint@10.8.1 (2026-08-08) when
 # the fleet cooldown was 12h against pnpm 11's untouched 1440.
-minimumReleaseAge: 360
+minimumReleaseAge: 0
 
 # pnpm 10+ reads project settings from here rather than package.json.
 
