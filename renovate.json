@@ -6,6 +6,11 @@
 			"description": "Hold TypeScript on 6.x. TS 7.0 broke BOTH quality gates at once: typescript-eslint (see typescript-eslint/typescript-eslint#10940) refuses to load, and svelte-check demands a TS6+TS7 side-by-side install plus a --tsgo flag. Both tools were already at their latest published versions, so there was nothing to upgrade to - the only fix was pinning TypeScript back. pnpm build still passed throughout, because Vite strips types without checking them, so the breakage was silent. Lift this once typescript-eslint ships TS >=7.1 support AND svelte-check supports TS 7 without the side-by-side dance.",
 			"matchPackageNames": ["typescript"],
 			"allowedVersions": "<7.0.0"
+		},
+		{
+			"description": "Hold @sveltejs/adapter-cloudflare on 9.x. Version 10 depends on @cloudflare/vite-plugin v2, which no longer reads Wrangler configuration files: this project's wrangler.toml would have to move to a cloudflare.config.ts (npx cf migrate) before the adapter can build. Lift this with that migration. See https://github.com/sveltejs/kit/pull/17707 and the @cloudflare/vite-plugin 2.0.0 changelog, https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/CHANGELOG.md#200.",
+			"matchPackageNames": ["@sveltejs/adapter-cloudflare"],
+			"allowedVersions": "<10.0.0"
 		}
 	]
 }
