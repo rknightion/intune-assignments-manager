@@ -1,41 +1,70 @@
-# Intune Assignments Manager
+# Intune Assignments Manager - Bulk assignment tool for Microsoft Intune
 
-A browser-based tool for bulk-managing Microsoft Intune app and configuration profile
-assignments through the Microsoft Graph API.
+[![Documentation](https://img.shields.io/badge/docs-m7kni.io-003f40)](https://m7kni.io/intune-assignments-manager/)
+[![CI](https://github.com/rknightion/intune-assignments-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/rknightion/intune-assignments-manager/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/rknightion/intune-assignments-manager/badge)](https://scorecard.dev/viewer/?uri=github.com/rknightion/intune-assignments-manager)
+[![Licence: AGPL-3.0-only](https://img.shields.io/github/license/rknightion/intune-assignments-manager)](LICENSE)
 
-Intune's own console makes you edit assignments one app or profile at a time. This does it
-in bulk: select any number of apps, configuration profiles, compliance policies or endpoint
-security policies, pick the groups and filters, review the merged result, and apply.
+A browser-based, client-side web application for bulk-managing Microsoft Intune app, policy and
+script assignments through the Microsoft Graph API.
 
-**Documentation: <https://m7kni.io/intune-assignments-manager/>**
+The Microsoft Intune admin centre edits assignments one item at a time. Intune Assignments Manager
+lets you select any number of apps, policies or scripts, target Entra ID groups, `All Devices` or
+`All Users` with optional assignment filters, review a computed diff and conflicts, and apply
+changes safely in bulk. Everything runs in your browser - there is no backend, no database and no
+third-party relay for tokens or tenant data.
+
+Built for interactive, delegated-user administration rather than unattended CI pipelines - see
+[When to use this](https://m7kni.io/intune-assignments-manager/comparison/) for how it fits
+alongside the Intune admin centre and Graph PowerShell scripts.
+
+**Documentation:** <https://m7kni.io/intune-assignments-manager/>
 
 ## How it works
 
-Everything runs client-side. There is no server, no backend and no database — the app is a
-static SvelteKit build deployed to Cloudflare Pages. It authenticates you directly against
-Microsoft Entra ID with the OAuth2 authorization code flow with PKCE, and every Graph API
-call goes from your browser to Microsoft. No token or tenant data ever reaches a third party.
+The application is a static SvelteKit build deployed to Cloudflare Pages. It authenticates directly
+against Microsoft Entra ID with MSAL.js (OAuth2 authorisation code flow with PKCE), and every
+Microsoft Graph `/beta` request goes directly from your browser to Microsoft.
 
-Graph's `assign` endpoint **replaces** an item's entire assignment list rather than adding to
-it, so the bulk flow always fetches current assignments first, merges your changes in, flags
-conflicts, and only then writes back.
+Microsoft Graph's `/assign` endpoint **replaces** an item's entire assignment list rather than
+adding to it. To avoid overwriting existing targets, the bulk flow always runs in three phases:
+batch-fetch current assignments, merge your changes and flag conflicts in the browser, then
+batch-POST the merged list after you review the diff.
 
-## Features
+```mermaid
+flowchart LR
+    Browser["Browser (SvelteKit SPA + MSAL.js)"]
+    Entra["Microsoft Entra ID"]
+    Fetch["1. Batch GET current assignments"]
+    Merge["2. Merge & flag conflicts in browser"]
+    Apply["3. Batch POST merged list to /assign"]
+    Graph["Microsoft Graph /beta (Intune)"]
 
-- Browse mobile apps, Settings Catalog configuration profiles, compliance policies, endpoint
-  security policies and managed devices across the tenant
-- Bulk assignment wizard with conflict detection and a review step before anything is written
-- CSV import for assignments defined outside the app
-- Assignment filters, including/excluding groups, and `allDevices` / `allUsers` targets
-- App install status reporting via the Intune Reports API
-- Intune audit log browsing
-- Incremental consent — extra Graph scopes are only requested when a feature needs them
+    Browser -->|"OAuth2 PKCE (delegated)"| Entra
+    Entra -->|"Access token"| Browser
+    Browser --> Fetch
+    Fetch --> Graph
+    Graph -->|"Existing targets"| Merge
+    Merge -->|"Reviewed diff"| Apply
+    Apply --> Graph
+```
+
+## Capabilities
+
+| Area                              | What it covers                                                                                                                                                                                                                                                                                                                           |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bulk assignment wizard**        | Assign mobile apps, Settings Catalog configuration profiles, compliance policies, endpoint security policies, Windows update rings, remediation scripts and platform scripts across Entra ID groups, `All Devices` and `All Users`, with inclusions, exclusions, assignment filters, replace mode and conflict resolution before writing |
+| **CSV import and export**         | Export current assignments to CSV for review or backup, and import CSV definitions for repeatable workflows ([CSV guide](https://m7kni.io/intune-assignments-manager/csv/))                                                                                                                                                              |
+| **Policy comparison**             | Compare settings and assignments side by side across configuration profiles, compliance policies and endpoint security policies, with CSV export                                                                                                                                                                                         |
+| **Devices and Autopilot**         | Browse managed device inventory, run remote device actions and inspect Windows Autopilot deployments                                                                                                                                                                                                                                     |
+| **Status, reports and audit log** | Track app install and deployment status via the Intune Reports API, generate tenant reports and filter Intune audit events                                                                                                                                                                                                               |
+| **Incremental consent**           | Four permission tiers request only the delegated Graph scopes needed for each area ([Permissions](https://m7kni.io/intune-assignments-manager/permissions/) and [Security](https://m7kni.io/intune-assignments-manager/security/))                                                                                                       |
 
 ## Running it locally
 
-Requires [pnpm](https://pnpm.io/) and an Entra ID app registration (see the
+Requires [pnpm](https://pnpm.io/) and a Microsoft Entra ID app registration (see the
 [authentication docs](https://m7kni.io/intune-assignments-manager/authentication/) for the
-redirect URI and API permissions it needs).
+redirect URI and delegated API permissions).
 
 ```sh
 git clone https://github.com/rknightion/intune-assignments-manager.git
@@ -45,28 +74,29 @@ cp .env.example .env   # then set PUBLIC_ENTRA_CLIENT_ID
 pnpm dev
 ```
 
-Other commands:
+Other tasks via `just`:
 
 ```sh
 just build      # production build to .svelte-kit/cloudflare
-just typecheck  # TypeScript / svelte-check
-just lint       # ESLint
+just typecheck  # TypeScript (tsc) and svelte-check
+just lint       # ESLint and Biome
 just fmt        # Prettier (in place)
-just check      # the full gate — everything CI enforces
+just test       # Vitest contract suite
+just check      # full PR gate (fmt-check, lint, typecheck, knip, test)
 ```
 
 Run `just --list` for the complete task surface.
 
 ## Contributing
 
-Issues and pull requests are welcome. See the
-[development docs](https://m7kni.io/intune-assignments-manager/development/) for the
-architecture overview and conventions.
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[development docs](https://m7kni.io/intune-assignments-manager/development/) for the architecture
+overview and conventions.
 
-## License
+## Licence
 
 Licensed under the GNU Affero General Public License v3.0 only. See [LICENSE](LICENSE).
 
-Because this is network-deployed software, the AGPL's section 13 applies: if you run a
-modified version and let others use it over a network, you must offer them the source of
-your modified version.
+Because this is network-deployed software, section 13 of the AGPL applies: if you run a modified
+version and let others use it over a network, you must offer them the source of your modified
+version.
