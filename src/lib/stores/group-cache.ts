@@ -39,7 +39,8 @@ export async function resolveGroupNames(
 				result.set(groupId, parsed.displayName);
 			} else {
 				const fallback = `Unknown group (${groupId.slice(0, 8)}...)`;
-				cache.set(groupId, fallback);
+				// Throttling and server errors pass; only a missing group is remembered.
+				if (response.status === 404) cache.set(groupId, fallback);
 				result.set(groupId, fallback);
 			}
 		}

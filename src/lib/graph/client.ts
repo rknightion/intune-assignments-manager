@@ -2,6 +2,7 @@
 
 import type { BatchRequestItem, BatchResponseItem, GraphPagedResponse } from '#lib/types/graph';
 import { GraphApiError, RateLimitError, AuthenticationError, PermissionError } from './errors';
+import { assertGraphUrl } from './query';
 
 const GRAPH_BASE = 'https://graph.microsoft.com';
 const GRAPH_BASE_URL = `${GRAPH_BASE}/beta`;
@@ -23,6 +24,8 @@ export interface RequestOptions {
 
 export interface FetchAllOptions extends RequestOptions {
 	maxPages?: number;
+	/** Called when `maxPages` was reached with further pages unread. */
+	onTruncated?: () => void;
 }
 
 export interface BatchOptions {
@@ -47,7 +50,10 @@ function buildUrl(
 	version?: GraphApiVersion
 ): string {
 	const baseUrl = version ? `${GRAPH_BASE}/${version}` : GRAPH_BASE_URL;
-	const url = new URL(baseUrl + path);
+	// List pages pass `@odata.nextLink` straight back in; it is already a full URL.
+	const isLink = path.startsWith('https://');
+	if (isLink) assertGraphUrl(path);
+	const url = new URL(isLink ? path : baseUrl + path);
 	if (params) {
 		for (const [key, value] of Object.entries(params)) {
 			url.searchParams.set(key, value);
@@ -127,7 +133,8 @@ export function createGraphClient(getAccessToken: () => Promise<string>): GraphC
 			const response = await fetch(url, {
 				method,
 				headers,
-				body: body !== undefined ? JSON.stringify(body) : undefined
+				body: body !== undefined ? JSON.stringify(body) : undefined,
+				redirect: 'error'
 			});
 
 			if (response.ok) {
@@ -166,7 +173,7 @@ export function createGraphClient(getAccessToken: () => Promise<string>): GraphC
 	}
 
 	async function fetchAll<T>(path: string, options?: FetchAllOptions): Promise<T[]> {
-		const { maxPages = DEFAULT_MAX_PAGES, ...requestOptions } = options ?? {};
+		const { maxPages = DEFAULT_MAX_PAGES, onTruncated, ...requestOptions } = options ?? {};
 		const items: T[] = [];
 
 		const firstPage = await request<GraphPagedResponse<T>>(path, requestOptions);
@@ -176,8 +183,10 @@ export function createGraphClient(getAccessToken: () => Promise<string>): GraphC
 		let pageCount = 1;
 
 		while (nextLink && pageCount < maxPages) {
+			assertGraphUrl(nextLink);
 			const token = await getAccessToken();
 			const response = await fetch(nextLink, {
+				redirect: 'error',
 				headers: {
 					Authorization: `Bearer ${token}`,
 					ConsistencyLevel: 'eventual'
@@ -194,6 +203,8 @@ export function createGraphClient(getAccessToken: () => Promise<string>): GraphC
 			nextLink = page['@odata.nextLink'];
 			pageCount++;
 		}
+
+		if (nextLink) onTruncated?.();
 
 		return items;
 	}

@@ -58,6 +58,10 @@ The export includes one row per assignment: each combination of item + target gr
 !!! tip "Backup before bulk changes"
 Export your current assignments before running a bulk assignment. This gives you a CSV backup you can re-import if you need to revert.
 
+### Names that look like formulas
+
+Spreadsheets treat a cell that starts with `=`, `+`, `-`, `@`, a tab or a line break as a formula. Exports put an apostrophe in front of such text, so it opens as text; plain numbers are left as they are. Import looks for a name exactly as written first, then without that apostrophe, so exported assignment files still match. If both forms exist, a row without an ID is rejected: add the ID to say which you mean. Excel can drop the protection if you save the file and open it again.
+
 ## Import
 
 ### How to Import

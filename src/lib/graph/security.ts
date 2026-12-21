@@ -14,7 +14,8 @@ export { getConfigPolicy, getConfigAssignments, assignConfigPolicy } from './con
 
 export async function listSecurityPolicies(
 	client: GraphClient,
-	category?: EndpointSecurityCategory
+	category?: EndpointSecurityCategory,
+	onTruncated?: () => void
 ): Promise<ConfigurationPolicy[]> {
 	let filter: string;
 
@@ -37,7 +38,8 @@ export async function listSecurityPolicies(
 				$filter: filter,
 				$select:
 					'id,name,description,platforms,technologies,roleScopeTagIds,settingCount,isAssigned,templateReference'
-			}
+			},
+			onTruncated
 		}
 	);
 

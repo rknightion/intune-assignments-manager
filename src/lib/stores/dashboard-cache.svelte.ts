@@ -5,7 +5,12 @@ import type { AuditEvent } from '#lib/types/graph';
 const CACHE_KEY = 'dashboard-cache';
 const CACHE_TTL = 15 * 60 * 1000; // 15 minutes
 
+export type CountKey = 'apps' | 'profiles' | 'compliance' | 'security';
+
 interface DashboardCacheData {
+	account: string;
+	/** Counts that stopped at the page cap and are therefore lower bounds. */
+	partial: CountKey[];
 	appCount: number;
 	profileCount: number;
 	complianceCount: number;
@@ -22,27 +27,63 @@ function createDashboardCache() {
 	let recentActivity = $state<AuditEvent[]>([]);
 	let loading = $state(false);
 	let error = $state<string | null>(null);
+	let partial = $state<CountKey[]>([]);
+	let account: string | null = null;
 
-	function loadFromLocalStorage(): boolean {
+	function resetData() {
+		appCount = null;
+		profileCount = null;
+		complianceCount = null;
+		securityCount = null;
+		recentActivity = [];
+		partial = [];
+		error = null;
+	}
+
+	function removeStored() {
 		try {
-			const raw = localStorage.getItem(CACHE_KEY);
-			if (!raw) return false;
-			const data: DashboardCacheData = JSON.parse(raw);
-			if (Date.now() - data.timestamp > CACHE_TTL) return false;
-			appCount = data.appCount;
-			profileCount = data.profileCount;
-			complianceCount = data.complianceCount;
-			securityCount = data.securityCount;
-			recentActivity = data.recentActivity;
-			return true;
+			localStorage.removeItem(CACHE_KEY);
 		} catch {
-			return false;
+			// ignore
 		}
 	}
 
+	function markPartial(key: CountKey, truncated: boolean) {
+		const others = partial.filter((k) => k !== key);
+		partial = truncated ? [...others, key] : others;
+	}
+
+	/** The stored entry, unless it has expired or belongs to someone else. */
+	function readStored(): DashboardCacheData | null {
+		try {
+			const raw = localStorage.getItem(CACHE_KEY);
+			if (!raw) return null;
+			const data: DashboardCacheData = JSON.parse(raw);
+			if (data.account === account && Date.now() - data.timestamp <= CACHE_TTL) return data;
+		} catch {
+			// Corrupt data; discard below
+		}
+		removeStored();
+		return null;
+	}
+
+	function loadFromLocalStorage(): boolean {
+		const data = readStored();
+		if (!data) return false;
+		appCount = data.appCount;
+		profileCount = data.profileCount;
+		complianceCount = data.complianceCount;
+		securityCount = data.securityCount;
+		recentActivity = data.recentActivity;
+		partial = data.partial ?? [];
+		return true;
+	}
+
 	function saveToLocalStorage() {
-		if (appCount === null || profileCount === null) return;
+		if (account === null || appCount === null || profileCount === null) return;
 		const data: DashboardCacheData = {
+			account,
+			partial,
 			appCount: appCount ?? 0,
 			profileCount: profileCount ?? 0,
 			complianceCount: complianceCount ?? 0,
@@ -82,6 +123,19 @@ function createDashboardCache() {
 
 		loadFromLocalStorage,
 
+		isPartial(key: CountKey) {
+			return partial.includes(key);
+		},
+
+		/** Called on every account change, including sign-out (`null`). */
+		useAccount(id: string | null) {
+			if (id !== account) {
+				account = id;
+				resetData();
+			}
+			readStored();
+		},
+
 		setLoading(v: boolean) {
 			loading = v;
 		},
@@ -90,7 +144,14 @@ function createDashboardCache() {
 			error = e;
 		},
 
-		setCounts(apps: number, profiles: number, compliance: number, security: number) {
+		setCounts(
+			apps: number,
+			profiles: number,
+			compliance: number,
+			security: number,
+			truncated: CountKey[] = []
+		) {
+			partial = truncated;
 			appCount = apps;
 			profileCount = profiles;
 			complianceCount = compliance;
@@ -104,28 +165,21 @@ function createDashboardCache() {
 		},
 
 		/** Update app/profile counts as a side-effect from list pages */
-		updateAppCount(count: number) {
+		updateAppCount(count: number, truncated = false) {
 			appCount = count;
+			markPartial('apps', truncated);
 			saveToLocalStorage();
 		},
 
-		updateProfileCount(count: number) {
+		updateProfileCount(count: number, truncated = false) {
 			profileCount = count;
+			markPartial('profiles', truncated);
 			saveToLocalStorage();
 		},
 
 		clearCache() {
-			appCount = null;
-			profileCount = null;
-			complianceCount = null;
-			securityCount = null;
-			recentActivity = [];
-			error = null;
-			try {
-				localStorage.removeItem(CACHE_KEY);
-			} catch {
-				// ignore
-			}
+			resetData();
+			removeStored();
 		}
 	};
 }

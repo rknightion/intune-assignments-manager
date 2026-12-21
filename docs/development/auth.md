@@ -181,7 +181,7 @@ The flow:
 4. Newly granted scopes are merged into the cumulative scope set
 
 !!! note "Scope accumulation"
-MSAL returns only the scopes for the specific resource requested, not all previously granted scopes. The auth store maintains a cumulative union of all granted scopes across all `acquireToken` calls, persisted to `localStorage` under the key `intune-granted-scopes`.
+MSAL returns only the scopes for the specific resource requested, not all previously granted scopes. The auth store maintains a cumulative union of all granted scopes across all `acquireToken` calls, persisted to `localStorage` under the key `intune-granted-scopes` together with the account they belong to. They are discarded on sign-out or when a different account signs in.
 
 ## Permission Tiers
 

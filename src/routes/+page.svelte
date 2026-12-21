@@ -18,7 +18,7 @@
 	} from 'lucide-svelte';
 	import { auth } from '#lib/stores/auth.svelte';
 	import { getGraphClient } from '#lib/stores/graph';
-	import { dashboardCache } from '#lib/stores/dashboard-cache.svelte';
+	import { dashboardCache, type CountKey } from '#lib/stores/dashboard-cache.svelte';
 	import { toFriendlyMessage } from '#lib/graph/errors';
 	import { listAuditEvents, buildAssignmentFilter } from '#lib/graph/audit';
 	import { listCompliancePolicies } from '#lib/graph/compliance';
@@ -48,16 +48,23 @@
 
 		dashboardCache.setLoading(true);
 		dashboardCache.setError(null);
+		const accountId = auth.account?.homeAccountId;
+		const truncated: CountKey[] = [];
+		const cappedAt = (key: CountKey) => () => truncated.push(key);
 
 		try {
 			const client = getGraphClient();
 
 			const [apps, profiles, compliancePolicies, securityPolicies, auditResult] = await Promise.all(
 				[
-					client.fetchAll<MobileApp>('/deviceAppManagement/mobileApps'),
-					client.fetchAll<ConfigurationPolicy>('/deviceManagement/configurationPolicies'),
-					listCompliancePolicies(client),
-					listSecurityPolicies(client),
+					client.fetchAll<MobileApp>('/deviceAppManagement/mobileApps', {
+						onTruncated: cappedAt('apps')
+					}),
+					client.fetchAll<ConfigurationPolicy>('/deviceManagement/configurationPolicies', {
+						onTruncated: cappedAt('profiles')
+					}),
+					listCompliancePolicies(client, { onTruncated: cappedAt('compliance') }),
+					listSecurityPolicies(client, undefined, cappedAt('security')),
 					listAuditEvents(client, {
 						filter: buildAssignmentFilter(),
 						top: 5
@@ -65,11 +72,15 @@
 				]
 			);
 
+			// The account changed while this was loading: these results are not for it.
+			if (auth.account?.homeAccountId !== accountId) return;
+
 			dashboardCache.setCounts(
 				apps.length,
 				profiles.length,
 				compliancePolicies.length,
-				securityPolicies.length
+				securityPolicies.length,
+				truncated
 			);
 			dashboardCache.setRecentActivity(auditResult.events);
 		} catch (err) {
@@ -78,6 +89,11 @@
 			dashboardCache.setLoading(false);
 			refreshing = false;
 		}
+	}
+
+	function statValue(count: number | null, key: CountKey): number | string {
+		if (count === null) return '---';
+		return dashboardCache.isPartial(key) ? `${count}+` : count;
 	}
 
 	function handleRefresh() {
@@ -139,20 +155,24 @@
 		</div>
 	{:else}
 		<div class="mb-8 grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-4">
-			<StatCard label="Total Apps" value={dashboardCache.appCount ?? '---'} icon={AppWindow} />
+			<StatCard
+				label="Total Apps"
+				value={statValue(dashboardCache.appCount, 'apps')}
+				icon={AppWindow}
+			/>
 			<StatCard
 				label="Config Profiles"
-				value={dashboardCache.profileCount ?? '---'}
+				value={statValue(dashboardCache.profileCount, 'profiles')}
 				icon={Settings}
 			/>
 			<StatCard
 				label="Compliance Policies"
-				value={dashboardCache.complianceCount ?? '---'}
+				value={statValue(dashboardCache.complianceCount, 'compliance')}
 				icon={ShieldCheck}
 			/>
 			<StatCard
 				label="Security Policies"
-				value={dashboardCache.securityCount ?? '---'}
+				value={statValue(dashboardCache.securityCount, 'security')}
 				icon={Swords}
 			/>
 		</div>

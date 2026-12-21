@@ -3,6 +3,7 @@
 import type { GraphClient } from './client';
 import type { AuditEvent } from '#lib/types/graph';
 import { auditEventSchema } from '#lib/types/schemas';
+import { assertGraphUrl, isoDate, odataString } from './query';
 
 // ─── Types ──────────────────────────────────────────────────────────
 
@@ -44,15 +45,15 @@ export function buildAuditFilter(options: AuditFilterOptions): string | undefine
 	}
 
 	if (options.categories && options.categories.length > 0) {
-		const categoryParts = options.categories.map((c) => `category eq '${c}'`);
+		const categoryParts = options.categories.map((c) => `category eq '${odataString(c)}'`);
 		parts.push(`(${categoryParts.join(' or ')})`);
 	}
 
 	if (options.dateFrom) {
-		parts.push(`activityDateTime ge ${options.dateFrom}T00:00:00Z`);
+		parts.push(`activityDateTime ge ${isoDate(options.dateFrom)}T00:00:00Z`);
 	}
 	if (options.dateTo) {
-		parts.push(`activityDateTime le ${options.dateTo}T23:59:59Z`);
+		parts.push(`activityDateTime le ${isoDate(options.dateTo)}T23:59:59Z`);
 	}
 
 	return parts.length > 0 ? parts.join(' and ') : undefined;
@@ -63,10 +64,10 @@ export function buildAssignmentFilter(dateFrom?: string, dateTo?: string): strin
 	parts.push(`(${ASSIGNMENT_FILTER})`);
 
 	if (dateFrom) {
-		parts.push(`activityDateTime ge ${dateFrom}T00:00:00Z`);
+		parts.push(`activityDateTime ge ${isoDate(dateFrom)}T00:00:00Z`);
 	}
 	if (dateTo) {
-		parts.push(`activityDateTime le ${dateTo}T23:59:59Z`);
+		parts.push(`activityDateTime le ${isoDate(dateTo)}T23:59:59Z`);
 	}
 
 	return parts.join(' and ');
@@ -114,6 +115,7 @@ export async function fetchAuditNextPage(
 ): Promise<AuditPageResult> {
 	// nextLink is a full URL like https://graph.microsoft.com/beta/deviceManagement/...
 	// Strip the base to get a path compatible with client.request()
+	assertGraphUrl(nextLink);
 	const url = new URL(nextLink);
 	const pathAndQuery = url.pathname.replace(/^\/beta/, '') + url.search;
 

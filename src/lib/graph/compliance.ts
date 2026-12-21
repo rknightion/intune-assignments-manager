@@ -18,6 +18,7 @@ export interface ListCompliancePoliciesOptions {
 	search?: string;
 	top?: number;
 	select?: string[];
+	onTruncated?: () => void;
 }
 
 // ─── API Functions ──────────────────────────────────────────────────
@@ -43,7 +44,7 @@ export async function listCompliancePolicies(
 
 	const items = await client.fetchAll<DeviceCompliancePolicy>(
 		'/deviceManagement/deviceCompliancePolicies',
-		{ params }
+		{ params, onTruncated: options?.onTruncated }
 	);
 
 	return items.map((item) => deviceCompliancePolicySchema.parse(item) as DeviceCompliancePolicy);

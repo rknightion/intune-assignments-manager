@@ -15,6 +15,7 @@ import {
 	deviceConfigurationDeviceOverviewSchema,
 	deviceComplianceDeviceStatusSchema
 } from '#lib/types/status-schemas';
+import { odataString } from './query';
 
 // Config/compliance status endpoints use v1.0
 const V1 = { version: 'v1.0' as const };
@@ -98,7 +99,7 @@ export async function getAppInstallSummary(
 		{
 			method: 'POST',
 			body: {
-				filter: `(ApplicationId eq '${appId}')`,
+				filter: `(ApplicationId eq '${odataString(appId)}')`,
 				select: [
 					'ApplicationId',
 					'FailedDeviceCount',
@@ -164,7 +165,7 @@ export async function getAppDeviceInstallStatuses(
 				'HexErrorCode',
 				'LastModifiedDateTime'
 			],
-			filter: `(ApplicationId eq '${appId}')`,
+			filter: `(ApplicationId eq '${odataString(appId)}')`,
 			orderBy: []
 		},
 		50,
