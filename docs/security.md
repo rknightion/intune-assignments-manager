@@ -28,6 +28,14 @@ Practically, this means:
 - Nothing about your apps, profiles, groups, or assignments is sent anywhere except Microsoft
   Graph.
 
+## Browser policy
+
+The app sends a Content Security Policy that limits scripts to its own origin and limits network
+requests to itself, Microsoft Graph and the Microsoft sign-in service. Other sites cannot frame it.
+The policy is defined in `csp.config.ts` and `response-headers.ts`, with `_headers` covering files served without the
+rendering function. If you self-host behind something that injects scripts, such as an analytics
+beacon, the policy blocks them until you add their origin.
+
 ## Authentication: OAuth2 PKCE, no client secret
 
 Sign-in uses the OAuth2 **Authorization Code flow with PKCE**, implemented by

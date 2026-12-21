@@ -3,7 +3,8 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { contentSecurityPolicy, inlineScriptHashes, responseHeaders } from '../../response-headers';
+import { contentSecurityPolicy, inlineScriptHashes } from '../../csp.config';
+import { responseHeaders } from '../../response-headers';
 import { handle } from '../../src/hooks.server';
 
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
