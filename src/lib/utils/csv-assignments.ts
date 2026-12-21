@@ -6,6 +6,7 @@ import type { GraphClient } from '#lib/graph/client';
 import { listApps } from '#lib/graph/apps';
 import { listConfigPolicies } from '#lib/graph/configurations';
 import { searchGroups } from '#lib/graph/groups';
+import { isGraphId } from '#lib/graph/query';
 import { ensureFiltersLoaded } from '#lib/stores/filter-cache';
 import { serializeCsv } from './csv';
 
@@ -338,6 +339,16 @@ export async function validateImportRows(
 			}
 		}
 
+		if (!isGraphId(resolvedItemId)) {
+			errors.push({
+				rowIndex,
+				field: 'ItemId',
+				value: resolvedItemId,
+				message: `Item ID "${resolvedItemId}" is not a valid ID`
+			});
+			continue;
+		}
+
 		// Resolve group ID
 		let resolvedGroupId = '';
 		if (row.targetType === 'group' || row.targetType === 'exclusion') {
@@ -354,6 +365,16 @@ export async function validateImportRows(
 					continue;
 				}
 			}
+		}
+
+		if (resolvedGroupId && !isGraphId(resolvedGroupId)) {
+			errors.push({
+				rowIndex,
+				field: 'GroupId',
+				value: resolvedGroupId,
+				message: `Group ID "${resolvedGroupId}" is not a valid ID`
+			});
+			continue;
 		}
 
 		// Resolve filter ID

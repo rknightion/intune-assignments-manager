@@ -16,6 +16,7 @@
 	import CsvImportDialog from '#lib/components/csv/CsvImportDialog.svelte';
 	import { getGraphClient } from '#lib/stores/graph';
 	import { toFriendlyMessage } from '#lib/graph/errors';
+	import { graphIdParam } from '#lib/graph/query';
 	import { getApp } from '#lib/graph/apps';
 	import { getConfigPolicy } from '#lib/graph/configurations';
 	import { notifySuccess, notifyWarning, notifyError } from '#lib/stores/notifications.svelte';
@@ -66,10 +67,10 @@
 	let cachedScripts: DeviceManagementScript[] = $state([]);
 
 	// ─── URL Param Pre-selection ───────────────────────────────────
-	const preselectedAppId = page.url.searchParams.get('appId');
-	const preselectedProfileId = page.url.searchParams.get('profileId');
-	const preselectedCompliancePolicyId = page.url.searchParams.get('compliancePolicyId');
-	const preselectedSecurityPolicyId = page.url.searchParams.get('securityPolicyId');
+	const preselectedAppId = graphIdParam(page.url.searchParams, 'appId');
+	const preselectedProfileId = graphIdParam(page.url.searchParams, 'profileId');
+	const preselectedCompliancePolicyId = graphIdParam(page.url.searchParams, 'compliancePolicyId');
+	const preselectedSecurityPolicyId = graphIdParam(page.url.searchParams, 'securityPolicyId');
 
 	// ─── Step Validation ───────────────────────────────────────────
 	const canProceed = $derived.by(() => {

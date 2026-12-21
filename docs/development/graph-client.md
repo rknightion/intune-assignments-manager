@@ -98,11 +98,15 @@ The method:
 
 1. Makes an initial `request<GraphPagedResponse<T>>()` call
 2. Collects items from the `value` array
-3. If `@odata.nextLink` is present, fetches the next page directly (raw `fetch` with auth header)
+3. If `@odata.nextLink` is present, checks that it points to `https://graph.microsoft.com` and fetches the next page directly (raw `fetch` with auth header)
 4. Repeats until there are no more pages or `maxPages` is reached
 
 !!! tip
 Set `maxPages` when you only need a sample of data (e.g., dashboard counts) to avoid fetching hundreds of pages.
+
+### Values in requests
+
+`src/lib/graph/query.ts` holds the helpers for anything a person or a file supplies: `odataString` for `$filter` literals, `searchTerm` for `$search` clauses, `isoDate` for date filters and `isGraphId` for object IDs that become part of a path. `request` also accepts a full `@odata.nextLink`. Page links outside Microsoft Graph are rejected, and requests do not follow redirects.
 
 ### `batch(requests[], options?)`
 
