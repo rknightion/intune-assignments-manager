@@ -25,7 +25,7 @@ function looksLikeFormula(value: string): boolean {
 	return FORMULA_START.test(bare) && !PLAIN_NUMBER.test(bare);
 }
 
-/** Undo the apostrophe added on export, for values read back from our own files. */
+/** The value without the apostrophe that export would have added in front of it. */
 export function unguardFormula(value: string): string {
 	return value.startsWith("'") && looksLikeFormula(value) ? value.slice(1) : value;
 }

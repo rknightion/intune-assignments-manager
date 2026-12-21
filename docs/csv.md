@@ -60,7 +60,7 @@ Export your current assignments before running a bulk assignment. This gives you
 
 ### Names that look like formulas
 
-Spreadsheets treat a cell that starts with `=`, `+`, `-`, `@`, a tab or a line break as a formula. Exports put an apostrophe in front of such text, so it opens as text; plain numbers are left as they are. Importing an exported assignment file removes that apostrophe from `ItemName`, `GroupName` and `FilterName`. Excel can drop the protection if you save the file and open it again.
+Spreadsheets treat a cell that starts with `=`, `+`, `-`, `@`, a tab or a line break as a formula. Exports put an apostrophe in front of such text, so it opens as text; plain numbers are left as they are. Import looks for a name exactly as written first, then without that apostrophe, so exported assignment files still match. If both forms exist, a row without an ID is rejected: add the ID to say which you mean. Excel can drop the protection if you save the file and open it again.
 
 ## Import
 

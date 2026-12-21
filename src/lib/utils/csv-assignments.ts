@@ -240,13 +240,13 @@ export function parseAssignmentRows(parsed: CsvParseResult): {
 
 		rows.push({
 			itemType: itemType as CsvAssignmentRow['itemType'],
-			itemName: unguardFormula(raw['ItemName'] ?? ''),
+			itemName: raw['ItemName'] ?? '',
 			itemId: raw['ItemId'] ?? '',
 			targetType: targetType as CsvAssignmentRow['targetType'],
-			groupName: unguardFormula(raw['GroupName'] ?? ''),
+			groupName: raw['GroupName'] ?? '',
 			groupId: raw['GroupId'] ?? '',
 			intent: raw['Intent'] ?? 'required',
-			filterName: unguardFormula(raw['FilterName'] ?? ''),
+			filterName: raw['FilterName'] ?? '',
 			filterId: raw['FilterId'] ?? '',
 			filterMode: raw['FilterMode'] ?? ''
 		});
@@ -256,6 +256,31 @@ export function parseAssignmentRows(parsed: CsvParseResult): {
 }
 
 // ─── Import Validation ──────────────────────────────────────────────
+
+/**
+ * An export puts an apostrophe in front of some names, and a hand-written file can contain the
+ * same text on purpose. Look for both the name as written and the name without it.
+ */
+function nameForms(name: string): string[] {
+	return [...new Set([name, unguardFormula(name)])];
+}
+
+/** The name and ID that a file's name stands for, or why there is no single answer. */
+function matchName(
+	name: string,
+	ids: Map<string, string>,
+	kind: string,
+	idColumn: string
+): { name: string; id: string } | { problem: string } {
+	const matches = nameForms(name).flatMap((form) => {
+		const id = ids.get(form.toLowerCase());
+		return id ? [{ name: form, id }] : [];
+	});
+	if (matches.length === 1) return matches[0];
+	if (matches.length === 0) return { problem: `Could not resolve ${kind} "${name}" to an ID` };
+	const names = matches.map((m) => `"${m.name}"`).join(' and ');
+	return { problem: `${names} both exist. Put the intended one's ID in ${idColumn}.` };
+}
 
 export async function validateImportRows(
 	client: GraphClient,
@@ -292,7 +317,7 @@ export async function validateImportRows(
 				(r) =>
 					(r.targetType === 'group' || r.targetType === 'exclusion') && !r.groupId && r.groupName
 			)
-			.map((r) => r.groupName)
+			.flatMap((r) => nameForms(r.groupName))
 	);
 
 	const groupNameMap = new Map<string, string>();
@@ -320,23 +345,26 @@ export async function validateImportRows(
 		const row = rows[i];
 		const rowIndex = i + 2;
 
+		// With an ID the names are only labels, so show them as they were before export.
+		let itemName = unguardFormula(row.itemName);
+		let groupName = unguardFormula(row.groupName);
+		const filterName = unguardFormula(row.filterName);
+
 		// Resolve item ID
 		let resolvedItemId = row.itemId;
 		if (!resolvedItemId) {
-			if (row.itemType === 'app') {
-				resolvedItemId = appNameMap.get(row.itemName.toLowerCase()) ?? '';
-			} else {
-				resolvedItemId = profileNameMap.get(row.itemName.toLowerCase()) ?? '';
-			}
-			if (!resolvedItemId) {
-				errors.push({
-					rowIndex,
-					field: 'ItemName',
-					value: row.itemName,
-					message: `Could not resolve ${row.itemType} "${row.itemName}" to an ID`
-				});
+			const match = matchName(
+				row.itemName,
+				row.itemType === 'app' ? appNameMap : profileNameMap,
+				row.itemType,
+				'ItemId'
+			);
+			if ('problem' in match) {
+				errors.push({ rowIndex, field: 'ItemName', value: row.itemName, message: match.problem });
 				continue;
 			}
+			itemName = match.name;
+			resolvedItemId = match.id;
 		}
 
 		if (!isGraphId(resolvedItemId)) {
@@ -354,16 +382,18 @@ export async function validateImportRows(
 		if (row.targetType === 'group' || row.targetType === 'exclusion') {
 			resolvedGroupId = row.groupId;
 			if (!resolvedGroupId && row.groupName) {
-				resolvedGroupId = groupNameMap.get(row.groupName.toLowerCase()) ?? '';
-				if (!resolvedGroupId) {
+				const match = matchName(row.groupName, groupNameMap, 'group', 'GroupId');
+				if ('problem' in match) {
 					errors.push({
 						rowIndex,
 						field: 'GroupName',
 						value: row.groupName,
-						message: `Could not resolve group "${row.groupName}" to an ID`
+						message: match.problem
 					});
 					continue;
 				}
+				groupName = match.name;
+				resolvedGroupId = match.id;
 			}
 		}
 
@@ -391,20 +421,24 @@ export async function validateImportRows(
 			}
 			resolvedFilterId = row.filterId;
 		} else if (row.filterName) {
-			resolvedFilterId = filterNameMap?.get(row.filterName.toLowerCase()) ?? null;
-			if (!resolvedFilterId) {
+			const match = matchName(row.filterName, filterNameMap ?? new Map(), 'filter', 'FilterId');
+			if ('problem' in match) {
 				errors.push({
 					rowIndex,
 					field: 'FilterName',
 					value: row.filterName,
-					message: `Could not resolve filter "${row.filterName}" to an ID`
+					message: match.problem
 				});
 				continue;
 			}
+			resolvedFilterId = match.id;
 		}
 
 		valid.push({
 			...row,
+			itemName,
+			groupName,
+			filterName,
 			resolvedItemId,
 			resolvedGroupId,
 			resolvedFilterId
