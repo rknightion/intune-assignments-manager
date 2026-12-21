@@ -24,6 +24,8 @@ export interface RequestOptions {
 
 export interface FetchAllOptions extends RequestOptions {
 	maxPages?: number;
+	/** Called when `maxPages` was reached with further pages unread. */
+	onTruncated?: () => void;
 }
 
 export interface BatchOptions {
@@ -171,7 +173,7 @@ export function createGraphClient(getAccessToken: () => Promise<string>): GraphC
 	}
 
 	async function fetchAll<T>(path: string, options?: FetchAllOptions): Promise<T[]> {
-		const { maxPages = DEFAULT_MAX_PAGES, ...requestOptions } = options ?? {};
+		const { maxPages = DEFAULT_MAX_PAGES, onTruncated, ...requestOptions } = options ?? {};
 		const items: T[] = [];
 
 		const firstPage = await request<GraphPagedResponse<T>>(path, requestOptions);
@@ -201,6 +203,8 @@ export function createGraphClient(getAccessToken: () => Promise<string>): GraphC
 			nextLink = page['@odata.nextLink'];
 			pageCount++;
 		}
+
+		if (nextLink) onTruncated?.();
 
 		return items;
 	}

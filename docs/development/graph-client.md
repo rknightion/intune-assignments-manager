@@ -89,6 +89,7 @@ Fetches all pages of a paginated Graph API response by following `@odata.nextLin
 ```typescript
 interface FetchAllOptions extends RequestOptions {
 	maxPages?: number; // Default: 50
+	onTruncated?: () => void; // Called when pages were left unread
 }
 
 const allApps = await client.fetchAll<MobileApp>('/deviceAppManagement/mobileApps');

@@ -26,7 +26,7 @@ Four stat cards are displayed across the top of the dashboard:
 | **Assigned Items**  | Combined count of apps and profiles that have at least one assignment |
 | **Recent Changes**  | Number of assignment-related audit events returned (up to the last 5) |
 
-These counts are fetched from the Microsoft Graph API when you first load the dashboard.
+These counts are fetched from the Microsoft Graph API when you first load the dashboard. A count followed by `+` is a minimum: the app stopped reading before the end of the list.
 
 ## Recent Activity
 
@@ -52,7 +52,7 @@ Three quick-action buttons are available in the sidebar:
 
 ## Caching and Refresh
 
-Dashboard data is **cached in localStorage** to avoid redundant API calls on every page load. The cache has a **15-minute TTL** -- after 15 minutes, the next dashboard load fetches fresh data automatically.
+Dashboard data is **cached in localStorage** to avoid redundant API calls on every page load. The cache belongs to the signed-in account and is removed when you sign out or switch accounts. The cache has a **15-minute TTL** -- after 15 minutes, the next dashboard load fetches fresh data automatically.
 
 To force a refresh before the cache expires, click the **Refresh** button in the page header. This clears the cache and re-fetches all dashboard data from the Graph API.
 

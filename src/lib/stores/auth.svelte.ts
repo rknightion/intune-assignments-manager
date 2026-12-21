@@ -4,6 +4,7 @@ import type { AccountInfo } from '@azure/msal-browser';
 import { browser } from '$app/env';
 import { clearFilterCache } from '#lib/stores/filter-cache';
 import { clearGroupCache } from '#lib/stores/group-cache';
+import { dashboardCache } from '#lib/stores/dashboard-cache.svelte';
 
 // ─── Constants ──────────────────────────────────────────────────────
 
@@ -58,7 +59,10 @@ function mergeScopes(newScopes: string[]): void {
 function persistScopes(): void {
 	if (!browser) return;
 	try {
-		localStorage.setItem(SCOPES_STORAGE_KEY, JSON.stringify(grantedScopes));
+		localStorage.setItem(
+			SCOPES_STORAGE_KEY,
+			JSON.stringify({ account: account?.homeAccountId, scopes: grantedScopes })
+		);
 	} catch {
 		// localStorage may be full or restricted; non-critical
 	}
@@ -69,9 +73,11 @@ function loadPersistedScopes(): void {
 	try {
 		const stored = localStorage.getItem(SCOPES_STORAGE_KEY);
 		if (stored) {
-			const parsed = JSON.parse(stored);
-			if (Array.isArray(parsed)) {
-				grantedScopes = parsed.filter((s): s is string => typeof s === 'string');
+			const parsed = JSON.parse(stored) as { account?: string; scopes?: unknown } | null;
+			if (parsed?.account === account?.homeAccountId && Array.isArray(parsed?.scopes)) {
+				grantedScopes = parsed.scopes.filter((s): s is string => typeof s === 'string');
+			} else {
+				localStorage.removeItem(SCOPES_STORAGE_KEY);
 			}
 		}
 	} catch {
@@ -84,6 +90,19 @@ function clearScopes(): void {
 	if (browser) {
 		localStorage.removeItem(SCOPES_STORAGE_KEY);
 	}
+}
+
+// ─── Account Changes ────────────────────────────────────────────────
+
+/** Everything cached belongs to one account, so drop it when the account changes. */
+function setAccount(next: AccountInfo | null): void {
+	if (account && account.homeAccountId !== next?.homeAccountId) {
+		clearScopes();
+		clearFilterCache();
+		clearGroupCache();
+	}
+	account = next;
+	dashboardCache.useAccount(next?.homeAccountId ?? null);
 }
 
 // ─── Actions ────────────────────────────────────────────────────────
@@ -100,14 +119,17 @@ export async function initAuth(): Promise<void> {
 
 		const activeAccount = instance.getActiveAccount();
 		if (activeAccount) {
-			account = activeAccount;
+			setAccount(activeAccount);
 			loadPersistedScopes();
 		} else {
 			const allAccounts = instance.getAllAccounts();
 			if (allAccounts.length > 0) {
 				instance.setActiveAccount(allAccounts[0]);
-				account = allAccounts[0];
+				setAccount(allAccounts[0]);
 				loadPersistedScopes();
+			} else {
+				setAccount(null);
+				clearScopes();
 			}
 		}
 	} catch (err) {
@@ -126,7 +148,7 @@ export async function login(): Promise<void> {
 		const { signIn } = await import('#lib/auth/msal');
 		const result = await signIn();
 		if (result) {
-			account = result.account;
+			setAccount(result.account);
 			mergeScopes(result.scopes);
 		}
 	} catch (err) {
@@ -142,10 +164,7 @@ export async function logout(): Promise<void> {
 	try {
 		const { signOut } = await import('#lib/auth/msal');
 		await signOut();
-		account = null;
-		clearScopes();
-		clearFilterCache();
-		clearGroupCache();
+		setAccount(null);
 	} catch (err) {
 		console.error('Logout failed:', err);
 		error = err instanceof Error ? err.message : 'Sign-out failed';

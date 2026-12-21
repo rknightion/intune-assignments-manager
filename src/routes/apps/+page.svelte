@@ -13,6 +13,7 @@
 	import { Search, AppWindow, ArrowDownAZ, ArrowUpZA, SlidersHorizontal } from 'lucide-svelte';
 	import { getGraphClient } from '#lib/stores/graph';
 	import { dashboardCache } from '#lib/stores/dashboard-cache.svelte';
+	import { auth } from '#lib/stores/auth.svelte';
 	import type { MobileApp } from '#lib/types/graph';
 	import { listApps } from '#lib/graph/apps';
 	import { toFriendlyMessage } from '#lib/graph/errors';
@@ -75,8 +76,15 @@
 		error = null;
 		try {
 			const client = getGraphClient();
-			apps = await listApps(client, { orderBy: 'displayName' });
-			dashboardCache.updateAppCount(apps.length);
+			const accountId = auth.account?.homeAccountId;
+			let truncated = false;
+			apps = await listApps(client, {
+				orderBy: 'displayName',
+				onTruncated: () => (truncated = true)
+			});
+			if (auth.account?.homeAccountId === accountId) {
+				dashboardCache.updateAppCount(apps.length, truncated);
+			}
 		} catch (err) {
 			error = toFriendlyMessage(err);
 		} finally {

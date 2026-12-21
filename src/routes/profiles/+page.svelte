@@ -14,6 +14,7 @@
 	import { Search, Settings, ArrowDownAZ, ArrowUpZA, SlidersHorizontal } from 'lucide-svelte';
 	import { getGraphClient } from '#lib/stores/graph';
 	import { dashboardCache } from '#lib/stores/dashboard-cache.svelte';
+	import { auth } from '#lib/stores/auth.svelte';
 	import type { ConfigurationPolicy, GraphPagedResponse } from '#lib/types/graph';
 	import { configurationPolicySchema } from '#lib/types/schemas';
 	import { toFriendlyMessage } from '#lib/graph/errors';
@@ -76,6 +77,7 @@
 		error = null;
 		try {
 			const client = getGraphClient();
+			const accountId = auth.account?.homeAccountId;
 			const response = await client.request<GraphPagedResponse<ConfigurationPolicy>>(
 				'/deviceManagement/configurationPolicies',
 				{
@@ -93,7 +95,9 @@
 			nextLink = response['@odata.nextLink'] ?? null;
 
 			// Side-effect: update dashboard cache
-			dashboardCache.updateProfileCount(profiles.length + (nextLink ? 100 : 0));
+			if (auth.account?.homeAccountId === accountId) {
+				dashboardCache.updateProfileCount(profiles.length, nextLink !== null);
+			}
 		} catch (err) {
 			error = toFriendlyMessage(err);
 		} finally {

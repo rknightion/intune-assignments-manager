@@ -12,6 +12,7 @@ export interface ListAppsOptions {
 	top?: number;
 	select?: string[];
 	orderBy?: string;
+	onTruncated?: () => void;
 }
 
 // ─── API Functions ──────────────────────────────────────────────────
@@ -38,7 +39,10 @@ export async function listApps(
 		params['$orderby'] = options.orderBy;
 	}
 
-	const items = await client.fetchAll<MobileApp>('/deviceAppManagement/mobileApps', { params });
+	const items = await client.fetchAll<MobileApp>('/deviceAppManagement/mobileApps', {
+		params,
+		onTruncated: options?.onTruncated
+	});
 
 	return items.map((item) => mobileAppSchema.parse(item) as MobileApp);
 }
