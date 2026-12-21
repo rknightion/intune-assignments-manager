@@ -15,7 +15,23 @@ export interface CsvParseResult {
 
 // ─── Serialization ──────────────────────────────────────────────────
 
-export function escapeField(value: string): string {
+// Spreadsheets run a cell that starts with one of these as a formula. A leading
+// apostrophe makes them read it as text.
+const FORMULA_START = /^[=+\-@\t\r\n＝＋－＠]/;
+const PLAIN_NUMBER = /^(-|[+-]?\d+(\.\d+)?)$/;
+
+function looksLikeFormula(value: string): boolean {
+	const bare = value.replace(/^'+/, '');
+	return FORMULA_START.test(bare) && !PLAIN_NUMBER.test(bare);
+}
+
+/** Undo the apostrophe added on export, for values read back from our own files. */
+export function unguardFormula(value: string): string {
+	return value.startsWith("'") && looksLikeFormula(value) ? value.slice(1) : value;
+}
+
+export function escapeField(input: string): string {
+	const value = looksLikeFormula(input) ? `'${input}` : input;
 	if (value.includes(',') || value.includes('"') || value.includes('\n') || value.includes('\r')) {
 		return '"' + value.replace(/"/g, '""') + '"';
 	}

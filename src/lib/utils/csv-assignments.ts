@@ -8,7 +8,7 @@ import { listConfigPolicies } from '#lib/graph/configurations';
 import { searchGroups } from '#lib/graph/groups';
 import { isGraphId } from '#lib/graph/query';
 import { ensureFiltersLoaded } from '#lib/stores/filter-cache';
-import { serializeCsv } from './csv';
+import { serializeCsv, unguardFormula } from './csv';
 
 // ─── Constants ──────────────────────────────────────────────────────
 
@@ -240,13 +240,13 @@ export function parseAssignmentRows(parsed: CsvParseResult): {
 
 		rows.push({
 			itemType: itemType as CsvAssignmentRow['itemType'],
-			itemName: raw['ItemName'] ?? '',
+			itemName: unguardFormula(raw['ItemName'] ?? ''),
 			itemId: raw['ItemId'] ?? '',
 			targetType: targetType as CsvAssignmentRow['targetType'],
-			groupName: raw['GroupName'] ?? '',
+			groupName: unguardFormula(raw['GroupName'] ?? ''),
 			groupId: raw['GroupId'] ?? '',
 			intent: raw['Intent'] ?? 'required',
-			filterName: raw['FilterName'] ?? '',
+			filterName: unguardFormula(raw['FilterName'] ?? ''),
 			filterId: raw['FilterId'] ?? '',
 			filterMode: raw['FilterMode'] ?? ''
 		});
