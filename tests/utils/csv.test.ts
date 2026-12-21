@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { describe, expect, it } from 'vitest';
-import { exportAssignmentsCsv, parseAssignmentRows } from '#lib/utils/csv-assignments';
+import type { GraphClient } from '#lib/graph/client';
+import {
+	exportAssignmentsCsv,
+	parseAssignmentRows,
+	validateImportRows
+} from '#lib/utils/csv-assignments';
 import { parseCsv, serializeCsv } from '#lib/utils/csv';
 
 const cells = (values: string[]) =>
@@ -11,6 +16,40 @@ const cells = (values: string[]) =>
 			[values]
 		)
 	).rows[0];
+
+/** A client whose group search finds the given names, each with an ID made from its position. */
+function withGroups(...names: string[]): GraphClient {
+	const value = names.map((displayName, i) => ({ id: `group-${i}`, displayName }));
+	return { request: async () => ({ value }) } as unknown as GraphClient;
+}
+
+const importByGroupName = (client: GraphClient, groupName: string) => {
+	const csv = `ItemType,ItemName,ItemId,TargetType,GroupName\napp,Example,item-1,group,${groupName}`;
+	return validateImportRows(client, parseAssignmentRows(parseCsv(csv)).rows);
+};
+
+describe('assignment import by group name', () => {
+	it('looks a name up exactly as it was written', async () => {
+		const { valid } = await importByGroupName(withGroups("'-Pilot"), "'-Pilot");
+
+		expect(valid.map((r) => [r.groupName, r.resolvedGroupId])).toEqual([["'-Pilot", 'group-0']]);
+	});
+
+	it('then tries it without the apostrophe an export adds', async () => {
+		const { valid } = await importByGroupName(withGroups('-Pilot'), "'-Pilot");
+
+		expect(valid.map((r) => [r.groupName, r.resolvedGroupId])).toEqual([['-Pilot', 'group-0']]);
+	});
+
+	it('does not choose when both forms are groups', async () => {
+		const { valid, errors } = await importByGroupName(withGroups('-Pilot', "'-Pilot"), "'-Pilot");
+
+		expect(valid).toEqual([]);
+		expect(errors.map((e) => [e.field, e.message])).toEqual([
+			['GroupName', expect.stringContaining('GroupId')]
+		]);
+	});
+});
 
 describe('spreadsheet export', () => {
 	it('writes text that looks like a formula as text', () => {
@@ -24,7 +63,7 @@ describe('spreadsheet export', () => {
 		expect(Object.values(cells(values))).toEqual(values);
 	});
 
-	it('gives back the original names when an exported assignment file is imported', () => {
+	it('gives back the original names when an exported assignment file is imported', async () => {
 		for (const name of ['=Finance', '-Pilot devices', "'=already quoted", "'plain"]) {
 			const csv = exportAssignmentsCsv(
 				[
@@ -44,7 +83,8 @@ describe('spreadsheet export', () => {
 				new Map([['group-1', name]]),
 				new Map()
 			);
-			const [row] = parseAssignmentRows(parseCsv(csv)).rows;
+			const { rows } = parseAssignmentRows(parseCsv(csv));
+			const [row] = (await validateImportRows(withGroups(), rows)).valid;
 			expect([row.itemName, row.groupName]).toEqual([name, name]);
 		}
 	});
