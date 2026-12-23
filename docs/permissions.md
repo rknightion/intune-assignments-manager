@@ -1,6 +1,8 @@
 ---
 title: Permissions
 description: Microsoft Graph permission scopes and tiers used by Intune Assignments Manager.
+kind: reference
+reader: operator
 tags:
   - permissions
   - scopes

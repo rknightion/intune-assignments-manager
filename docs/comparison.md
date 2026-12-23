@@ -1,6 +1,8 @@
 ---
 title: When to Use This
 description: When Intune Assignments Manager fits versus the Intune admin center or hand-written Microsoft Graph PowerShell scripts.
+kind: explanation
+reader: user
 tags:
   - comparison
 ---
@@ -20,7 +22,7 @@ apps and configuration profiles, pick target groups (plus `allDevices`/`allUsers
 exclusions), set an intent and optional filter, review a computed diff, and apply. It always
 fetches current assignments first and merges your changes in, because the underlying Graph
 `assign` endpoint replaces an item's whole assignment list on every write -- see
-[Architecture](development/architecture.md#bulk-assignment-execution-flow). It also gives you
+[Results - Execution Phases](assign/results.md#execution-phases). It also gives you
 CSV export/import for repeatable or offline-prepared changes ([CSV Import &
 Export](csv.md)), a filtered audit log view ([Audit Log](audit.md)), and a Reports-API-backed
 status page for install/deployment failures ([Deployment Status](status.md)).

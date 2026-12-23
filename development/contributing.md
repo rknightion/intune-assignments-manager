@@ -1,11 +1,3 @@
----
-title: Contributing
-description: Code style, conventions, and guidelines for contributing to the Intune Assignments Manager.
-tags:
-  - development
-  - contributing
----
-
 # Contributing
 
 ## Code Style
@@ -50,8 +42,10 @@ ESLint uses a flat config (`eslint.config.js`) with strict TypeScript rules:
 pnpm lint
 ```
 
-!!! note "Pre-existing warnings"
-There are approximately 31 pre-existing ESLint warnings in the codebase (unused `_` variables in `{#each}` blocks, some `any` types). These are known and should not block your changes. Avoid introducing new warnings.
+> [!NOTE]
+> **Pre-existing warnings**
+>
+> There are approximately 31 pre-existing ESLint warnings in the codebase (unused `_` variables in `{#each}` blocks, some `any` types). These are known and should not block your changes. Avoid introducing new warnings.
 
 ## Svelte 5 Runes
 

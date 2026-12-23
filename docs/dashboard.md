@@ -1,6 +1,8 @@
 ---
 title: Dashboard
 description: Overview of the Intune Assignments Manager dashboard, including stats, recent activity, and quick actions.
+kind: reference
+reader: user
 tags:
   - dashboard
   - overview

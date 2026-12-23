@@ -1,11 +1,3 @@
----
-title: Architecture
-description: System architecture, data flow, state management, and caching strategy for the Intune Assignments Manager.
-tags:
-  - development
-  - architecture
----
-
 # Architecture
 
 ## Overview
@@ -202,8 +194,10 @@ flowchart LR
     A1 --> A2
 ```
 
-!!! warning "Replace semantics"
-The Graph API `assign` endpoint **replaces all assignments** for an item. Existing assignments must always be fetched and merged first to avoid accidentally removing assignments that were not part of the current operation.
+> [!WARNING]
+> **Replace semantics**
+>
+> The Graph API `assign` endpoint **replaces all assignments** for an item. Existing assignments must always be fetched and merged first to avoid accidentally removing assignments that were not part of the current operation.
 
 ### Merge Logic
 

@@ -1,48 +1,13 @@
----
-title: Developer Documentation
-description: Setup, architecture, and contribution guides for the Intune Assignments Manager codebase.
-tags:
-  - development
-  - contributing
----
-
 # Developer Documentation
 
 The Intune Assignments Manager is a client-side SvelteKit SPA that authenticates with Microsoft Entra ID and communicates directly with the Microsoft Graph API from the browser. This section covers local development setup, codebase architecture, and contributing changes.
 
-<div class="grid cards" markdown>
-
-- :material-rocket-launch: **[Setup](setup.md)**
-
-  ***
-
-  Clone the repo, install dependencies, configure Azure credentials, and run the dev server.
-
-- :material-sitemap: **[Architecture](architecture.md)**
-
-  ***
-
-  System flow, routing, state management, type system, caching strategy, and bulk assignment execution.
-
-- :material-api: **[Graph API Client](graph-client.md)**
-
-  ***
-
-  Deep dive into the Graph client factory: request, fetchAll, batch methods, error hierarchy, and known API limitations.
-
-- :material-shield-key: **[Authentication](auth.md)**
-
-  ***
-
-  MSAL lazy-loading, login flow, token acquisition, incremental consent, and permission tiers.
-
-- :material-source-branch: **[Contributing](contributing.md)**
-
-  ***
-
-  Code style, component conventions, import rules, and guidelines for adding features.
-
-</div>
+- [Setup](setup.md): clone the repo, install dependencies, configure Azure credentials and run the dev server.
+- [Architecture](architecture.md): system flow, routing, state management, type system, caching strategy and bulk assignment execution.
+- [Graph API client](graph-client.md): the client factory, request, fetchAll and batch methods, error hierarchy and known API limitations.
+- [Authentication](auth.md): MSAL lazy-loading, login flow, token acquisition, incremental consent and permission tiers.
+- [Contributing](contributing.md): code style, component conventions, import rules and guidelines for adding features.
+- [Graph endpoint findings](graph-endpoint-findings.md): endpoints verified against a live tenant.
 
 ## Tech Stack
 

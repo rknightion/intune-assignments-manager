@@ -90,7 +90,7 @@ Run `just --list` for the complete task surface.
 ## Contributing
 
 Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and the
-[development docs](https://m7kni.io/intune-assignments-manager/development/) for the architecture
+[development notes](development/README.md) for the architecture
 overview and conventions.
 
 ## Licence

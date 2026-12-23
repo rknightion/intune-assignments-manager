@@ -58,7 +58,7 @@ pass `--yes` or `JUST_YES=1` to skip that prompt.
 
 - The base is `https://graph.microsoft.com/beta`. Many Intune endpoints are `/beta`-only, deprecated,
   or behave differently from their documented shape. Verify an endpoint responds before building on
-  it, and record the result in `docs/development/graph-endpoint-findings.md` (Microsoft Graph endpoint
+  it, and record the result in `development/graph-endpoint-findings.md` (Microsoft Graph endpoint
   findings, live-verified) rather than re-probing.
 - **The `assign` action replaces every assignment on the item.** Any write path must fetch current
   assignments, merge, then POST the whole merged list - the fetch/merge/apply shape in
@@ -92,5 +92,5 @@ file beside them.
 
 ## Deeper references
 
-- `docs/development/graph-endpoint-findings.md` - read before probing a Graph endpoint, and add to it
+- `development/graph-endpoint-findings.md` - read before probing a Graph endpoint, and add to it
   when you verify one.

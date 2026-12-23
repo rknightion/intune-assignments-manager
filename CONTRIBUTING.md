@@ -26,7 +26,9 @@ secret. `just setup` needs Node, pnpm (the version pinned in `package.json`) and
   failed list".
 - Documentation lives in `docs/` and is published to https://m7kni.io/intune-assignments-manager/.
   Verified Microsoft Graph endpoint behaviour is recorded in
-  `docs/development/graph-endpoint-findings.md`; add to it instead of re-probing.
+  `development/graph-endpoint-findings.md`; add to it instead of re-probing.
+- Contributor notes (setup, architecture, the Graph client, authentication and code conventions)
+  are in [`development/`](development/README.md). They are not published.
 
 <!-- vended:repo-facts:end -->
 

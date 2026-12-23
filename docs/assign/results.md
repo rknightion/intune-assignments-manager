@@ -1,6 +1,8 @@
 ---
 title: 'Step 5: Results'
 description: Track execution progress and handle successes and failures after applying assignments
+kind: guide
+reader: user
 tags:
   - assignments
   - wizard

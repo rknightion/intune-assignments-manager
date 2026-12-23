@@ -1,6 +1,8 @@
 ---
 title: Security
 description: Graph permission scopes and their blast radius, the client-only architecture, token storage, logging, and how to report a vulnerability.
+kind: explanation
+reader: operator
 tags:
   - security
   - permissions
@@ -71,14 +73,14 @@ not just the ones they intended to change.
 The write path itself carries an additional risk that is architectural, not a permission
 issue: the Graph `assign` endpoint **replaces an item's entire assignment list** on every
 call. The app always fetches current assignments and merges before writing (see
-[Architecture - Bulk Assignment Execution Flow](development/architecture.md#bulk-assignment-execution-flow)),
+[Results - Execution Phases](assign/results.md#execution-phases)),
 but the **Review** step in the wizard is the last checkpoint before a tenant-wide write goes
 out -- treat it as such.
 
 ## Application versus delegated permissions
 
 All scopes used by this app are **delegated permissions**, acquired through interactive
-user sign-in (see [Local Development Setup](development/setup.md#azure-app-registration)).
+user sign-in (see [Authentication - Sign-in Flow](authentication.md#sign-in-flow)).
 There is no application (app-only / client-credential) permission path, and no service
 principal that can act without a signed-in user:
 
@@ -112,7 +114,7 @@ shared or public computers (see [Authentication - Sign-out](authentication.md#si
 
 Signing out clears the MSAL token cache and the locally tracked granted-scopes state (stored
 under the `intune-granted-scopes` `localStorage` key -- see [Developer docs -
-Authentication](development/auth.md#incremental-consent)), but it does **not** sign you out
+Authentication](https://github.com/rknightion/intune-assignments-manager/blob/main/development/auth.md#incremental-consent)), but it does **not** sign you out
 of Microsoft 365 or any other Microsoft service; it only clears this app's local session.
 
 ## What is logged
@@ -121,7 +123,7 @@ The app does not collect analytics, telemetry, or usage data, and there is no ba
 to (see [Authentication - Security Model](authentication.md#security-model) and the
 [FAQ](faq.md#general)). Any logging that does happen -- browser console output during
 development, or errors surfaced via the notification system (see [Graph API Client -
-notifyGraphError](development/graph-client.md#notifygrapherrorerror)) -- stays local to your
+notifyGraphError](https://github.com/rknightion/intune-assignments-manager/blob/main/development/graph-client.md#notifygrapherrorerror)) -- stays local to your
 browser and is never transmitted. Graph API error responses rendered in the UI can include
 tenant-specific identifiers (app names, group names, object IDs) as part of normal error
 messages; treat browser console output and screenshots of error states as potentially

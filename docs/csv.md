@@ -1,6 +1,8 @@
 ---
 title: CSV Import & Export
 description: Import and export assignment configurations as CSV files for backup, migration, and bulk editing
+kind: reference
+reader: user
 tags:
   - csv
   - import

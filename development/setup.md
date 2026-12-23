@@ -1,11 +1,3 @@
----
-title: Local Development Setup
-description: How to clone, install, configure, and run the Intune Assignments Manager locally.
-tags:
-  - development
-  - setup
----
-
 # Local Development Setup
 
 ## Prerequisites
@@ -59,8 +51,8 @@ You need a Microsoft Entra ID (Azure AD) app registration to authenticate:
    - `DeviceManagementConfiguration.ReadWrite.All`
    - `Group.Read.All`
 
-!!! note
-The redirect URI must match your dev server URL exactly. SvelteKit defaults to `http://localhost:5173`.
+> [!NOTE]
+> The redirect URI must match your dev server URL exactly. SvelteKit defaults to `http://localhost:5173`.
 
 ## Dev Server
 
@@ -86,8 +78,8 @@ pnpm lint
 
 Runs ESLint with a flat config and strict TypeScript rules.
 
-!!! note
-There are approximately 31 pre-existing lint warnings in the codebase (unused `_` variables in `{#each}` blocks, some `any` types). These are known and should not be treated as blockers.
+> [!NOTE]
+> There are approximately 31 pre-existing lint warnings in the codebase (unused `_` variables in `{#each}` blocks, some `any` types). These are known and should not be treated as blockers.
 
 ## Formatting
 
@@ -105,15 +97,17 @@ pnpm build
 
 Builds the app using the Cloudflare Pages adapter. Output goes to `.svelte-kit/cloudflare/`.
 
-!!! warning "Cloudflare Pages Constraint"
-The production build runs on Cloudflare's edge runtime, which does **not** support Node.js built-in modules. You must use only Web APIs:
-
-    - `fetch` instead of `http`/`https`
-    - `URL` instead of `url.parse`
-    - `crypto.subtle` instead of `crypto`
-    - No `fs`, `path`, `os`, `child_process`, etc.
-
-    Since this is a client-side-only app (no server routes), this primarily affects build-time code and any shared utilities.
+> [!WARNING]
+> **Cloudflare Pages Constraint**
+>
+> The production build runs on Cloudflare's edge runtime, which does **not** support Node.js built-in modules. You must use only Web APIs:
+>
+> - `fetch` instead of `http`/`https`
+> - `URL` instead of `url.parse`
+> - `crypto.subtle` instead of `crypto`
+> - No `fs`, `path`, `os`, `child_process`, etc.
+>
+> Since this is a client-side-only app (no server routes), this primarily affects build-time code and any shared utilities.
 
 ## Commands Reference
 

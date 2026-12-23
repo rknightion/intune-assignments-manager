@@ -1,6 +1,8 @@
 ---
 title: 'Step 3: Configure'
 description: Set the assignment intent and optional assignment filters for the bulk assignment
+kind: guide
+reader: user
 tags:
   - assignments
   - wizard

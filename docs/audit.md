@@ -1,6 +1,8 @@
 ---
 title: Audit Log
 description: Browse and filter Intune audit events to track assignment changes and administrative actions
+kind: reference
+reader: user
 tags:
   - audit
   - logging

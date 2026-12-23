@@ -1,6 +1,8 @@
 ---
 title: Apps
 description: Browsing, filtering, and managing Intune mobile applications in the Assignments Manager.
+kind: reference
+reader: user
 tags:
   - apps
   - mobile-apps

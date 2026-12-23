@@ -1,6 +1,8 @@
 ---
 title: Troubleshooting
 description: Diagnosing sign-in failures, consent and permission errors, tenant mismatches, and throttling in Intune Assignments Manager.
+kind: guide
+reader: user
 tags:
   - troubleshooting
 ---
@@ -66,7 +68,7 @@ app > **API permissions** > **Grant admin consent**. See
 **Symptom**: You have to re-consent to a tier you already granted, every session.
 
 **Cause**: Granted-scope tracking is stored in `localStorage` under the key
-`intune-granted-scopes` (see [Authentication - Scope accumulation](development/auth.md#incremental-consent)).
+`intune-granted-scopes` (see [Authentication - Scope accumulation](https://github.com/rknightion/intune-assignments-manager/blob/main/development/auth.md#incremental-consent)).
 If the browser is in a private/incognito window, has third-party storage restrictions, or
 clears site data on close, that key does not persist.
 
@@ -80,7 +82,7 @@ excluded from storage in your browser's privacy settings.
 **Symptom**: An action fails with an insufficient-permissions message, but you are signed in.
 
 **Cause**: The Graph client throws a typed `PermissionError` for any `403` response (see
-[Graph API Client - PermissionError](development/graph-client.md#permissionerror-http-403)).
+[Graph API Client - PermissionError](https://github.com/rknightion/intune-assignments-manager/blob/main/development/graph-client.md#permissionerror-http-403)).
 This means the request reached Microsoft Graph and was rejected for lacking a scope --
 distinct from a `401`, which means the token itself was rejected.
 
@@ -107,7 +109,7 @@ tenant admin may have revoked consent centrally -- see
 token expired, revoked, or a new scope needs interactive consent) does the app fall back to
 `acquireTokenPopup()`. If that also fails, the Graph client raises `AuthenticationError` and
 `toFriendlyMessage()` renders it as "Your session has expired. Please sign in again." (see
-[Graph API Client - AuthenticationError](development/graph-client.md#authenticationerror-http-401)).
+[Graph API Client - AuthenticationError](https://github.com/rknightion/intune-assignments-manager/blob/main/development/graph-client.md#authenticationerror-http-401)).
 
 **Fix**: Sign in again. Wizard state is kept in memory (not lost), so you can resume the
 Bulk Assignment flow after re-authenticating -- see the [FAQ](faq.md#authentication).
@@ -120,7 +122,7 @@ Bulk Assignment flow after re-authenticating -- see the [FAQ](faq.md#authenticat
 sleeping for the `Retry-After` duration returned by Graph (defaulting to 5 seconds if the
 header is missing). Batch requests handle `429` per-item: failed items are collected,
 the client waits for the longest `Retry-After` among them, and resubmits just those items,
-also up to 3 total attempts (see [Graph API Client](development/graph-client.md#batchrequests-options)).
+also up to 3 total attempts (see [Graph API Client](https://github.com/rknightion/intune-assignments-manager/blob/main/development/graph-client.md#batchrequests-options)).
 
 **Check**: This is expected behaviour under load, not a bug -- large bulk-assignment runs
 against many apps/profiles and groups generate a proportionally large number of Graph calls.
@@ -135,7 +137,7 @@ operation, or reduce the number of items selected in a single wizard run.
 into.
 
 **Cause**: The app's MSAL authority is configured as `https://login.microsoftonline.com/common`
-(see [Authentication - MSAL Configuration](development/auth.md#msal-configuration)), which is
+(see [Authentication - MSAL Configuration](https://github.com/rknightion/intune-assignments-manager/blob/main/development/auth.md#msal-configuration)), which is
 multi-tenant: it allows sign-in to any Microsoft Entra ID tenant that has consented to the app
 registration, and Microsoft's account picker may default to a different account/tenant than
 the one you meant to use.
@@ -165,7 +167,7 @@ unrelated app changed or disappeared.
 
 **Cause**: The Graph `assign` endpoint **replaces the entire assignment list** for an item on
 every write. The app is designed to fetch current assignments first and merge in your
-changes (see [Architecture - Bulk Assignment Execution Flow](development/architecture.md#bulk-assignment-execution-flow)),
+changes (see [Results - Execution Phases](assign/results.md#execution-phases)),
 but this only covers what the merge step actually saw at fetch time -- a concurrent change
 made by someone else (or in the Intune portal) between your fetch and your apply is not
 accounted for.
@@ -181,7 +183,7 @@ overlapping items at the same time.
 
 **Cause**: The device status overview endpoint the app uses only works for legacy device
 configuration profiles. Settings Catalog policies return a 404 from that endpoint and are
-silently excluded -- see [Graph API Client - Known API Limitations](development/graph-client.md#known-api-limitations).
+silently excluded -- see [Graph API Client - Known API Limitations](https://github.com/rknightion/intune-assignments-manager/blob/main/development/graph-client.md#known-api-limitations).
 
 **Fix**: None from within the app; this is a Graph API limitation, not a filter you can
 change. Check the profile's status directly in the Intune admin center instead.
@@ -203,6 +205,6 @@ name resolution requires an exact, unique match. See
 
 - [FAQ](faq.md) -- common behavioural questions (does it overwrite assignments, can I set
   different intents per app, browser support, and more)
-- [Graph API Client](development/graph-client.md) -- the client's retry logic and full error
+- [Graph API Client](https://github.com/rknightion/intune-assignments-manager/blob/main/development/graph-client.md) -- the client's retry logic and full error
   type hierarchy
 - [Permissions](permissions.md) -- the full scope-tier breakdown

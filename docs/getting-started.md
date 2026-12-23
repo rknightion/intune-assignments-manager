@@ -1,6 +1,8 @@
 ---
 title: Getting Started
 description: Prerequisites, Azure app registration, deployment, and first login for Intune Assignments Manager.
+kind: guide
+reader: operator
 tags:
   - setup
   - azure

@@ -1,6 +1,8 @@
 ---
 title: Authentication
 description: How sign-in, token management, and security work in Intune Assignments Manager.
+kind: explanation
+reader: user
 tags:
   - authentication
   - oauth2

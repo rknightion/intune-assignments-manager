@@ -1,6 +1,8 @@
 ---
 title: Deployment Status
 description: Monitor app installation failures and configuration profile deployment errors across your tenant
+kind: reference
+reader: user
 tags:
   - status
   - monitoring

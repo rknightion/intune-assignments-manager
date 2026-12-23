@@ -1,6 +1,8 @@
 ---
 title: 'Step 2: Select Groups'
 description: Pick target AAD groups, All Devices, All Users, and exclusion groups for the assignment
+kind: guide
+reader: user
 tags:
   - assignments
   - wizard

@@ -1,6 +1,8 @@
 ---
 title: 'Step 4: Review'
 description: Review the assignment changes, resolve conflicts, and confirm before applying
+kind: guide
+reader: user
 tags:
   - assignments
   - wizard

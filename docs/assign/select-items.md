@@ -1,6 +1,8 @@
 ---
 title: 'Step 1: Select Items'
 description: Choose which apps and configuration profiles to include in the bulk assignment
+kind: guide
+reader: user
 tags:
   - assignments
   - wizard

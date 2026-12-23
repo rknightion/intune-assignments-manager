@@ -1,6 +1,8 @@
 ---
 title: Configuration Profiles
 description: Browsing, filtering, and managing Intune Settings Catalog configuration policies.
+kind: reference
+reader: user
 tags:
   - profiles
   - configuration-policies
