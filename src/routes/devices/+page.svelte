@@ -80,7 +80,7 @@
 	let ownershipFilter = $state<string[]>([]);
 
 	// ─── Multi-select state ────────────────────────────────────────
-	let selectedDeviceIds = new SvelteSet<string>();
+	const selectedDeviceIds = new SvelteSet<string>();
 	let bulkActionOpen = $state(false);
 	let bulkAction = $state<DeviceAction>('syncDevice');
 

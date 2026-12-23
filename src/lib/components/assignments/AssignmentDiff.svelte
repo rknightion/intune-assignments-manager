@@ -11,7 +11,7 @@
 
 	const { diff }: Props = $props();
 
-	let collapsedItems = new SvelteSet<string>();
+	const collapsedItems = new SvelteSet<string>();
 
 	function toggleItem(itemId: string): void {
 		if (collapsedItems.has(itemId)) {
