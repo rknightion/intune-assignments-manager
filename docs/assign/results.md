@@ -58,8 +58,9 @@ Below the summary, each item is listed with its status:
 
 ## Handling Failures
 
+<!-- prettier-ignore -->
 !!! note "Failures are isolated"
-Each item is processed independently. If one app's assignment fails, other items are unaffected.
+    Each item is processed independently. If one app's assignment fails, other items are unaffected.
 
 When failures occur:
 
@@ -73,5 +74,6 @@ On full success, you can:
 - Click **Start New Assignment** to begin another bulk assignment
 - Navigate to the [Audit Log](../audit.md) to verify the changes were recorded
 
+<!-- prettier-ignore -->
 !!! tip "Verify in the Audit Log"
-Assignment changes may take a few minutes to appear in the Intune audit log. Navigate to **Audit Log** and filter for assignment events to confirm your changes.
+    Assignment changes may take a few minutes to appear in the Intune audit log. Navigate to **Audit Log** and filter for assignment events to confirm your changes.

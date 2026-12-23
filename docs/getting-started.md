@@ -44,16 +44,18 @@ The app authenticates via OAuth2 PKCE (Authorization Code flow with Proof Key fo
    - Your Cloudflare Pages URL (e.g. `https://intune-assignments.pages.dev`) for production
 4. Click **Configure**
 
+<!-- prettier-ignore -->
 !!! note "No client secret required"
-The PKCE flow does not use a client secret. Do not generate one -- it is not needed and would not be secure in a client-side application.
+    The PKCE flow does not use a client secret. Do not generate one -- it is not needed and would not be secure in a client-side application.
 
 ### Step 3: Copy the Client ID
 
 1. Go to the **Overview** page of your app registration
 2. Copy the **Application (client) ID** -- this is the only value you need
 
+<!-- prettier-ignore -->
 !!! tip "API permissions are handled automatically"
-You do **not** need to pre-configure API permissions on the app registration. The app requests permissions incrementally via consent popups when you first use each feature. An admin can also pre-consent for the entire organisation from the **API permissions** blade if preferred.
+    You do **not** need to pre-configure API permissions on the app registration. The app requests permissions incrementally via consent popups when you first use each feature. An admin can also pre-consent for the entire organisation from the **API permissions** blade if preferred.
 
 ## Deployment
 
@@ -110,8 +112,9 @@ The app will be available at `http://localhost:5173`.
 
 After signing in, the dashboard loads with your tenant's app and profile counts, assigned item totals, and recent audit activity.
 
+<!-- prettier-ignore -->
 !!! warning "Pop-up blockers"
-The sign-in flow uses a popup window. If your browser blocks popups, you will need to allow popups for the app's domain.
+    The sign-in flow uses a popup window. If your browser blocks popups, you will need to allow popups for the app's domain.
 
 ## Next Steps
 

@@ -13,8 +13,9 @@ The Bulk Assignment wizard lets you apply the same group assignments to multiple
 
 Navigate to **Bulk Assign** in the sidebar or press ++ctrl+k++ and search for "assign".
 
+<!-- prettier-ignore -->
 !!! danger "The Graph API replaces all assignments"
-The Microsoft Graph `assign` endpoint **replaces the entire assignment list** for each item. This tool always fetches current assignments first and merges your changes with them, so existing assignments are preserved. However, you should always review carefully on the **Review** step before applying.
+    The Microsoft Graph `assign` endpoint **replaces the entire assignment list** for each item. This tool always fetches current assignments first and merges your changes with them, so existing assignments are preserved. However, you should always review carefully on the **Review** step before applying.
 
 ## The 5-Step Process
 

@@ -25,8 +25,9 @@ Select one of the following intents:
 | **Available (No Enrollment)** | The app is available in the Company Portal without requiring MDM enrollment.     |
 | **Uninstall**                 | The app will be removed from targeted devices.                                   |
 
+<!-- prettier-ignore -->
 !!! note "Intent applies to apps only"
-Configuration profiles do not have an intent -- they are always applied to targeted groups. If your selection includes profiles, an info callout confirms this. The intent setting is still used for any apps in your selection.
+    Configuration profiles do not have an intent -- they are always applied to targeted groups. If your selection includes profiles, an info callout confirms this. The intent setting is still used for any apps in your selection.
 
 The same intent applies to **all** selected items and **all** selected groups from this single configure step. If you need different intents for different items, run separate wizard sessions.
 
@@ -45,8 +46,9 @@ To apply a filter:
 | **Include** | Only devices matching the filter receive the assignment                            |
 | **Exclude** | All devices in the group receive the assignment _except_ those matching the filter |
 
+<!-- prettier-ignore -->
 !!! tip "Filter definitions"
-Filters themselves are created and managed in the Intune portal under **Devices > Filters**. This tool only lets you select existing filters to attach to assignments.
+    Filters themselves are created and managed in the Intune portal under **Devices > Filters**. This tool only lets you select existing filters to attach to assignments.
 
 ## Preview
 

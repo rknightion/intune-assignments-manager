@@ -88,5 +88,6 @@ This is particularly useful for verifying that bulk assignment changes applied t
 
 The audit log loads 25 events at a time. If more events are available, a **Load more events** button appears at the bottom of the list. The button is hidden when a client-side search filter is active.
 
+<!-- prettier-ignore -->
 !!! note "Audit event delay"
-Audit events may take a few minutes to appear after an assignment change is made. If you just ran a bulk assignment, wait briefly and then refresh the page.
+    Audit events may take a few minutes to appear after an assignment change is made. If you just ran a bulk assignment, wait briefly and then refresh the page.

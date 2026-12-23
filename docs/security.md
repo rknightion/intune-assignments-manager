@@ -63,12 +63,13 @@ Optional higher tiers add further scope -- see the full breakdown in
 (`DeviceManagementManagedDevices.ReadWrite.All`) additionally grants device actions (sync,
 restart, retire); Tiers 2 and 4 are read-only.
 
+<!-- prettier-ignore -->
 !!! danger "Blast radius of the write scopes"
-`DeviceManagementApps.ReadWrite.All` and `DeviceManagementConfiguration.ReadWrite.All` are
-**not scoped to specific apps or profiles** -- they grant write access to every app and
-every configuration policy in the tenant. Any user who consents to these scopes, or any
-session where a token for these scopes is compromised, can modify assignments tenant-wide,
-not just the ones they intended to change.
+    `DeviceManagementApps.ReadWrite.All` and `DeviceManagementConfiguration.ReadWrite.All` are
+    **not scoped to specific apps or profiles** -- they grant write access to every app and
+    every configuration policy in the tenant. Any user who consents to these scopes, or any
+    session where a token for these scopes is compromised, can modify assignments tenant-wide,
+    not just the ones they intended to change.
 
 The write path itself carries an additional risk that is architectural, not a permission
 issue: the Graph `assign` endpoint **replaces an item's entire assignment list** on every
@@ -93,11 +94,12 @@ principal that can act without a signed-in user:
   these scopes cannot grant a user more access than an equivalent direct Graph API call
   already would with the same delegated permissions.
 
+<!-- prettier-ignore -->
 !!! tip "Evaluate with a dedicated account first"
-Because the write scopes are tenant-wide, consider granting consent via a **dedicated
-service/test account** or in a **test tenant** the first time you evaluate the app, rather
-than an existing admin's daily-driver account -- see
-[Permissions - Broad permissions](permissions.md#permission-tiers).
+    Because the write scopes are tenant-wide, consider granting consent via a **dedicated
+    service/test account** or in a **test tenant** the first time you evaluate the app, rather
+    than an existing admin's daily-driver account -- see
+    [Permissions - Broad permissions](permissions.md#permission-tiers).
 
 ## Where tokens live
 
@@ -105,12 +107,13 @@ MSAL.js caches tokens in the browser's `localStorage` (see [Authentication - Tok
 Management](authentication.md#token-management)), which is what allows a session to survive
 page refreshes and browser restarts. This has a direct consequence:
 
+<!-- prettier-ignore -->
 !!! warning "Anyone with access to the browser session has your Intune access"
-Because tokens live in `localStorage`, anyone with access to the browser profile --
-another user of the same OS account, malicious code that achieves script execution on the
-page, or a stolen device with the session unlocked -- can act with the same Graph
-permissions you consented to, for as long as the tokens remain valid. Always sign out on
-shared or public computers (see [Authentication - Sign-out](authentication.md#sign-out)).
+    Because tokens live in `localStorage`, anyone with access to the browser profile --
+    another user of the same OS account, malicious code that achieves script execution on the
+    page, or a stolen device with the session unlocked -- can act with the same Graph
+    permissions you consented to, for as long as the tokens remain valid. Always sign out on
+    shared or public computers (see [Authentication - Sign-out](authentication.md#sign-out)).
 
 Signing out clears the MSAL token cache and the locally tracked granted-scopes state (stored
 under the `intune-granted-scopes` `localStorage` key -- see [Developer docs -

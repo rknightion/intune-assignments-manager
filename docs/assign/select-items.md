@@ -70,8 +70,9 @@ If you navigate to the wizard from an app or profile detail page, that item is a
 
 You can combine both parameters to pre-select one app and one profile simultaneously.
 
+<!-- prettier-ignore -->
 !!! tip "Quick assign from detail pages"
-On any app or profile detail page, look for the **Assign** button. It links directly to the wizard with that item pre-selected.
+    On any app or profile detail page, look for the **Assign** button. It links directly to the wizard with that item pre-selected.
 
 ## Data Loading
 

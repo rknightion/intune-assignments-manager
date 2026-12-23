@@ -43,8 +43,9 @@ Each row shows:
 
 Click any app to navigate to its detail page for more information.
 
+<!-- prettier-ignore -->
 !!! tip "Investigate failures"
-From the app detail page, you can review the app's current assignments and verify that the correct groups and intent are configured.
+    From the app detail page, you can review the app's current assignments and verify that the correct groups and intent are configured.
 
 ## Profiles with Deployment Errors
 
@@ -62,8 +63,9 @@ Each row shows:
 
 Click any profile to navigate to its detail page.
 
+<!-- prettier-ignore -->
 !!! warning "Settings Catalog limitation"
-The device status overview endpoint only works for **legacy device configuration profiles**. Settings Catalog policies (`configurationPolicies`) return a 404 from this endpoint and are silently skipped. This means some profiles may not appear in the error list even if they have deployment issues.
+    The device status overview endpoint only works for **legacy device configuration profiles**. Settings Catalog policies (`configurationPolicies`) return a 404 from this endpoint and are silently skipped. This means some profiles may not appear in the error list even if they have deployment issues.
 
 ## Data Freshness
 
@@ -73,5 +75,6 @@ The status data comes from the Intune Reports API and the device configuration s
 - The page loads all data on initial render; refresh the page to get updated numbers
 - Large tenants with many apps may take several seconds to load as the Reports API processes the request
 
+<!-- prettier-ignore -->
 !!! note "Zero failures is good"
-If both sections show empty states ("All apps are installing successfully" / "All profiles are deploying successfully"), your tenant has no reported deployment failures.
+    If both sections show empty states ("All apps are installing successfully" / "All profiles are deploying successfully"), your tenant has no reported deployment failures.
