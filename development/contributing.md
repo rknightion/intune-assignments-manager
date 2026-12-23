@@ -222,15 +222,10 @@ The app is deployed to Cloudflare Pages, which does **not** support Node.js buil
 
 ## Testing
 
-The project currently has **no automated test framework** configured. Quality assurance relies on:
-
-- TypeScript strict mode (`pnpm check`)
-- ESLint (`pnpm lint`)
-- Manual testing against a real Intune tenant
+The Vitest contract suite lives under `tests/`; run it with `just test`. `just check` is the pull request gate, and CI also runs `just build`.
 
 When making changes, verify:
 
-1. `pnpm check` passes with no new errors
-2. `pnpm lint` shows no new warnings
-3. `pnpm build` succeeds
-4. The feature works correctly when tested against an Intune tenant (if applicable)
+1. `just check` passes
+2. `just build` succeeds
+3. The feature works correctly when tested against an Intune tenant (if applicable)

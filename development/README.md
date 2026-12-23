@@ -18,7 +18,7 @@ The Intune Assignments Manager is a client-side SvelteKit SPA that authenticates
 | [TypeScript](https://www.typescriptlang.org/)                                 | Strict mode         | Type safety with `noUnusedLocals` and `noUnusedParameters`                      |
 | [Tailwind CSS](https://tailwindcss.com/)                                      | 4.x                 | Utility-first styling with OKLCH color tokens                                   |
 | [MSAL.js](https://github.com/AzureAD/microsoft-authentication-library-for-js) | @azure/msal-browser | OAuth2 PKCE authentication against Microsoft Entra ID                           |
-| [Zod](https://zod.dev/)                                                       | 3.x                 | Runtime validation of Graph API responses                                       |
+| [Zod](https://zod.dev/)                                                       | 4.x                 | Runtime validation of Graph API responses                                       |
 | [Lucide](https://lucide.dev/)                                                 | lucide-svelte       | Icon library                                                                    |
 | [pnpm](https://pnpm.io/)                                                      | Enforced via .npmrc | Package manager                                                                 |
 | [Cloudflare Pages](https://pages.cloudflare.com/)                             | adapter-cloudflare  | Deployment target (no Node.js built-ins)                                        |
