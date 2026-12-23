@@ -11,8 +11,8 @@ The tracker working model is `~/repos/agent-docs/docs/github-tracker.md` (mainta
 
 Public repository: no tenant ID, object ID, UPN, email, device or group name, or any value copied
 from a live tenant in any tracked file or loop artifact. The gate is `just check` plus `just build`
-(CI runs a separate build job); there is no test framework and `just test` is a deliberate no-op,
-so do not invent a harness mid-run. Say whether a change was gate-verified and browser-verified.
+(CI runs a separate build job). `just check` includes the Vitest suite, which `just test` runs on its
+own. Say whether a change was gate-verified and browser-verified.
 
 ## Queue
 
