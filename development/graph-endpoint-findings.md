@@ -1,11 +1,3 @@
----
-title: Graph Endpoint Findings
-description: Microsoft Graph endpoints verified against a live tenant, including the Intune endpoints that are documented but removed or broken.
-tags:
-  - development
-  - graph
----
-
 # Microsoft Graph endpoint findings (live-verified)
 
 Every line here was established against a live tenant. Re-deriving any of it costs real Graph calls

@@ -1,6 +1,8 @@
 ---
 title: FAQ
 description: Frequently asked questions about authentication, bulk assignments, CSV operations, and common issues
+kind: reference
+reader: user
 tags:
   - faq
   - troubleshooting

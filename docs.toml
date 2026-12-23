@@ -58,17 +58,6 @@ Apps = "apps.md"
 "Deployment Status" = "status.md"
 
 [[site.nav]]
-Development = [
-    "development/index.md",
-    { Setup = "development/setup.md" },
-    { Architecture = "development/architecture.md" },
-    { "Graph API Client" = "development/graph-client.md" },
-    { "Graph Endpoint Findings" = "development/graph-endpoint-findings.md" },
-    { Authentication = "development/auth.md" },
-    { Contributing = "development/contributing.md" },
-]
-
-[[site.nav]]
 Reference = [
     { "CSV Format" = "csv.md" },
     { FAQ = "faq.md" },

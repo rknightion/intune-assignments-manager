@@ -1,6 +1,8 @@
 ---
 title: 'Step 2: Select Groups'
 description: Pick target AAD groups, All Devices, All Users, and exclusion groups for the assignment
+kind: guide
+reader: user
 tags:
   - assignments
   - wizard
@@ -34,8 +36,9 @@ Search results show:
 
 Click a group row or its checkbox to add it to your selection. Selected groups appear as chips above the search field.
 
+<!-- prettier-ignore -->
 !!! tip "Group cache"
-Recently searched groups are cached locally in your browser. This makes repeat searches faster and reduces API calls.
+    Recently searched groups are cached locally in your browser. This makes repeat searches faster and reduces API calls.
 
 ## Exclusion Groups
 

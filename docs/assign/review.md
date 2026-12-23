@@ -1,6 +1,8 @@
 ---
 title: 'Step 4: Review'
 description: Review the assignment changes, resolve conflicts, and confirm before applying
+kind: guide
+reader: user
 tags:
   - assignments
   - wizard
@@ -54,8 +56,9 @@ A diff-style view showing per-item changes: what will be added, what will be mod
 
 A **conflict** occurs when an existing assignment targets the same group as one of your new assignments but has different settings (different intent or different filter).
 
+<!-- prettier-ignore -->
 !!! warning "Conflict resolution is required"
-Conflicts are highlighted with a yellow border and warning icon. For each conflict, you must choose one of two resolutions:
+    Conflicts are highlighted with a yellow border and warning icon. For each conflict, you must choose one of two resolutions:
 
 | Resolution | Effect                                                                                          |
 | ---------- | ----------------------------------------------------------------------------------------------- |

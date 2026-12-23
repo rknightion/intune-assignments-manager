@@ -15,7 +15,7 @@ facts is edited here; changes to the rest go to that repository.
 This is a SvelteKit app that runs entirely in the browser: there is no server backend and no server
 secret. `just setup` needs Node, pnpm (the version pinned in `package.json`) and `just`.
 
-- `just check` runs the formatter check, lint, `svelte-check` and the (empty) test step. Pull request
+- `just check` runs the formatter check, lint, `svelte-check`, `knip` and the Vitest suite. Pull request
   CI also runs `just build`, so run it too for a change that touches routes, config or dependencies.
   Both finish in under a minute.
 - `just build` and `just dev` need `PUBLIC_ENTRA_CLIENT_ID`. The justfile and CI export an inert
@@ -26,7 +26,9 @@ secret. `just setup` needs Node, pnpm (the version pinned in `package.json`) and
   failed list".
 - Documentation lives in `docs/` and is published to https://m7kni.io/intune-assignments-manager/.
   Verified Microsoft Graph endpoint behaviour is recorded in
-  `docs/development/graph-endpoint-findings.md`; add to it instead of re-probing.
+  `development/graph-endpoint-findings.md`; add to it instead of re-probing.
+- Contributor notes (setup, architecture, the Graph client, authentication and code conventions)
+  are in [`development/`](development/README.md). They are not published.
 
 <!-- vended:repo-facts:end -->
 

@@ -1,6 +1,8 @@
 ---
 title: Dashboard
 description: Overview of the Intune Assignments Manager dashboard, including stats, recent activity, and quick actions.
+kind: reference
+reader: user
 tags:
   - dashboard
   - overview
@@ -56,8 +58,9 @@ Dashboard data is **cached in localStorage** to avoid redundant API calls on eve
 
 To force a refresh before the cache expires, click the **Refresh** button in the page header. This clears the cache and re-fetches all dashboard data from the Graph API.
 
+<!-- prettier-ignore -->
 !!! tip "Stale counts"
-If the stat cards show `---` instead of numbers, you are either not signed in or the data is still loading. If counts look outdated after making changes elsewhere, click **Refresh** to update them.
+    If the stat cards show `---` instead of numbers, you are either not signed in or the data is still loading. If counts look outdated after making changes elsewhere, click **Refresh** to update them.
 
 ## Unauthenticated State
 

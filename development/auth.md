@@ -1,12 +1,3 @@
----
-title: Authentication Internals
-description: MSAL.js implementation details, login flow, token acquisition, incremental consent, and permission tiers.
-tags:
-  - development
-  - authentication
-  - msal
----
-
 # Authentication Internals
 
 Authentication is handled entirely client-side using Microsoft's MSAL.js library (`@azure/msal-browser`). The implementation lives in `src/lib/auth/` with reactive state managed by Svelte runes in `src/lib/stores/auth.svelte.ts`.
@@ -180,8 +171,10 @@ The flow:
 3. If interaction is required, MSAL shows a consent popup for just the new scopes
 4. Newly granted scopes are merged into the cumulative scope set
 
-!!! note "Scope accumulation"
-MSAL returns only the scopes for the specific resource requested, not all previously granted scopes. The auth store maintains a cumulative union of all granted scopes across all `acquireToken` calls, persisted to `localStorage` under the key `intune-granted-scopes` together with the account they belong to. They are discarded on sign-out or when a different account signs in.
+> [!NOTE]
+> **Scope accumulation**
+>
+> MSAL returns only the scopes for the specific resource requested, not all previously granted scopes. The auth store maintains a cumulative union of all granted scopes across all `acquireToken` calls, persisted to `localStorage` under the key `intune-granted-scopes` together with the account they belong to. They are discarded on sign-out or when a different account signs in.
 
 ## Permission Tiers
 

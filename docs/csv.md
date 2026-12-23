@@ -1,6 +1,8 @@
 ---
 title: CSV Import & Export
 description: Import and export assignment configurations as CSV files for backup, migration, and bulk editing
+kind: reference
+reader: user
 tags:
   - csv
   - import
@@ -55,8 +57,9 @@ CSV export is available in two places:
 
 The export includes one row per assignment: each combination of item + target group + intent + filter. The `ItemName`, `GroupName`, and `FilterName` columns are populated with display names for readability.
 
+<!-- prettier-ignore -->
 !!! tip "Backup before bulk changes"
-Export your current assignments before running a bulk assignment. This gives you a CSV backup you can re-import if you need to revert.
+    Export your current assignments before running a bulk assignment. This gives you a CSV backup you can re-import if you need to revert.
 
 ### Names that look like formulas
 
@@ -110,8 +113,9 @@ If a row has an `ItemName` but no `ItemId`, the app attempts to resolve the name
 
 The same applies to `GroupName` without `GroupId` -- the app searches AAD groups and uses the first exact match.
 
+<!-- prettier-ignore -->
 !!! warning "Prefer IDs over names"
-Name-based resolution depends on exact matches and can fail if names are duplicated or slightly different. Always include GUIDs in your CSV when possible.
+    Name-based resolution depends on exact matches and can fail if names are duplicated or slightly different. Always include GUIDs in your CSV when possible.
 
 ## Common Workflows
 
@@ -136,5 +140,6 @@ Name-based resolution depends on exact matches and can fail if names are duplica
 3. Import into the destination tenant
 4. Review and apply
 
+<!-- prettier-ignore -->
 !!! note "IDs differ between tenants"
-App, group, and filter GUIDs are unique per tenant. You must update all ID columns when moving between tenants. Name-based resolution can help if display names match.
+    App, group, and filter GUIDs are unique per tenant. You must update all ID columns when moving between tenants. Name-based resolution can help if display names match.

@@ -1,6 +1,8 @@
 ---
 title: Authentication
 description: How sign-in, token management, and security work in Intune Assignments Manager.
+kind: explanation
+reader: user
 tags:
   - authentication
   - oauth2
@@ -65,8 +67,9 @@ Click your avatar or name in the top navigation bar and select **Sign out**. Thi
 2. Clears locally stored permission and dashboard data
 3. Returns you to the unauthenticated landing page
 
+<!-- prettier-ignore -->
 !!! note "Sign-out is local only"
-Signing out of the app does not sign you out of Microsoft 365 or any other Microsoft service. It only clears the app's local session.
+    Signing out of the app does not sign you out of Microsoft 365 or any other Microsoft service. It only clears the app's local session.
 
 ## Security Model
 
@@ -81,5 +84,6 @@ The Intune Assignments Manager is designed with a security-first approach:
 | **No telemetry**     | The app does not collect analytics, telemetry, or usage data.                                                                                    |
 | **Minimal scopes**   | Only the permissions needed for the current operation are requested.                                                                             |
 
+<!-- prettier-ignore -->
 !!! warning "Browser security"
-Because tokens are stored in the browser, anyone with access to your browser session can access your Intune data. Always sign out when using shared or public computers.
+    Because tokens are stored in the browser, anyone with access to your browser session can access your Intune data. Always sign out when using shared or public computers.

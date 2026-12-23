@@ -1,6 +1,8 @@
 ---
 title: Configuration Profiles
 description: Browsing, filtering, and managing Intune Settings Catalog configuration policies.
+kind: reference
+reader: user
 tags:
   - profiles
   - configuration-policies
@@ -12,8 +14,9 @@ tags:
 
 The Configuration Profiles section (`/profiles`) displays all **Settings Catalog** configuration policies in your Intune tenant. You can filter, search, and sort the list, and navigate to individual profile details.
 
+<!-- prettier-ignore -->
 !!! note "Settings Catalog vs legacy profiles"
-This section shows **Settings Catalog** policies (also known as `configurationPolicies` in the Graph API). These are the modern, recommended way to manage device configuration in Intune. Legacy **Device Configuration** profiles (the older `deviceConfigurations` resource) are not shown here.
+    This section shows **Settings Catalog** policies (also known as `configurationPolicies` in the Graph API). These are the modern, recommended way to manage device configuration in Intune. Legacy **Device Configuration** profiles (the older `deviceConfigurations` resource) are not shown here.
 
     Settings Catalog policies are more flexible, support a wider range of settings, and are the direction Microsoft is moving for all new Intune features.
 

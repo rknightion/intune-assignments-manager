@@ -1,6 +1,8 @@
 ---
 title: Apps
 description: Browsing, filtering, and managing Intune mobile applications in the Assignments Manager.
+kind: reference
+reader: user
 tags:
   - apps
   - mobile-apps
@@ -94,5 +96,6 @@ A **Bulk Assign** button is available that navigates to the [Bulk Assignment](as
 
 If your Intune tenant has no mobile apps configured, the app list shows an empty state message. If your filters or search return no results, a separate message suggests adjusting your criteria.
 
+<!-- prettier-ignore -->
 !!! note "App icons"
-App icons are fetched from the Graph API. Some apps (particularly LOB apps and Win32 apps) may not have icons, in which case a placeholder is shown.
+    App icons are fetched from the Graph API. Some apps (particularly LOB apps and Win32 apps) may not have icons, in which case a placeholder is shown.

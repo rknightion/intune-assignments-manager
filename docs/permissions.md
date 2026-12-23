@@ -1,6 +1,8 @@
 ---
 title: Permissions
 description: Microsoft Graph permission scopes and tiers used by Intune Assignments Manager.
+kind: reference
+reader: operator
 tags:
   - permissions
   - scopes
@@ -12,8 +14,9 @@ tags:
 
 Intune Assignments Manager uses a **tiered permission model**. Only the core permissions (Tier 1) are requested at sign-in. Additional tiers are requested via incremental consent when you access features that need them.
 
+<!-- prettier-ignore -->
 !!! warning "Broad permissions"
-The Graph API scopes required for Intune management are broad by necessity -- `ReadWrite.All` scopes grant access to all apps, profiles, and devices in your tenant, not just specific ones. Evaluate these permissions carefully. Consider using a **dedicated service account** or a **test tenant** when evaluating the app for the first time.
+    The Graph API scopes required for Intune management are broad by necessity -- `ReadWrite.All` scopes grant access to all apps, profiles, and devices in your tenant, not just specific ones. Evaluate these permissions carefully. Consider using a **dedicated service account** or a **test tenant** when evaluating the app for the first time.
 
 ## Permission Tiers
 
@@ -62,8 +65,9 @@ Granted on first sign-in. Enables all primary features.
 4. A consent popup appears -- review the requested scopes and click **Accept**
 5. The tier status updates to reflect the newly granted permissions
 
+<!-- prettier-ignore -->
 !!! tip "Admin consent"
-If your organisation requires admin consent for these scopes, a tenant administrator can pre-consent for all users from the Azure Portal: **App registrations** > your app > **API permissions** > **Grant admin consent**.
+    If your organisation requires admin consent for these scopes, a tenant administrator can pre-consent for all users from the Azure Portal: **App registrations** > your app > **API permissions** > **Grant admin consent**.
 
 ## How Scopes Map to Features
 

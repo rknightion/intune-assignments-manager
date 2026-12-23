@@ -1,11 +1,3 @@
----
-title: Graph API Client
-description: Deep dive into the Microsoft Graph API client factory, methods, error handling, and known limitations.
-tags:
-  - development
-  - graph-api
----
-
 # Graph API Client
 
 The Graph API client lives in `src/lib/graph/client.ts` and is the sole interface for all Microsoft Graph communication. It is a factory function that returns three methods, all pre-configured with automatic token acquisition and retry logic.
@@ -102,8 +94,8 @@ The method:
 3. If `@odata.nextLink` is present, checks that it points to `https://graph.microsoft.com` and fetches the next page directly (raw `fetch` with auth header)
 4. Repeats until there are no more pages or `maxPages` is reached
 
-!!! tip
-Set `maxPages` when you only need a sample of data (e.g., dashboard counts) to avoid fetching hundreds of pages.
+> [!TIP]
+> Set `maxPages` when you only need a sample of data (e.g., dashboard counts) to avoid fetching hundreds of pages.
 
 ### Values in requests
 
@@ -283,8 +275,8 @@ The response contains a `responses` array with per-request status codes and bodi
 }
 ```
 
-!!! note
-Batch responses may arrive in a different order than the requests. Always match responses to requests using the `id` field.
+> [!NOTE]
+> Batch responses may arrive in a different order than the requests. Always match responses to requests using the `id` field.
 
 ## Graph API Modules
 
@@ -303,12 +295,14 @@ Domain-specific Graph operations are organized into separate modules in `src/lib
 
 ## Known API Limitations
 
-!!! warning "Broken endpoints"
-Several traditional Graph API endpoints for app install status are **broken or removed** in both `beta` and `v1.0`:
-
-    - `/mobileApps/{id}/installSummary` — returns 400 "Resource not found"
-    - `/mobileApps/{id}/deviceStatuses` — returns 400 "Resource not found"
-    - `$expand=installSummary` on mobileApps — "Could not find a property"
+> [!WARNING]
+> **Broken endpoints**
+>
+> Several traditional Graph API endpoints for app install status are **broken or removed** in both `beta` and `v1.0`:
+>
+> - `/mobileApps/{id}/installSummary` — returns 400 "Resource not found"
+> - `/mobileApps/{id}/deviceStatuses` — returns 400 "Resource not found"
+> - `$expand=installSummary` on mobileApps — "Could not find a property"
 
 ### Working alternative: Reports API
 
