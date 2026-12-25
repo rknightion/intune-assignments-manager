@@ -47,7 +47,7 @@
 	},
 	"dependencies": {
 		"@azure/msal-browser": "^5.2.0",
-		"@fontsource-variable/jetbrains-mono": "^5.2.8",
+		"@fontsource-variable/jetbrains-mono": "^6.0.0",
 		"@fontsource/geist-sans": "^6.0.0",
 		"lucide-svelte": "^1.0.0",
 		"zod": "^4.3.6"
