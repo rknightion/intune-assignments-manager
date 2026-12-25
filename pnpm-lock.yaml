@@ -18,8 +18,8 @@ importers:
         specifier: ^5.2.8
         version: 5.3.1
       '@fontsource/geist-sans':
-        specifier: ^5.2.5
-        version: 5.3.1
+        specifier: ^6.0.0
+        version: 6.0.0
       lucide-svelte:
         specifier: ^1.0.0
         version: 1.0.1(svelte@5.63.0(@typescript-eslint/types@8.77.0))
@@ -484,8 +484,8 @@ packages:
   '@fontsource-variable/jetbrains-mono@5.3.1':
     resolution: {integrity: sha512-vMT6GZLekHGSS+WxmiIcIiA7rStudDPKVMNezDVonS/8cVB12vyF0bhGAHWWBJuTq4c8VYf36/N+eMLhlPsQBg==}
 
-  '@fontsource/geist-sans@5.3.1':
-    resolution: {integrity: sha512-uSKsOZOxmOnGwLeliFyzojmLwTrVoi45AzY2bOPUOwQP7dBl14y8ck0TpwX9filu59SjdLUOZMItNxBL1xzRRA==}
+  '@fontsource/geist-sans@6.0.0':
+    resolution: {integrity: sha512-P+rECDaDu6Pegp6eeSSjlJ6vW6xSuivyst8evOv19ds9NdRoxsKrDx4PIBIYJQgO7HnKBacRRHNbo+4xnS/ezg==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -2660,7 +2660,7 @@ snapshots:
 
   '@fontsource-variable/jetbrains-mono@5.3.1': {}
 
-  '@fontsource/geist-sans@5.3.1': {}
+  '@fontsource/geist-sans@6.0.0': {}
 
   '@humanfs/core@0.19.2':
     dependencies:
