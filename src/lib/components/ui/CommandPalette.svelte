@@ -9,9 +9,24 @@
 	import { TOP_LEVEL_ROUTES } from '#lib/utils/route-metadata';
 	import Kbd from './Kbd.svelte';
 
+	const paletteId = $props.id();
+	const listboxId = `${paletteId}-listbox`;
+
 	let dialogEl = $state<HTMLDialogElement>();
 	let query = $state('');
 	let selectedIndex = $state(0);
+
+	function toIdToken(value: string): string {
+		return value.replace(/[^A-Za-z0-9-]/g, (ch) => `_${ch.codePointAt(0)!.toString(16)}_`);
+	}
+
+	function optionId(item: CommandItem): string {
+		return `${paletteId}-option-${toIdToken(item.id)}`;
+	}
+
+	function groupId(group: string): string {
+		return `${paletteId}-group-${toIdToken(group)}`;
+	}
 
 	interface CommandItem {
 		id: string;
@@ -82,6 +97,10 @@
 
 	const visibleItems = $derived(Object.values(groupedItems).flat());
 	const selectedItem = $derived(visibleItems[selectedIndex]);
+	const isExpanded = $derived(commandPalette.isOpen && visibleItems.length > 0);
+	const activeDescendantId = $derived(
+		isExpanded && selectedItem ? optionId(selectedItem) : undefined
+	);
 
 	function executeItem(item: CommandItem) {
 		commandPalette.close();
@@ -118,6 +137,15 @@
 		void query;
 		selectedIndex = 0;
 	});
+
+	// Keep selection index within bounds if dynamic items change without a query change
+	$effect(() => {
+		if (visibleItems.length === 0) {
+			selectedIndex = 0;
+		} else if (selectedIndex >= visibleItems.length) {
+			selectedIndex = visibleItems.length - 1;
+		}
+	});
 </script>
 
 <dialog
@@ -134,7 +162,12 @@
 		<Search size={18} class="text-muted shrink-0" />
 		<input
 			bind:value={query}
+			role="combobox"
 			aria-label="Search commands"
+			aria-autocomplete="list"
+			aria-expanded={isExpanded}
+			aria-controls={listboxId}
+			aria-activedescendant={activeDescendantId}
 			onkeydown={handleKeydown}
 			placeholder="Type a command or search..."
 			class="text-ink placeholder:text-muted w-full bg-transparent py-3.5 text-sm focus:outline-none"
@@ -145,15 +178,27 @@
 	<!-- Results -->
 	<div class="max-h-80 overflow-y-auto p-2">
 		{#if visibleItems.length === 0}
-			<p class="text-muted px-3 py-6 text-center text-sm">No results found</p>
-		{:else}
+			<p role="status" class="text-muted px-3 py-6 text-center text-sm">No results found</p>
+		{/if}
+		<div id={listboxId} role="listbox" aria-label="Commands" hidden={visibleItems.length === 0}>
 			{#each Object.entries(groupedItems) as [group, items] (group)}
-				<div class="mb-1">
-					<p class="text-muted px-3 py-1.5 text-xs font-medium">{group}</p>
+				<!-- biome-ignore lint/a11y/useSemanticElements: listbox option groups use role="group" rather than form <fieldset> -->
+				<div role="group" aria-labelledby={groupId(group)} class="mb-1">
+					<p
+						id={groupId(group)}
+						role="presentation"
+						class="text-muted px-3 py-1.5 text-xs font-medium"
+					>
+						{group}
+					</p>
 					{#each items as item (item.id)}
 						{@const Icon = item.icon}
 						<button
+							id={optionId(item)}
 							type="button"
+							role="option"
+							aria-selected={item === selectedItem}
+							tabindex={-1}
 							onclick={() => executeItem(item)}
 							class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors {item ===
 							selectedItem
@@ -166,6 +211,6 @@
 					{/each}
 				</div>
 			{/each}
-		{/if}
+		</div>
 	</div>
 </dialog>
