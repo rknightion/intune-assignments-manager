@@ -230,19 +230,19 @@
 						</div>
 					{/each}
 				</div>
-			{:else if filteredItems.length === 0 && (search.trim() !== '' || filtersActive)}
+			{:else if !error && filteredItems.length === 0 && (search.trim() !== '' || filtersActive)}
 				<EmptyState
 					icon={Search}
 					title="No updates match your filters"
 					description="Try adjusting your filters or search term."
 				/>
-			{:else if items.length === 0}
+			{:else if !error && items.length === 0}
 				<EmptyState
 					icon={RefreshCw}
 					title="No Windows update policies found"
 					description="Your Intune tenant doesn't have any Windows update policies configured."
 				/>
-			{:else}
+			{:else if !error || filteredItems.length > 0}
 				<div class="panel overflow-clip p-0">
 					<div
 						class="border-border bg-surface/95 sticky top-12 z-10 border-b px-4 py-2.5 backdrop-blur-sm"

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Stands in for SvelteKit's `$app/env` when the browser stores run under Vitest.
+// SvelteKit values used when routes and browser stores run outside the app shell.
 export const browser = true;
+export const PUBLIC_ENTRA_CLIENT_ID = '';

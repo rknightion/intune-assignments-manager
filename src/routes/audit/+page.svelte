@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { slide } from 'svelte/transition';
 	import AuthGuard from '#lib/components/ui/AuthGuard.svelte';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
@@ -13,7 +14,12 @@
 	import { Search, ClipboardList, ChevronDown, ChevronRight, RefreshCw } from 'lucide-svelte';
 	import { getGraphClient } from '#lib/stores/graph';
 	import { toFriendlyMessage } from '#lib/graph/errors';
-	import { listAuditEvents, fetchAuditNextPage, buildAuditFilter } from '#lib/graph/audit';
+	import {
+		listAuditEvents,
+		fetchAuditNextPage,
+		buildAuditFilter,
+		type AuditFilterOptions
+	} from '#lib/graph/audit';
 	import type { AuditEvent } from '#lib/types/graph';
 	import { AUDIT_CATEGORY_OPTIONS, AUDIT_RESULT_OPTIONS } from '#lib/utils/filters';
 
@@ -46,7 +52,6 @@
 
 	function setPreset(days: number | null) {
 		[dateFrom, dateTo] = presetRange(days);
-		applyFilters();
 	}
 
 	const filteredEvents = $derived.by(() => {
@@ -106,17 +111,12 @@
 		return evt.resources[0].displayName ?? evt.resources[0].type ?? '-';
 	}
 
-	async function fetchEvents(): Promise<void> {
+	async function fetchEvents(options: AuditFilterOptions): Promise<void> {
 		loading = true;
 		error = null;
 		try {
 			const client = getGraphClient();
-			const filter = buildAuditFilter({
-				dateFrom: dateFrom || undefined,
-				dateTo: dateTo || undefined,
-				categories: categoryFilter.length > 0 ? categoryFilter : undefined,
-				assignmentOnly
-			});
+			const filter = buildAuditFilter(options);
 			const result = await listAuditEvents(client, { filter, top: 50 });
 			events = result.events;
 			nextLink = result.nextLink;
@@ -131,6 +131,7 @@
 	async function loadMore(): Promise<void> {
 		if (!nextLink || loadingMore) return;
 		loadingMore = true;
+		error = null;
 		try {
 			const client = getGraphClient();
 			const result = await fetchAuditNextPage(client, nextLink);
@@ -143,8 +144,14 @@
 		}
 	}
 
-	function applyFilters(): void {
-		fetchEvents();
+	function refreshEvents(): void {
+		const options = {
+			dateFrom: dateFrom || undefined,
+			dateTo: dateTo || undefined,
+			categories: [...categoryFilter],
+			assignmentOnly
+		};
+		untrack(() => fetchEvents(options));
 	}
 
 	function toggleExpand(id: string): void {
@@ -156,9 +163,7 @@
 		return dateFrom === from && dateTo === to;
 	}
 
-	$effect(() => {
-		fetchEvents();
-	});
+	$effect(refreshEvents);
 </script>
 
 <AuthGuard>
@@ -212,7 +217,6 @@
 				label="Category"
 				options={AUDIT_CATEGORY_OPTIONS}
 				bind:selected={categoryFilter}
-				onchange={() => applyFilters()}
 			/>
 
 			<MultiSelectFilter
@@ -224,10 +228,7 @@
 			<button
 				type="button"
 				aria-pressed={assignmentOnly}
-				onclick={() => {
-					assignmentOnly = !assignmentOnly;
-					applyFilters();
-				}}
+				onclick={() => (assignmentOnly = !assignmentOnly)}
 				class="rounded-full border px-3 py-1.5 text-xs font-medium transition-colors {assignmentOnly
 					? 'bg-accent border-accent text-white'
 					: 'border-border text-ink-faint hover:border-accent hover:text-accent'}"
@@ -235,7 +236,7 @@
 				Assignments only
 			</button>
 
-			<Button variant="primary" size="sm" icon={RefreshCw} onclick={applyFilters}>Refresh</Button>
+			<Button variant="primary" size="sm" icon={RefreshCw} onclick={refreshEvents}>Refresh</Button>
 		</div>
 
 		<!-- Search -->
@@ -248,7 +249,7 @@
 
 		{#if error}
 			<div class="mb-4">
-				<ErrorState message={error} onretry={fetchEvents} />
+				<ErrorState message={error} onretry={refreshEvents} />
 			</div>
 		{/if}
 
@@ -268,19 +269,19 @@
 					</div>
 				{/each}
 			</div>
-		{:else if filteredEvents.length === 0 && search.trim() !== ''}
+		{:else if !error && filteredEvents.length === 0 && (search.trim() !== '' || resultFilter.length > 0)}
 			<EmptyState
 				icon={Search}
-				title="No events match your search"
+				title="No events match your filters"
 				description="Try a different search term or clear your filter."
 			/>
-		{:else if events.length === 0}
+		{:else if !error && events.length === 0}
 			<EmptyState
 				icon={ClipboardList}
 				title="No audit events found"
 				description="No audit events match the current filters. Try widening your date range or clearing filters."
 			/>
-		{:else}
+		{:else if !error || filteredEvents.length > 0}
 			<div class="panel overflow-hidden p-0">
 				<div class="border-border border-b px-4 py-2.5">
 					<p class="text-muted text-xs font-medium tracking-wide uppercase">
@@ -437,14 +438,14 @@
 					{/if}
 				{/each}
 			</div>
+		{/if}
 
-			{#if nextLink && search.trim() === ''}
-				<div class="mt-4 text-center">
-					<Button variant="secondary" onclick={loadMore} loading={loadingMore}>
-						{loadingMore ? 'Loading more...' : 'Load more events'}
-					</Button>
-				</div>
-			{/if}
+		{#if !loading && events.length > 0 && nextLink && search.trim() === ''}
+			<div class="mt-4 text-center">
+				<Button variant="secondary" onclick={loadMore} loading={loadingMore}>
+					{loadingMore ? 'Loading more...' : 'Load more events'}
+				</Button>
+			</div>
 		{/if}
 	</div>
 </AuthGuard>

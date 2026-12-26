@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <script lang="ts">
 	import { page } from '$app/state';
+	import { untrack } from 'svelte';
 	import AuthGuard from '#lib/components/ui/AuthGuard.svelte';
 	import Skeleton from '#lib/components/ui/Skeleton.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
@@ -303,8 +304,8 @@
 	}
 
 	$effect(() => {
-		if (activeTab === 'settings' && !settingsLoaded && !settingsLoading) {
-			fetchSettings();
+		if (activeTab === 'settings' && !settingsLoaded && !settingsLoading && !settingsError) {
+			untrack(fetchSettings);
 		}
 	});
 </script>

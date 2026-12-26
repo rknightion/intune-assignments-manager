@@ -207,6 +207,7 @@
 	async function loadMore(): Promise<void> {
 		if (!nextLink || loadingMore) return;
 		loadingMore = true;
+		error = null;
 		try {
 			const client = getGraphClient();
 			const result = await loadMoreDevices(client, nextLink);
@@ -282,19 +283,19 @@
 						</div>
 					{/each}
 				</div>
-			{:else if filteredDevices.length === 0 && (search.trim() !== '' || filtersActive)}
+			{:else if !error && filteredDevices.length === 0 && (search.trim() !== '' || filtersActive)}
 				<EmptyState
 					icon={Search}
 					title="No devices match your filters"
 					description="Try adjusting your filters or search term."
 				/>
-			{:else if devices.length === 0}
+			{:else if !error && devices.length === 0}
 				<EmptyState
 					icon={Monitor}
 					title="No managed devices found"
 					description="Your Intune tenant doesn't have any managed devices enrolled."
 				/>
-			{:else}
+			{:else if !error || filteredDevices.length > 0}
 				<div class="panel overflow-clip p-0">
 					<div class="border-border bg-surface/95 sticky top-12 z-10 border-b backdrop-blur-sm">
 						<div class="flex items-center gap-3 px-4 py-2">
