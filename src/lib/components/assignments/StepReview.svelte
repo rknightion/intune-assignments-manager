@@ -4,7 +4,9 @@
 	import Spinner from '#lib/components/ui/Spinner.svelte';
 	import Tabs, { tabPanel } from '#lib/components/ui/Tabs.svelte';
 	import AssignmentDiff from '#lib/components/assignments/AssignmentDiff.svelte';
-	import { fetchAssignments } from '#lib/graph/client';
+	import { onMount } from 'svelte';
+	import { fetchCurrentAssignments } from '#lib/graph/execute';
+	import { itemLabels } from '#lib/types/diff';
 	import { getGraphClient } from '#lib/stores/graph';
 	import { toFriendlyMessage } from '#lib/graph/errors';
 	import { resolveGroupNames } from '#lib/stores/group-cache';
@@ -12,53 +14,38 @@
 	import { getTargetKey, buildAssignmentTarget, buildExclusionTarget } from '#lib/graph/merge';
 	import { computeFullDiff } from '#lib/utils/diff';
 	import { AlertTriangle, ArrowRight } from 'lucide-svelte';
+	import type { AssignmentIntent, AssignmentTarget } from '#lib/types/graph';
 	import type {
-		MobileAppAssignment,
-		ConfigurationPolicyAssignment,
-		AssignmentIntent,
-		AssignmentTarget,
-		BatchRequestItem,
-		GraphPagedResponse
-	} from '#lib/types/graph';
-	import type { WizardState, AssignmentConflict, GroupTarget } from '#lib/types/wizard';
-	import type { AssignmentDiffResult } from '#lib/types/diff';
+		AssignableItem,
+		WizardState,
+		AssignmentConflict,
+		GroupTarget
+	} from '#lib/types/wizard';
 	import type { DiffItemParams } from '#lib/utils/diff';
 
 	interface Props {
 		wizard: WizardState;
+		items: AssignableItem[];
+		onReady: () => void;
 		conflicts: AssignmentConflict[];
 		onUpdateConflicts: (conflicts: AssignmentConflict[]) => void;
 		onRemovalCount?: (count: number) => void;
 	}
 
-	const { wizard, conflicts, onUpdateConflicts, onRemovalCount }: Props = $props();
+	const { wizard, items, onReady, conflicts, onUpdateConflicts, onRemovalCount }: Props = $props();
 
 	let loading = $state(true);
 	let loadError: string | null = $state(null);
-	let hasLoaded = $state(false);
+	let disposed = false;
 	const tabsId = $props.id();
 	let viewMode = $state<'list' | 'diff'>('list');
-	let diffResult = $state<AssignmentDiffResult | null>(null);
+	let diffItems = $state.raw<DiffItemParams[]>([]);
+	const diffResult = $derived(computeFullDiff(diffItems, conflicts));
 
 	// ─── Derived Counts ────────────────────────────────────────────
-	const allItems = $derived([
-		...wizard.selectedApps.map((a) => ({ id: a.id, name: a.displayName, type: 'app' as const })),
-		...wizard.selectedProfiles.map((p) => ({
-			id: p.id,
-			name: p.name,
-			type: 'profile' as const
-		})),
-		...wizard.selectedCompliancePolicies.map((p) => ({
-			id: p.id,
-			name: p.displayName,
-			type: 'compliance' as const
-		})),
-		...wizard.selectedSecurityPolicies.map((p) => ({
-			id: p.id,
-			name: p.name,
-			type: 'security' as const
-		}))
-	]);
+	const allItems = $derived(
+		items.map(({ id, displayName, kind }) => ({ id, name: displayName, type: kind }))
+	);
 
 	const totalAssignments = $derived(
 		allItems.length * (wizard.selectedGroups.length + wizard.exclusionGroups.length)
@@ -70,23 +57,18 @@
 
 	// ─── Replace mode removal tracking ─────────────────────────────
 	const removalCount = $derived.by(() => {
-		if (!diffResult || !wizard.replaceMode) return 0;
+		if (!wizard.replaceMode) return 0;
 		return diffResult.summary.removed;
 	});
 
 	const itemsWithRemovals = $derived.by(() => {
-		if (!diffResult || !wizard.replaceMode) return 0;
+		if (!wizard.replaceMode) return 0;
 		return diffResult.items.filter((item) => item.entries.some((e) => e.status === 'removed'))
 			.length;
 	});
 
 	// ─── Conflict Detection ────────────────────────────────────────
 	async function detectConflicts(): Promise<void> {
-		if (hasLoaded) {
-			loading = false;
-			return;
-		}
-
 		loading = true;
 		loadError = null;
 
@@ -94,43 +76,25 @@
 			const client = getGraphClient();
 			const loadedFilters = await ensureFiltersLoaded(client);
 
-			// Build batch GET requests for all items
-			const batchRequests: BatchRequestItem[] = allItems.map((item) => ({
-				id: item.id,
-				method: 'GET' as const,
-				url:
-					item.type === 'app'
-						? `/deviceAppManagement/mobileApps/${item.id}/assignments`
-						: item.type === 'compliance'
-							? `/deviceManagement/deviceCompliancePolicies/${item.id}/assignments`
-							: `/deviceManagement/configurationPolicies/${item.id}/assignments`
-			})); // 'profile' and 'security' both use configurationPolicies
-
-			const responses = await client.batch(batchRequests);
-
-			// Resolve group names for display
+			const { fetched, errors } = await fetchCurrentAssignments(client, items);
+			if (errors.length || !items.length || fetched.length !== items.length)
+				throw new Error(errors[0]?.error ?? 'Could not read every assignment list.');
 			const groupIds: string[] = [];
 			// eslint-disable-next-line svelte/prefer-svelte-reactivity
-			const currentAssignmentsMap = new Map<
-				string,
-				(MobileAppAssignment | ConfigurationPolicyAssignment)[]
-			>();
-
-			for (const response of responses) {
-				if (response.status >= 200 && response.status < 300 && response.body) {
-					const body = response.body as GraphPagedResponse<
-						MobileAppAssignment | ConfigurationPolicyAssignment
-					>;
-					const assignments = await fetchAssignments(client, body);
-					currentAssignmentsMap.set(response.id, assignments);
-					for (const assignment of assignments) {
-						const target = assignment.target;
-						if ('groupId' in target) {
-							groupIds.push(target.groupId);
-						}
-					}
-				}
+			const currentAssignmentsMap = new Map<string, DiffItemParams['currentAssignments']>();
+			for (const { item, assignments } of fetched) {
+				currentAssignmentsMap.set(
+					item.id,
+					assignments.map((assignment) => ({
+						...assignment,
+						intent: 'intent' in assignment ? (assignment.intent ?? null) : null
+					}))
+				);
+				for (const { target } of assignments)
+					if ('groupId' in target) groupIds.push(target.groupId);
 			}
+			if (currentAssignmentsMap.size !== items.length)
+				throw new Error('Could not identify every assignment list.');
 			const uniqueGroupIds = [...new Set(groupIds)];
 			const groupNames =
 				uniqueGroupIds.length > 0
@@ -194,6 +158,7 @@
 				}
 			}
 
+			if (disposed) return;
 			onUpdateConflicts(detected);
 
 			// Build filter names map for diff
@@ -204,7 +169,7 @@
 			}
 
 			// Compute diff
-			const diffItems: DiffItemParams[] = allItems.map((item) => ({
+			diffItems = allItems.map((item) => ({
 				itemId: item.id,
 				itemName: item.name,
 				itemType: item.type,
@@ -221,9 +186,8 @@
 				replaceExclusions: wizard.replaceConfig.policyExclusions
 			}));
 
-			diffResult = computeFullDiff(diffItems);
 			onRemovalCount?.(diffResult.summary.removed);
-			hasLoaded = true;
+			onReady();
 		} catch (err) {
 			loadError = toFriendlyMessage(err);
 		} finally {
@@ -286,8 +250,11 @@
 		}
 	}
 
-	$effect(() => {
+	onMount(() => {
 		detectConflicts();
+		return () => {
+			disposed = true;
+		};
 	});
 </script>
 
@@ -300,10 +267,7 @@
 		<p class="text-ember text-sm">{loadError}</p>
 		<button
 			type="button"
-			onclick={() => {
-				hasLoaded = false;
-				detectConflicts();
-			}}
+			onclick={detectConflicts}
 			class="text-ember mt-2 text-sm font-medium underline"
 		>
 			Try again
@@ -393,13 +357,7 @@
 								<div class="col-span-4 min-w-0">
 									<p class="text-ink truncate text-sm font-medium">{item.name}</p>
 									<p class="text-muted text-xs">
-										{item.type === 'app'
-											? 'App'
-											: item.type === 'compliance'
-												? 'Compliance'
-												: item.type === 'security'
-													? 'Security'
-													: 'Profile'}
+										{itemLabels[item.type]}
 									</p>
 								</div>
 								<div class="col-span-3 min-w-0">
@@ -467,13 +425,7 @@
 								<div class="col-span-4 min-w-0">
 									<p class="text-ink truncate text-sm font-medium">{item.name}</p>
 									<p class="text-muted text-xs">
-										{item.type === 'app'
-											? 'App'
-											: item.type === 'compliance'
-												? 'Compliance'
-												: item.type === 'security'
-													? 'Security'
-													: 'Profile'}
+										{itemLabels[item.type]}
 									</p>
 								</div>
 								<div class="col-span-3 min-w-0">
@@ -524,7 +476,7 @@
 						{/each}
 
 						<!-- Removed assignments (replace mode) -->
-						{#if wizard.replaceMode && diffResult}
+						{#if wizard.replaceMode}
 							{@const itemDiff = diffResult.items.find((d) => d.itemId === item.id)}
 							{#if itemDiff}
 								{#each itemDiff.entries.filter((e) => e.status === 'removed') as entry (entry.targetKey)}
@@ -536,13 +488,7 @@
 												{item.name}
 											</p>
 											<p class="text-muted text-xs">
-												{item.type === 'app'
-													? 'App'
-													: item.type === 'compliance'
-														? 'Compliance'
-														: item.type === 'security'
-															? 'Security'
-															: 'Profile'}
+												{itemLabels[item.type]}
 											</p>
 										</div>
 										<div class="col-span-3 min-w-0">
@@ -584,10 +530,8 @@
 					</span>
 				{/if}
 			</div>
-		{:else if diffResult}
-			<AssignmentDiff diff={diffResult} />
 		{:else}
-			<p class="text-muted text-sm">No diff data available.</p>
+			<AssignmentDiff diff={diffResult} />
 		{/if}
 	</div>
 {/if}

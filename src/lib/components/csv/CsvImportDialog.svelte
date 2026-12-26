@@ -27,6 +27,9 @@
 	let validRows: ValidatedImportRow[] = $state([]);
 	let errorRows: ImportRowError[] = $state([]);
 	let fatalError: string | null = $state(null);
+	const canImport = $derived.by(
+		() => dialogState === 'preview' && validRows.length > 0 && errorRows.length === 0
+	);
 
 	$effect(() => {
 		if (!dialogEl) return;
@@ -85,7 +88,7 @@
 					return;
 				}
 
-				if (rows.length === 0 && parseErrors.length > 0) {
+				if (parseErrors.length > 0) {
 					errorRows = parseErrors;
 					validRows = [];
 					dialogState = 'preview';
@@ -118,7 +121,7 @@
 	}
 
 	function handleImport() {
-		if (validRows.length === 0) return;
+		if (!canImport) return;
 		onImport(validRows);
 	}
 </script>
@@ -206,7 +209,7 @@
 									<td class="text-ink px-3 py-2">{row.intent}</td>
 								</tr>
 							{/each}
-							{#each errorRows as err (err.rowIndex)}
+							{#each errorRows as err, i (`${err.rowIndex}-${i}`)}
 								<tr class="border-border bg-ember-light/30 border-b">
 									<td class="text-ember px-3 py-2"><XCircle size={14} /></td>
 									<td class="text-muted px-3 py-2" colspan="3">
@@ -224,7 +227,7 @@
 
 	<div class="border-border flex justify-end gap-3 border-t px-6 py-4">
 		<Button variant="ghost" onclick={handleClose}>Cancel</Button>
-		{#if dialogState === 'preview' && validRows.length > 0}
+		{#if canImport}
 			<Button variant="primary" icon={Upload} onclick={handleImport}>
 				Import {validRows.length} valid row{validRows.length !== 1 ? 's' : ''}
 			</Button>

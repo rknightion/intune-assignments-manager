@@ -141,7 +141,8 @@ function getAssignUrl(item: AssignableItem): string {
 
 // ─── Phase A: Batch Fetch ──────────────────────────────────────────
 
-async function fetchCurrentAssignments(
+/** Read and validate every assignment list for both preview and execution. */
+export async function fetchCurrentAssignments(
 	client: GraphClient,
 	items: AssignableItem[],
 	onProgress?: ProgressCallback

@@ -17,11 +17,10 @@
 	import { getGraphClient } from '#lib/stores/graph';
 	import { toFriendlyMessage } from '#lib/graph/errors';
 	import { graphIdParam } from '#lib/graph/query';
-	import { getApp } from '#lib/graph/apps';
-	import { getConfigPolicy } from '#lib/graph/configurations';
+
 	import { notifySuccess, notifyWarning, notifyError } from '#lib/stores/notifications.svelte';
 	import { executeBulkAssignment } from '#lib/graph/execute';
-	import type { ValidatedImportRow } from '#lib/utils/csv-assignments';
+	import { loadImportWizard, type ValidatedImportRow } from '#lib/utils/csv-assignments';
 	import {
 		WIZARD_STEPS,
 		createDefaultWizardState,
@@ -39,7 +38,6 @@
 	import type { WindowsUpdateForBusinessConfiguration } from '#lib/types/updates';
 	import type { DeviceHealthScript } from '#lib/types/remediation';
 	import type { DeviceManagementScript } from '#lib/types/scripts';
-	import { getCompliancePolicy } from '#lib/graph/compliance';
 
 	// ─── CSV Import ───────────────────────────────────────────────
 	let importDialogOpen = $state(false);
@@ -56,6 +54,7 @@
 	let executing = $state(false);
 	let executionError: string | null = $state(null);
 	let removalCount = $state(0);
+	let reviewedItems = $state.raw<typeof items | null>(null);
 
 	// Lifted data caches (survive back-navigation)
 	let cachedApps: MobileApp[] = $state([]);
@@ -76,21 +75,13 @@
 	const canProceed = $derived.by(() => {
 		switch (currentStepIndex) {
 			case 0:
-				return (
-					wizard.selectedApps.length > 0 ||
-					wizard.selectedProfiles.length > 0 ||
-					wizard.selectedCompliancePolicies.length > 0 ||
-					wizard.selectedSecurityPolicies.length > 0 ||
-					wizard.selectedUpdateRings.length > 0 ||
-					wizard.selectedRemediations.length > 0 ||
-					wizard.selectedScripts.length > 0
-				);
+				return items.length > 0;
 			case 1:
 				return wizard.selectedGroups.length > 0;
 			case 2:
 				return true;
 			case 3:
-				return true;
+				return reviewReady;
 			default:
 				return false;
 		}
@@ -106,16 +97,6 @@
 				return 'Next';
 		}
 	});
-
-	const totalSelected = $derived(
-		wizard.selectedApps.length +
-			wizard.selectedProfiles.length +
-			wizard.selectedCompliancePolicies.length +
-			wizard.selectedSecurityPolicies.length +
-			wizard.selectedUpdateRings.length +
-			wizard.selectedRemediations.length +
-			wizard.selectedScripts.length
-	);
 
 	const confirmMessage = $derived.by(() => {
 		if (!wizard.replaceMode) {
@@ -146,6 +127,7 @@
 
 	function goBack(): void {
 		if (currentStepIndex > 0) {
+			reviewedItems = null;
 			direction = 'back';
 			currentStepIndex--;
 		}
@@ -153,7 +135,7 @@
 
 	function handleConfirmApply() {
 		confirmDialogOpen = false;
-		executeAssignments();
+		if (currentStepIndex === 3 && reviewReady) executeAssignments();
 	}
 
 	function resetWizard(): void {
@@ -225,50 +207,53 @@
 	}
 
 	// ─── Execution ─────────────────────────────────────────────────
+	const items = $derived([
+		...wizard.selectedApps.map((a) => ({
+			kind: 'app' as const,
+			id: a.id,
+			displayName: a.displayName
+		})),
+		...wizard.selectedProfiles.map((p) => ({
+			kind: 'profile' as const,
+			id: p.id,
+			displayName: p.name
+		})),
+		...wizard.selectedCompliancePolicies.map((p) => ({
+			kind: 'compliance' as const,
+			id: p.id,
+			displayName: p.displayName
+		})),
+		...wizard.selectedSecurityPolicies.map((p) => ({
+			kind: 'security' as const,
+			id: p.id,
+			displayName: p.name
+		})),
+		...wizard.selectedUpdateRings.map((r) => ({
+			kind: 'updateRing' as const,
+			id: r.id,
+			displayName: r.displayName
+		})),
+		...wizard.selectedRemediations.map((r) => ({
+			kind: 'remediation' as const,
+			id: r.id,
+			displayName: r.displayName
+		})),
+		...wizard.selectedScripts.map((s) => ({
+			kind: 'script' as const,
+			id: s.id,
+			displayName: s.displayName
+		}))
+	]);
+
+	const reviewReady = $derived(reviewedItems === items);
+
 	async function executeAssignments(): Promise<void> {
+		reviewedItems = null;
 		currentStepIndex = 4;
 		executing = true;
 		executionError = null;
 		executionResults = [];
 		executionProgress = null;
-
-		const items = [
-			...wizard.selectedApps.map((a) => ({
-				kind: 'app' as const,
-				id: a.id,
-				displayName: a.displayName
-			})),
-			...wizard.selectedProfiles.map((p) => ({
-				kind: 'profile' as const,
-				id: p.id,
-				displayName: p.name
-			})),
-			...wizard.selectedCompliancePolicies.map((p) => ({
-				kind: 'compliance' as const,
-				id: p.id,
-				displayName: p.displayName
-			})),
-			...wizard.selectedSecurityPolicies.map((p) => ({
-				kind: 'security' as const,
-				id: p.id,
-				displayName: p.name
-			})),
-			...wizard.selectedUpdateRings.map((r) => ({
-				kind: 'updateRing' as const,
-				id: r.id,
-				displayName: r.displayName
-			})),
-			...wizard.selectedRemediations.map((r) => ({
-				kind: 'remediation' as const,
-				id: r.id,
-				displayName: r.displayName
-			})),
-			...wizard.selectedScripts.map((s) => ({
-				kind: 'script' as const,
-				id: s.id,
-				displayName: s.displayName
-			}))
-		];
 
 		const conflictChoices: ConflictChoice[] = conflicts.map((c) => ({
 			itemId: c.itemId,
@@ -324,107 +309,8 @@
 		const client = getGraphClient();
 
 		try {
-			// eslint-disable-next-line svelte/prefer-svelte-reactivity
-			const itemMap = new Map<string, ValidatedImportRow[]>();
-			for (const row of rows) {
-				const key = row.resolvedItemId;
-				if (!itemMap.has(key)) itemMap.set(key, []);
-				itemMap.get(key)!.push(row);
-			}
-
-			const apps: MobileApp[] = [];
-			const profiles: ConfigurationPolicy[] = [];
-			const compliancePolicies: DeviceCompliancePolicy[] = [];
-			const securityPolicies: ConfigurationPolicy[] = [];
-
-			for (const [itemId, itemRows] of itemMap) {
-				const itemType = itemRows[0].itemType;
-				if (itemType === 'app') {
-					apps.push(await getApp(client, itemId));
-				} else if (itemType === 'compliance') {
-					compliancePolicies.push(await getCompliancePolicy(client, itemId));
-				} else if (itemType === 'security') {
-					securityPolicies.push(await getConfigPolicy(client, itemId));
-				} else {
-					profiles.push(await getConfigPolicy(client, itemId));
-				}
-			}
-
-			// eslint-disable-next-line svelte/prefer-svelte-reactivity
-			const groupMap = new Map<string, GroupTarget>();
-			// eslint-disable-next-line svelte/prefer-svelte-reactivity
-			const exclusionMap = new Map<string, GroupTarget>();
-
-			for (const row of rows) {
-				if (row.targetType === 'allDevices') {
-					groupMap.set('allDevices', { type: 'allDevices', displayName: 'All Devices' });
-				} else if (row.targetType === 'allUsers') {
-					groupMap.set('allUsers', { type: 'allUsers', displayName: 'All Users' });
-				} else if (row.targetType === 'group') {
-					groupMap.set(row.resolvedGroupId, {
-						type: 'group',
-						groupId: row.resolvedGroupId,
-						displayName: row.groupName || row.resolvedGroupId
-					});
-				} else if (row.targetType === 'exclusion') {
-					exclusionMap.set(row.resolvedGroupId, {
-						type: 'group',
-						groupId: row.resolvedGroupId,
-						displayName: row.groupName || row.resolvedGroupId
-					});
-				}
-			}
-
-			// eslint-disable-next-line svelte/prefer-svelte-reactivity
-			const intentCounts = new Map<string, number>();
-			for (const row of rows) {
-				const intent = row.intent || 'required';
-				intentCounts.set(intent, (intentCounts.get(intent) ?? 0) + 1);
-			}
-			let bestIntent: AssignmentIntent = 'required';
-			let bestCount = 0;
-			for (const [intent, count] of intentCounts) {
-				if (count > bestCount) {
-					bestIntent = intent as AssignmentIntent;
-					bestCount = count;
-				}
-			}
-
-			let filterConfig: FilterConfig | null = null;
-			const filtersUsed = rows.filter((r) => r.resolvedFilterId);
-			if (filtersUsed.length > 0) {
-				const firstFilter = filtersUsed[0];
-				const allSame = filtersUsed.every(
-					(r) => r.resolvedFilterId === firstFilter.resolvedFilterId
-				);
-				if (allSame && firstFilter.resolvedFilterId) {
-					filterConfig = {
-						filterId: firstFilter.resolvedFilterId,
-						filterName: firstFilter.filterName,
-						filterType: (firstFilter.filterMode as 'include' | 'exclude') || 'include'
-					};
-				}
-			}
-
-			wizard = {
-				selectedApps: apps,
-				selectedProfiles: profiles,
-				selectedCompliancePolicies: compliancePolicies,
-				selectedSecurityPolicies: securityPolicies,
-				selectedUpdateRings: [],
-				selectedRemediations: [],
-				selectedScripts: [],
-				selectedGroups: Array.from(groupMap.values()),
-				exclusionGroups: Array.from(exclusionMap.values()),
-				intent: bestIntent,
-				filterConfig,
-				replaceMode: false,
-				replaceConfig: {
-					appIntents: [],
-					policyInclusions: false,
-					policyExclusions: false
-				}
-			};
+			wizard = await loadImportWizard(client, rows);
+			reviewedItems = null;
 
 			currentStepIndex = 3;
 			notifySuccess(
@@ -517,12 +403,9 @@
 					/>
 				{:else if currentStepIndex === 2}
 					<StepConfigure
+						{items}
 						intent={wizard.intent}
 						filterConfig={wizard.filterConfig}
-						selectedApps={wizard.selectedApps}
-						selectedProfiles={wizard.selectedProfiles}
-						selectedCompliancePolicies={wizard.selectedCompliancePolicies}
-						selectedSecurityPolicies={wizard.selectedSecurityPolicies}
 						selectedGroups={wizard.selectedGroups}
 						onUpdateIntent={updateIntent}
 						onUpdateFilter={updateFilter}
@@ -532,12 +415,16 @@
 						onUpdateReplaceConfig={updateReplaceConfig}
 					/>
 				{:else if currentStepIndex === 3}
-					<StepReview
-						{wizard}
-						{conflicts}
-						onUpdateConflicts={updateConflicts}
-						onRemovalCount={(count) => (removalCount = count)}
-					/>
+					{#key items}
+						<StepReview
+							{items}
+							onReady={() => (reviewedItems = items)}
+							{wizard}
+							{conflicts}
+							onUpdateConflicts={updateConflicts}
+							onRemovalCount={(count) => (removalCount = count)}
+						/>
+					{/key}
 				{:else if currentStepIndex === 4}
 					<StepResults
 						progress={executionProgress}
@@ -556,9 +443,9 @@
 				<Button variant="ghost" onclick={goBack} disabled={currentStepIndex === 0}>Back</Button>
 
 				<div class="flex items-center gap-3">
-					{#if totalSelected > 0 && currentStepIndex === 0}
+					{#if items.length > 0 && currentStepIndex === 0}
 						<span class="text-muted text-xs">
-							{totalSelected} item{totalSelected !== 1 ? 's' : ''} selected
+							{items.length} item{items.length !== 1 ? 's' : ''} selected
 						</span>
 					{/if}
 					<Button

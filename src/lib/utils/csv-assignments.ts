@@ -3,8 +3,13 @@
 import type { AssignmentTarget } from '#lib/types/graph';
 import type { CsvParseResult } from './csv';
 import type { GraphClient } from '#lib/graph/client';
-import { listApps } from '#lib/graph/apps';
-import { listConfigPolicies } from '#lib/graph/configurations';
+import { createDefaultWizardState, type AssignableItem, type WizardState } from '#lib/types/wizard';
+import { getScript } from '#lib/graph/scripts';
+import { getUpdateRing } from '#lib/graph/updates';
+import { getRemediationScript } from '#lib/graph/remediations';
+import { getCompliancePolicy } from '#lib/graph/compliance';
+import { getApp, listApps } from '#lib/graph/apps';
+import { getConfigPolicy, listConfigPolicies } from '#lib/graph/configurations';
 import { searchGroups } from '#lib/graph/groups';
 import { isGraphId } from '#lib/graph/query';
 import { ensureFiltersLoaded } from '#lib/stores/filter-cache';
@@ -28,7 +33,7 @@ export const CSV_HEADERS = [
 // ─── Export Types ───────────────────────────────────────────────────
 
 export interface ExportableAssignment {
-	itemType: 'app' | 'profile' | 'compliance' | 'security' | 'script';
+	itemType: AssignableItem['kind'] | 'featureUpdate' | 'qualityUpdate' | 'driverUpdate';
 	itemName: string;
 	itemId: string;
 	target: AssignmentTarget;
@@ -143,7 +148,7 @@ export function exportAssignmentsCsv(
 // ─── Import Types ───────────────────────────────────────────────────
 
 export interface CsvAssignmentRow {
-	itemType: 'app' | 'profile' | 'compliance' | 'security' | 'script';
+	itemType: AssignableItem['kind'];
 	itemName: string;
 	itemId: string;
 	targetType: 'group' | 'exclusion' | 'allDevices' | 'allUsers';
@@ -175,8 +180,16 @@ export interface ImportValidationResult {
 
 // ─── Import Parsing ─────────────────────────────────────────────────
 
-const VALID_ITEM_TYPES = new Set(['app', 'profile', 'compliance', 'security', 'script']);
-const VALID_TARGET_TYPES = new Set(['group', 'exclusion', 'allDevices', 'allUsers']);
+const VALID_ITEM_TYPES: AssignableItem['kind'][] = [
+	'app',
+	'profile',
+	'compliance',
+	'security',
+	'script',
+	'updateRing',
+	'remediation'
+];
+const VALID_TARGET_TYPES = ['group', 'exclusion', 'allDevices', 'allUsers'] as const;
 
 export function parseAssignmentRows(parsed: CsvParseResult): {
 	rows: CsvAssignmentRow[];
@@ -202,19 +215,23 @@ export function parseAssignmentRows(parsed: CsvParseResult): {
 		const raw = parsed.rows[i];
 		const rowIndex = i + 2; // 1-based + header row
 
-		const itemType = (raw['ItemType'] ?? '').toLowerCase();
-		if (!VALID_ITEM_TYPES.has(itemType)) {
+		const itemType = VALID_ITEM_TYPES.find(
+			(type) => type.toLowerCase() === raw['ItemType']?.toLowerCase()
+		);
+		if (!itemType) {
 			errors.push({
 				rowIndex,
 				field: 'ItemType',
 				value: raw['ItemType'] ?? '',
-				message: `ItemType must be "app", "profile", "compliance", "security", or "script"`
+				message: `Bulk Assign cannot import "${raw['ItemType']}". Choose one of: ${VALID_ITEM_TYPES.join(', ')}`
 			});
 			continue;
 		}
 
-		const targetType = (raw['TargetType'] ?? '').toLowerCase();
-		if (!VALID_TARGET_TYPES.has(targetType)) {
+		const targetType = VALID_TARGET_TYPES.find(
+			(type) => type.toLowerCase() === raw['TargetType']?.toLowerCase()
+		);
+		if (!targetType) {
 			errors.push({
 				rowIndex,
 				field: 'TargetType',
@@ -239,13 +256,13 @@ export function parseAssignmentRows(parsed: CsvParseResult): {
 		}
 
 		rows.push({
-			itemType: itemType as CsvAssignmentRow['itemType'],
+			itemType,
 			itemName: raw['ItemName'] ?? '',
 			itemId: raw['ItemId'] ?? '',
-			targetType: targetType as CsvAssignmentRow['targetType'],
+			targetType,
 			groupName: raw['GroupName'] ?? '',
 			groupId: raw['GroupId'] ?? '',
-			intent: raw['Intent'] ?? 'required',
+			intent: raw['Intent'] || 'required',
 			filterName: raw['FilterName'] ?? '',
 			filterId: raw['FilterId'] ?? '',
 			filterMode: raw['FilterMode'] ?? ''
@@ -353,6 +370,15 @@ export async function validateImportRows(
 		// Resolve item ID
 		let resolvedItemId = row.itemId;
 		if (!resolvedItemId) {
+			if (row.itemType !== 'app' && row.itemType !== 'profile') {
+				errors.push({
+					rowIndex,
+					field: 'ItemId',
+					value: '',
+					message: `${row.itemType} requires an ItemId`
+				});
+				continue;
+			}
 			const match = matchName(
 				row.itemName,
 				row.itemType === 'app' ? appNameMap : profileNameMap,
@@ -445,5 +471,120 @@ export async function validateImportRows(
 		});
 	}
 
-	return { valid, errors };
+	// Keep individually valid rows for the preview. Never compare incomplete target sets.
+	if (errors.length || !valid.length) return { valid, errors };
+	const first = valid[0];
+	const targets = new Map<string, Set<string>>();
+	for (const row of valid) {
+		const key = `${row.itemType}:${row.resolvedItemId}`;
+		if (!targets.has(key)) targets.set(key, new Set());
+		targets.get(key)!.add(`${row.targetType}:${row.resolvedGroupId}`);
+	}
+	const [reference, ...others] = targets.values();
+	if (
+		others.some(
+			(set) => set.size !== reference.size || [...set].some((key) => !reference.has(key))
+		) ||
+		valid.some(
+			(row) =>
+				row.intent !== first.intent ||
+				row.resolvedFilterId !== first.resolvedFilterId ||
+				row.filterMode !== first.filterMode
+		)
+	) {
+		errors.push({
+			rowIndex: 2,
+			field: 'TargetType',
+			value: '',
+			message:
+				'All items must have the same targets and exclusions, with the same intent, filter and filter mode on every row. Split the file into separate imports.'
+		});
+	}
+	if (
+		!['required', 'available', 'uninstall', 'availableWithoutEnrollment'].includes(first.intent) &&
+		!(first.intent === 'applicable' && valid.every((row) => row.itemType !== 'app'))
+	) {
+		errors.push({
+			rowIndex: 2,
+			field: 'Intent',
+			value: first.intent,
+			message: 'Unsupported assignment intent'
+		});
+	}
+	if (
+		first.resolvedFilterId
+			? !['include', 'exclude'].includes(first.filterMode)
+			: first.filterMode !== ''
+	) {
+		errors.push({
+			rowIndex: 2,
+			field: 'FilterMode',
+			value: first.filterMode,
+			message: 'Provide a filter with include or exclude, or leave both blank.'
+		});
+	}
+	return { valid: errors.length ? [] : valid, errors };
+}
+
+/** Build the selection off-screen so a failed lookup cannot partially replace the wizard. */
+export async function loadImportWizard(
+	client: GraphClient,
+	rows: ValidatedImportRow[]
+): Promise<WizardState> {
+	const wizard = createDefaultWizardState();
+	const first = rows[0];
+	if (first.intent !== 'applicable') wizard.intent = first.intent as WizardState['intent'];
+	if (first.resolvedFilterId)
+		wizard.filterConfig = {
+			filterId: first.resolvedFilterId,
+			filterName: first.filterName,
+			filterType: first.filterMode === 'exclude' ? 'exclude' : 'include'
+		};
+	const items = new Set<string>();
+	const targets = new Set<string>();
+	for (const row of rows) {
+		const id = row.resolvedItemId;
+		const item = `${row.itemType}:${id}`;
+		if (!items.has(item)) {
+			items.add(item);
+			switch (row.itemType) {
+				case 'app':
+					wizard.selectedApps.push(await getApp(client, id));
+					break;
+				case 'profile':
+					wizard.selectedProfiles.push(await getConfigPolicy(client, id));
+					break;
+				case 'security':
+					wizard.selectedSecurityPolicies.push(await getConfigPolicy(client, id));
+					break;
+				case 'compliance':
+					wizard.selectedCompliancePolicies.push(await getCompliancePolicy(client, id));
+					break;
+				case 'script':
+					wizard.selectedScripts.push(await getScript(client, id));
+					break;
+				case 'remediation':
+					wizard.selectedRemediations.push(await getRemediationScript(client, id));
+					break;
+				case 'updateRing':
+					wizard.selectedUpdateRings.push(await getUpdateRing(client, id));
+					break;
+			}
+		}
+		const key = `${row.targetType}:${row.resolvedGroupId}`;
+		if (targets.has(key)) continue;
+		targets.add(key);
+		if (row.targetType === 'allDevices' || row.targetType === 'allUsers')
+			wizard.selectedGroups.push({
+				type: row.targetType,
+				displayName: row.targetType === 'allDevices' ? 'All Devices' : 'All Users'
+			});
+		else
+			(row.targetType === 'exclusion' ? wizard.exclusionGroups : wizard.selectedGroups).push({
+				type: 'group',
+				groupId: row.resolvedGroupId,
+				displayName: row.groupName || row.resolvedGroupId
+			});
+	}
+	return wizard;
 }
