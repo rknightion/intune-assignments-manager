@@ -1,5 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import type { AssignableItem } from './wizard';
+
+/** Resource names shown throughout the assignment wizard. */
+export const itemLabels: Record<AssignableItem['kind'], string> = {
+	app: 'App',
+	profile: 'Profile',
+	compliance: 'Compliance policy',
+	security: 'Security policy',
+	updateRing: 'Update ring',
+	remediation: 'Remediation',
+	script: 'Script'
+};
+
 export type DiffStatus = 'added' | 'removed' | 'changed' | 'unchanged';
 
 export interface DiffEntry {
@@ -18,7 +31,7 @@ export interface DiffEntry {
 export interface ItemDiff {
 	itemId: string;
 	itemName: string;
-	itemType: 'app' | 'profile' | 'compliance' | 'security';
+	itemType: AssignableItem['kind'];
 	entries: DiffEntry[];
 }
 

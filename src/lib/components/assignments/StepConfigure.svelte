@@ -7,14 +7,9 @@
 	import { getGraphClient } from '#lib/stores/graph';
 	import { ensureFiltersLoaded } from '#lib/stores/filter-cache';
 	import { toFriendlyMessage } from '#lib/graph/errors';
-	import type {
-		AssignmentIntent,
-		AssignmentFilter,
-		MobileApp,
-		ConfigurationPolicy
-	} from '#lib/types/graph';
-	import type { DeviceCompliancePolicy } from '#lib/types/compliance';
-	import type { ReplaceConfig } from '#lib/types/wizard';
+	import type { AssignmentIntent, AssignmentFilter } from '#lib/types/graph';
+	import { itemLabels } from '#lib/types/diff';
+	import type { AssignableItem, ReplaceConfig } from '#lib/types/wizard';
 	import { Info } from 'lucide-svelte';
 
 	interface FilterConfig {
@@ -32,10 +27,7 @@
 	interface Props {
 		intent: AssignmentIntent;
 		filterConfig: FilterConfig | null;
-		selectedApps: MobileApp[];
-		selectedProfiles: ConfigurationPolicy[];
-		selectedCompliancePolicies: DeviceCompliancePolicy[];
-		selectedSecurityPolicies: ConfigurationPolicy[];
+		items: AssignableItem[];
 		selectedGroups: GroupTarget[];
 		onUpdateIntent: (intent: AssignmentIntent) => void;
 		onUpdateFilter: (config: FilterConfig | null) => void;
@@ -48,10 +40,7 @@
 	const {
 		intent,
 		filterConfig,
-		selectedApps,
-		selectedProfiles,
-		selectedCompliancePolicies,
-		selectedSecurityPolicies,
+		items,
 		selectedGroups,
 		onUpdateIntent,
 		onUpdateFilter,
@@ -152,12 +141,8 @@
 
 	// ─── Replace mode ──────────────────────────────────────────────────
 
-	const hasApps = $derived(selectedApps.length > 0);
-	const hasPolicies = $derived(
-		selectedProfiles.length > 0 ||
-			selectedCompliancePolicies.length > 0 ||
-			selectedSecurityPolicies.length > 0
-	);
+	const hasApps = $derived(items.some((item) => item.kind === 'app'));
+	const hasPolicies = $derived(items.some((item) => item.kind !== 'app'));
 
 	const allAppIntents: { value: AssignmentIntent; label: string }[] = [
 		{ value: 'required', label: 'Required' },
@@ -215,25 +200,16 @@
 		intentOptions.find((o) => o.value === intent)?.badgeVariant ?? 'required'
 	);
 
-	const appCount = $derived(selectedApps.length);
-	const profileCount = $derived(selectedProfiles.length);
-	const complianceCount = $derived(selectedCompliancePolicies.length);
-	const securityCount = $derived(selectedSecurityPolicies.length);
 	const groupCount = $derived(selectedGroups.length);
 
 	const previewParts = $derived.by(() => {
 		const parts: string[] = [];
-		if (appCount > 0) {
-			parts.push(`${appCount} app${appCount !== 1 ? 's' : ''}`);
-		}
-		if (profileCount > 0) {
-			parts.push(`${profileCount} profile${profileCount !== 1 ? 's' : ''}`);
-		}
-		if (complianceCount > 0) {
-			parts.push(`${complianceCount} compliance polic${complianceCount !== 1 ? 'ies' : 'y'}`);
-		}
-		if (securityCount > 0) {
-			parts.push(`${securityCount} security polic${securityCount !== 1 ? 'ies' : 'y'}`);
+		for (const [kind, label] of Object.entries(itemLabels)) {
+			const count = items.filter((item) => item.kind === kind).length;
+			if (count)
+				parts.push(
+					`${count} ${label.toLowerCase()}${count === 1 ? '' : 's'}`.replace('policys', 'policies')
+				);
 		}
 		return parts.join(' and ');
 	});
@@ -349,13 +325,11 @@
 		</div>
 	</div>
 
-	<!-- Info callout for profiles/compliance/security -->
-	{#if selectedProfiles.length > 0 || selectedCompliancePolicies.length > 0 || selectedSecurityPolicies.length > 0}
+	{#if hasPolicies}
 		<div class="panel-inset border-accent flex items-start gap-3 border-l-2">
 			<Info size={16} class="text-accent mt-0.5 shrink-0" />
 			<p class="text-ink-light text-sm">
-				Intent applies to apps only. Configuration profiles, compliance policies, and endpoint
-				security policies are always applied to targeted groups.
+				Intent applies to apps only. Other items are applied to the targeted groups.
 			</p>
 		</div>
 	{/if}

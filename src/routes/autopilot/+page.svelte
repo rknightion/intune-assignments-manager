@@ -10,7 +10,7 @@
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import ErrorState from '#lib/components/ui/ErrorState.svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
-	import Tabs from '#lib/components/ui/Tabs.svelte';
+	import Tabs, { tabPanel } from '#lib/components/ui/Tabs.svelte';
 	import { Search, Laptop, ChevronRight, FileStack, Check, X as XIcon } from 'lucide-svelte';
 	import { TIER_4_SCOPES } from '#lib/auth/config';
 	import { getGraphClient } from '#lib/stores/graph';
@@ -18,6 +18,7 @@
 	import { toFriendlyMessage } from '#lib/graph/errors';
 	import type { AutopilotDevice, AutopilotDeploymentProfile } from '#lib/types/autopilot';
 
+	const tabsId = $props.id();
 	let activeTab = $state('devices');
 
 	// ─── Devices tab state ─────────────────────────────────────────
@@ -165,6 +166,7 @@
 
 			<div class="mb-4">
 				<Tabs
+					id={tabsId}
 					tabs={[
 						{ id: 'devices', label: 'Devices' },
 						{ id: 'profiles', label: 'Deployment Profiles' }
@@ -174,261 +176,262 @@
 				/>
 			</div>
 
-			{#if activeTab === 'devices'}
-				<!-- Devices tab -->
-				<div class="mb-4">
-					<SearchInput
-						placeholder="Search by serial number, model, or group tag..."
-						bind:value={deviceSearch}
-					/>
-				</div>
-
-				{#if devicesError}
+			<div {...tabPanel(tabsId, activeTab)}>
+				{#if activeTab === 'devices'}
+					<!-- Devices tab -->
 					<div class="mb-4">
-						<ErrorState message={devicesError} onretry={fetchDevices} />
+						<SearchInput
+							placeholder="Search by serial number, model, or group tag..."
+							bind:value={deviceSearch}
+						/>
 					</div>
-				{/if}
 
-				{#if devicesLoading}
-					<div class="panel overflow-clip p-0">
-						<div class="border-border border-b px-4 py-2.5">
-							<Skeleton width="10rem" height="0.75rem" />
+					{#if devicesError}
+						<div class="mb-4">
+							<ErrorState message={devicesError} onretry={fetchDevices} />
 						</div>
-						{#each Array(8) as _, i (i)}
-							<div class="border-border flex items-center gap-4 border-b px-4 py-3">
-								<Skeleton width="2.5rem" height="2.5rem" rounded="lg" />
-								<div class="flex-1 space-y-1">
-									<Skeleton width="{60 - i * 3}%" height="0.875rem" />
-									<Skeleton width="30%" height="0.75rem" />
-								</div>
-								<Skeleton width="4rem" height="1.25rem" rounded="full" />
+					{/if}
+
+					{#if devicesLoading}
+						<div class="panel overflow-clip p-0">
+							<div class="border-border border-b px-4 py-2.5">
+								<Skeleton width="10rem" height="0.75rem" />
 							</div>
-						{/each}
-					</div>
-				{:else if !devicesError && filteredDevices.length === 0 && deviceSearch.trim() !== ''}
-					<EmptyState
-						icon={Search}
-						title="No devices match your search"
-						description="Try adjusting your search term."
-					/>
-				{:else if !devicesError && devices.length === 0}
-					<EmptyState
-						icon={Laptop}
-						title="No Autopilot devices found"
-						description="Your tenant doesn't have any Windows Autopilot device identities registered."
-					/>
-				{:else if !devicesError || filteredDevices.length > 0}
-					<div class="panel overflow-clip p-0">
-						<div
-							class="border-border bg-surface/95 sticky top-12 z-10 border-b px-4 py-2.5 backdrop-blur-sm"
-						>
-							<p class="text-muted text-xs font-medium tracking-wide uppercase">
-								{filteredDevices.length}{deviceSearch.trim() !== '' ? ` of ${devices.length}` : ''} device{filteredDevices.length !==
-								1
-									? 's'
-									: ''}
-								{#if deviceSearch.trim() !== ''}
-									matching "{deviceSearch.trim()}"
-								{/if}
-							</p>
+							{#each Array(8) as _, i (i)}
+								<div class="border-border flex items-center gap-4 border-b px-4 py-3">
+									<Skeleton width="2.5rem" height="2.5rem" rounded="lg" />
+									<div class="flex-1 space-y-1">
+										<Skeleton width="{60 - i * 3}%" height="0.875rem" />
+										<Skeleton width="30%" height="0.75rem" />
+									</div>
+									<Skeleton width="4rem" height="1.25rem" rounded="full" />
+								</div>
+							{/each}
 						</div>
-
-						<!-- Column headers -->
-						<div
-							class="border-border bg-surface/95 text-muted hidden grid-cols-12 gap-2 border-b px-4 py-2 text-xs font-medium tracking-wide uppercase backdrop-blur-sm md:grid"
-						>
-							<div class="col-span-2">Serial Number</div>
-							<div class="col-span-2">Manufacturer / Model</div>
-							<div class="col-span-2">Group Tag</div>
-							<div class="col-span-2">Enrollment</div>
-							<div class="col-span-2">Profile Status</div>
-							<div class="col-span-2">Last Contact</div>
-						</div>
-
-						{#each filteredDevices as device, i (device.id)}
-							{@const enrollBadge = getEnrollmentBadge(device.enrollmentState)}
-							{@const profileBadge = getProfileAssignmentBadge(
-								device.deploymentProfileAssignmentStatus
-							)}
-							<a
-								href="/autopilot/devices/{device.id}"
-								class="group border-border hover:bg-accent-subtle hover:border-l-accent flex items-center gap-4 border-b border-l-2 border-l-transparent px-4 py-3 transition-all md:grid md:grid-cols-12 md:gap-2"
-								in:fly={{ y: 10, duration: 200, delay: Math.min(i * 20, 300) }}
+					{:else if !devicesError && filteredDevices.length === 0 && deviceSearch.trim() !== ''}
+						<EmptyState
+							icon={Search}
+							title="No devices match your search"
+							description="Try adjusting your search term."
+						/>
+					{:else if !devicesError && devices.length === 0}
+						<EmptyState
+							icon={Laptop}
+							title="No Autopilot devices found"
+							description="Your tenant doesn't have any Windows Autopilot device identities registered."
+						/>
+					{:else if !devicesError || filteredDevices.length > 0}
+						<div class="panel overflow-clip p-0">
+							<div
+								class="border-border bg-surface/95 sticky top-12 z-10 border-b px-4 py-2.5 backdrop-blur-sm"
 							>
-								<!-- Mobile: icon + serial -->
-								<div
-									class="bg-accent-light flex h-10 w-10 shrink-0 items-center justify-center rounded-xl md:hidden"
-								>
-									<Laptop size={20} class="text-accent" />
-								</div>
-
-								<!-- Serial Number -->
-								<div class="col-span-2 min-w-0 flex-1 md:flex-none">
-									<p
-										class="text-ink group-hover:text-accent truncate text-sm font-medium transition-colors"
-									>
-										{device.serialNumber}
-									</p>
-									<p class="text-ink-faint truncate text-xs md:hidden">
-										{device.manufacturer ?? ''}
-										{device.model ?? ''}
-									</p>
-								</div>
-
-								<!-- Manufacturer / Model (desktop only) -->
-								<div class="col-span-2 hidden min-w-0 md:block">
-									<p class="text-ink truncate text-sm">{device.manufacturer ?? '-'}</p>
-									<p class="text-ink-faint truncate text-xs">{device.model ?? '-'}</p>
-								</div>
-
-								<!-- Group Tag -->
-								<div class="col-span-2 hidden min-w-0 md:block">
-									<p class="text-ink truncate text-sm">
-										{device.groupTag ?? '-'}
-									</p>
-								</div>
-
-								<!-- Enrollment State -->
-								<div class="col-span-2 hidden md:block">
-									<Badge variant={enrollBadge.variant} dot>
-										{enrollBadge.label}
-									</Badge>
-								</div>
-
-								<!-- Profile Assignment Status -->
-								<div class="col-span-2">
-									<Badge variant={profileBadge.variant} dot>
-										{profileBadge.label}
-									</Badge>
-								</div>
-
-								<!-- Last Contact -->
-								<div class="col-span-2 hidden items-center gap-1 md:flex">
-									<span class="text-ink-faint text-xs">
-										{formatDate(device.lastContactedDateTime)}
-									</span>
-								</div>
-
-								<!-- Mobile chevron -->
-								<ChevronRight
-									size={16}
-									class="text-muted shrink-0 transition-transform group-hover:translate-x-0.5 md:hidden"
-								/>
-							</a>
-						{/each}
-					</div>
-				{/if}
-			{:else if activeTab === 'profiles'}
-				<!-- Profiles tab -->
-				<div class="mb-4">
-					<SearchInput placeholder="Search profiles by name..." bind:value={profileSearch} />
-				</div>
-
-				{#if profilesError}
-					<div class="mb-4">
-						<ErrorState message={profilesError} onretry={fetchProfiles} />
-					</div>
-				{/if}
-
-				{#if profilesLoading}
-					<div class="panel overflow-clip p-0">
-						<div class="border-border border-b px-4 py-2.5">
-							<Skeleton width="10rem" height="0.75rem" />
-						</div>
-						{#each Array(5) as _, i (i)}
-							<div class="border-border flex items-center gap-4 border-b px-4 py-3">
-								<Skeleton width="2.5rem" height="2.5rem" rounded="lg" />
-								<div class="flex-1 space-y-1">
-									<Skeleton width="{60 - i * 5}%" height="0.875rem" />
-									<Skeleton width="40%" height="0.75rem" />
-								</div>
-								<Skeleton width="5rem" height="1.25rem" rounded="full" />
-							</div>
-						{/each}
-					</div>
-				{:else if !profilesError && filteredProfiles.length === 0 && profileSearch.trim() !== ''}
-					<EmptyState
-						icon={Search}
-						title="No profiles match your search"
-						description="Try adjusting your search term."
-					/>
-				{:else if !profilesError && profiles.length === 0}
-					<EmptyState
-						icon={FileStack}
-						title="No deployment profiles found"
-						description="Your tenant doesn't have any Autopilot deployment profiles configured."
-					/>
-				{:else if !profilesError || filteredProfiles.length > 0}
-					<div class="panel overflow-clip p-0">
-						<div
-							class="border-border bg-surface/95 sticky top-12 z-10 border-b px-4 py-2.5 backdrop-blur-sm"
-						>
-							<p class="text-muted text-xs font-medium tracking-wide uppercase">
-								{filteredProfiles.length}{profileSearch.trim() !== ''
-									? ` of ${profiles.length}`
-									: ''} profile{filteredProfiles.length !== 1 ? 's' : ''}
-								{#if profileSearch.trim() !== ''}
-									matching "{profileSearch.trim()}"
-								{/if}
-							</p>
-						</div>
-
-						{#each filteredProfiles as profile, i (profile.id)}
-							<a
-								href="/autopilot/profiles/{profile.id}"
-								class="group border-border hover:bg-accent-subtle hover:border-l-accent flex items-center gap-4 border-b border-l-2 border-l-transparent px-4 py-3 transition-all"
-								in:fly={{ y: 10, duration: 200, delay: Math.min(i * 30, 300) }}
-							>
-								<div
-									class="bg-accent-light flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-								>
-									<FileStack size={20} class="text-accent" />
-								</div>
-
-								<div class="min-w-0 flex-1">
-									<p
-										class="text-ink group-hover:text-accent truncate text-sm font-medium transition-colors"
-									>
-										{profile.displayName}
-									</p>
-									<p class="text-ink-faint truncate text-xs">
-										{profile.description ?? 'No description'}
-									</p>
-								</div>
-
-								<!-- Device name template -->
-								{#if profile.deviceNameTemplate}
-									<span class="text-ink-faint hidden text-xs whitespace-nowrap sm:block">
-										{profile.deviceNameTemplate}
-									</span>
-								{/if}
-
-								<!-- Pre-provisioning badge -->
-								<Badge variant={profile.preprovisioningAllowed ? 'info' : 'neutral'}>
-									{#if profile.preprovisioningAllowed}
-										<Check size={12} class="mr-0.5 inline" />
-									{:else}
-										<XIcon size={12} class="mr-0.5 inline" />
+								<p class="text-muted text-xs font-medium tracking-wide uppercase">
+									{filteredDevices.length}{deviceSearch.trim() !== ''
+										? ` of ${devices.length}`
+										: ''} device{filteredDevices.length !== 1 ? 's' : ''}
+									{#if deviceSearch.trim() !== ''}
+										matching "{deviceSearch.trim()}"
 									{/if}
-									Pre-provision
-								</Badge>
+								</p>
+							</div>
 
-								<!-- Language -->
-								{#if profile.language}
-									<span class="text-ink-faint hidden text-xs whitespace-nowrap md:block">
-										{profile.language}
-									</span>
-								{/if}
+							<!-- Column headers -->
+							<div
+								class="border-border bg-surface/95 text-muted hidden grid-cols-12 gap-2 border-b px-4 py-2 text-xs font-medium tracking-wide uppercase backdrop-blur-sm md:grid"
+							>
+								<div class="col-span-2">Serial Number</div>
+								<div class="col-span-2">Manufacturer / Model</div>
+								<div class="col-span-2">Group Tag</div>
+								<div class="col-span-2">Enrollment</div>
+								<div class="col-span-2">Profile Status</div>
+								<div class="col-span-2">Last Contact</div>
+							</div>
 
-								<ChevronRight
-									size={16}
-									class="text-muted shrink-0 transition-transform group-hover:translate-x-0.5"
-								/>
-							</a>
-						{/each}
+							{#each filteredDevices as device, i (device.id)}
+								{@const enrollBadge = getEnrollmentBadge(device.enrollmentState)}
+								{@const profileBadge = getProfileAssignmentBadge(
+									device.deploymentProfileAssignmentStatus
+								)}
+								<a
+									href="/autopilot/devices/{device.id}"
+									class="group border-border hover:bg-accent-subtle hover:border-l-accent flex items-center gap-4 border-b border-l-2 border-l-transparent px-4 py-3 transition-all md:grid md:grid-cols-12 md:gap-2"
+									in:fly={{ y: 10, duration: 200, delay: Math.min(i * 20, 300) }}
+								>
+									<!-- Mobile: icon + serial -->
+									<div
+										class="bg-accent-light flex h-10 w-10 shrink-0 items-center justify-center rounded-xl md:hidden"
+									>
+										<Laptop size={20} class="text-accent" />
+									</div>
+
+									<!-- Serial Number -->
+									<div class="col-span-2 min-w-0 flex-1 md:flex-none">
+										<p
+											class="text-ink group-hover:text-accent truncate text-sm font-medium transition-colors"
+										>
+											{device.serialNumber}
+										</p>
+										<p class="text-ink-faint truncate text-xs md:hidden">
+											{device.manufacturer ?? ''}
+											{device.model ?? ''}
+										</p>
+									</div>
+
+									<!-- Manufacturer / Model (desktop only) -->
+									<div class="col-span-2 hidden min-w-0 md:block">
+										<p class="text-ink truncate text-sm">{device.manufacturer ?? '-'}</p>
+										<p class="text-ink-faint truncate text-xs">{device.model ?? '-'}</p>
+									</div>
+
+									<!-- Group Tag -->
+									<div class="col-span-2 hidden min-w-0 md:block">
+										<p class="text-ink truncate text-sm">
+											{device.groupTag ?? '-'}
+										</p>
+									</div>
+
+									<!-- Enrollment State -->
+									<div class="col-span-2 hidden md:block">
+										<Badge variant={enrollBadge.variant} dot>
+											{enrollBadge.label}
+										</Badge>
+									</div>
+
+									<!-- Profile Assignment Status -->
+									<div class="col-span-2">
+										<Badge variant={profileBadge.variant} dot>
+											{profileBadge.label}
+										</Badge>
+									</div>
+
+									<!-- Last Contact -->
+									<div class="col-span-2 hidden items-center gap-1 md:flex">
+										<span class="text-ink-faint text-xs">
+											{formatDate(device.lastContactedDateTime)}
+										</span>
+									</div>
+
+									<!-- Mobile chevron -->
+									<ChevronRight
+										size={16}
+										class="text-muted shrink-0 transition-transform group-hover:translate-x-0.5 md:hidden"
+									/>
+								</a>
+							{/each}
+						</div>
+					{/if}
+				{:else if activeTab === 'profiles'}
+					<!-- Profiles tab -->
+					<div class="mb-4">
+						<SearchInput placeholder="Search profiles by name..." bind:value={profileSearch} />
 					</div>
+
+					{#if profilesError}
+						<div class="mb-4">
+							<ErrorState message={profilesError} onretry={fetchProfiles} />
+						</div>
+					{/if}
+
+					{#if profilesLoading}
+						<div class="panel overflow-clip p-0">
+							<div class="border-border border-b px-4 py-2.5">
+								<Skeleton width="10rem" height="0.75rem" />
+							</div>
+							{#each Array(5) as _, i (i)}
+								<div class="border-border flex items-center gap-4 border-b px-4 py-3">
+									<Skeleton width="2.5rem" height="2.5rem" rounded="lg" />
+									<div class="flex-1 space-y-1">
+										<Skeleton width="{60 - i * 5}%" height="0.875rem" />
+										<Skeleton width="40%" height="0.75rem" />
+									</div>
+									<Skeleton width="5rem" height="1.25rem" rounded="full" />
+								</div>
+							{/each}
+						</div>
+					{:else if !profilesError && filteredProfiles.length === 0 && profileSearch.trim() !== ''}
+						<EmptyState
+							icon={Search}
+							title="No profiles match your search"
+							description="Try adjusting your search term."
+						/>
+					{:else if !profilesError && profiles.length === 0}
+						<EmptyState
+							icon={FileStack}
+							title="No deployment profiles found"
+							description="Your tenant doesn't have any Autopilot deployment profiles configured."
+						/>
+					{:else if !profilesError || filteredProfiles.length > 0}
+						<div class="panel overflow-clip p-0">
+							<div
+								class="border-border bg-surface/95 sticky top-12 z-10 border-b px-4 py-2.5 backdrop-blur-sm"
+							>
+								<p class="text-muted text-xs font-medium tracking-wide uppercase">
+									{filteredProfiles.length}{profileSearch.trim() !== ''
+										? ` of ${profiles.length}`
+										: ''} profile{filteredProfiles.length !== 1 ? 's' : ''}
+									{#if profileSearch.trim() !== ''}
+										matching "{profileSearch.trim()}"
+									{/if}
+								</p>
+							</div>
+
+							{#each filteredProfiles as profile, i (profile.id)}
+								<a
+									href="/autopilot/profiles/{profile.id}"
+									class="group border-border hover:bg-accent-subtle hover:border-l-accent flex items-center gap-4 border-b border-l-2 border-l-transparent px-4 py-3 transition-all"
+									in:fly={{ y: 10, duration: 200, delay: Math.min(i * 30, 300) }}
+								>
+									<div
+										class="bg-accent-light flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+									>
+										<FileStack size={20} class="text-accent" />
+									</div>
+
+									<div class="min-w-0 flex-1">
+										<p
+											class="text-ink group-hover:text-accent truncate text-sm font-medium transition-colors"
+										>
+											{profile.displayName}
+										</p>
+										<p class="text-ink-faint truncate text-xs">
+											{profile.description ?? 'No description'}
+										</p>
+									</div>
+
+									<!-- Device name template -->
+									{#if profile.deviceNameTemplate}
+										<span class="text-ink-faint hidden text-xs whitespace-nowrap sm:block">
+											{profile.deviceNameTemplate}
+										</span>
+									{/if}
+
+									<!-- Pre-provisioning badge -->
+									<Badge variant={profile.preprovisioningAllowed ? 'info' : 'neutral'}>
+										{#if profile.preprovisioningAllowed}
+											<Check size={12} class="mr-0.5 inline" />
+										{:else}
+											<XIcon size={12} class="mr-0.5 inline" />
+										{/if}
+										Pre-provision
+									</Badge>
+
+									<!-- Language -->
+									{#if profile.language}
+										<span class="text-ink-faint hidden text-xs whitespace-nowrap md:block">
+											{profile.language}
+										</span>
+									{/if}
+
+									<ChevronRight
+										size={16}
+										class="text-muted shrink-0 transition-transform group-hover:translate-x-0.5"
+									/>
+								</a>
+							{/each}
+						</div>
+					{/if}
 				{/if}
-			{/if}
+			</div>
 		</div>
 	</PermissionGuard>
 </AuthGuard>

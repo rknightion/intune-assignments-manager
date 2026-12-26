@@ -8,7 +8,7 @@
 	import ErrorState from '#lib/components/ui/ErrorState.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
-	import Tabs from '#lib/components/ui/Tabs.svelte';
+	import Tabs, { tabPanel } from '#lib/components/ui/Tabs.svelte';
 	import AssignmentRow from '#lib/components/assignments/AssignmentRow.svelte';
 	import AssignmentEditor from '#lib/components/assignments/AssignmentEditor.svelte';
 	import ConfirmDialog from '#lib/components/ui/ConfirmDialog.svelte';
@@ -39,6 +39,7 @@
 	let saveError = $state<string | null>(null);
 
 	// Tab state
+	const tabsId = $props.id();
 	let activeTab = $state('settings');
 
 	// Editor state
@@ -308,6 +309,7 @@
 
 				<div class="mb-4">
 					<Tabs
+						id={tabsId}
 						tabs={[
 							{ id: 'settings', label: 'Settings' },
 							{ id: 'assignments', label: 'Assignments' }
@@ -317,183 +319,187 @@
 					/>
 				</div>
 
-				{#if activeTab === 'settings'}
-					<!-- Profile settings -->
-					<div class="panel">
-						<h2 class="text-ink mb-4 text-lg font-semibold">Profile Configuration</h2>
-						<div class="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4">
-							<div>
-								<p class="text-muted text-xs font-medium uppercase">Device Name Template</p>
-								<p class="text-ink text-sm">
-									{profile.deviceNameTemplate ?? 'Not configured'}
-								</p>
-							</div>
-							<div>
-								<p class="text-muted text-xs font-medium uppercase">Language</p>
-								<p class="text-ink text-sm">{profile.language ?? 'OS default'}</p>
-							</div>
-							<div>
-								<p class="text-muted text-xs font-medium uppercase">Pre-provisioning</p>
-								<div class="mt-0.5">
-									<Badge variant={profile.preprovisioningAllowed ? 'required' : 'neutral'} dot>
-										{profile.preprovisioningAllowed ? 'Allowed' : 'Not Allowed'}
-									</Badge>
-								</div>
-							</div>
-							<div>
-								<p class="text-muted text-xs font-medium uppercase">Created</p>
-								<p class="text-ink text-sm">
-									{formatDateTime(profile.createdDateTime)}
-								</p>
-							</div>
-							<div>
-								<p class="text-muted text-xs font-medium uppercase">Last Modified</p>
-								<p class="text-ink text-sm">
-									{formatDateTime(profile.lastModifiedDateTime)}
-								</p>
-							</div>
-						</div>
-					</div>
-
-					{#if profile.outOfBoxExperienceSettings}
-						<div class="panel mt-4">
-							<h2 class="text-ink mb-4 text-lg font-semibold">Out-of-Box Experience (OOBE)</h2>
+				<div {...tabPanel(tabsId, activeTab)}>
+					{#if activeTab === 'settings'}
+						<!-- Profile settings -->
+						<div class="panel">
+							<h2 class="text-ink mb-4 text-lg font-semibold">Profile Configuration</h2>
 							<div class="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4">
 								<div>
-									<p class="text-muted text-xs font-medium uppercase">User Type</p>
-									<p class="text-ink text-sm capitalize">
-										{profile.outOfBoxExperienceSettings.userType || 'Not set'}
+									<p class="text-muted text-xs font-medium uppercase">Device Name Template</p>
+									<p class="text-ink text-sm">
+										{profile.deviceNameTemplate ?? 'Not configured'}
 									</p>
 								</div>
 								<div>
-									<p class="text-muted text-xs font-medium uppercase">Device Usage Type</p>
-									<p class="text-ink text-sm capitalize">
-										{profile.outOfBoxExperienceSettings.deviceUsageType || 'Not set'}
+									<p class="text-muted text-xs font-medium uppercase">Language</p>
+									<p class="text-ink text-sm">{profile.language ?? 'OS default'}</p>
+								</div>
+								<div>
+									<p class="text-muted text-xs font-medium uppercase">Pre-provisioning</p>
+									<div class="mt-0.5">
+										<Badge variant={profile.preprovisioningAllowed ? 'required' : 'neutral'} dot>
+											{profile.preprovisioningAllowed ? 'Allowed' : 'Not Allowed'}
+										</Badge>
+									</div>
+								</div>
+								<div>
+									<p class="text-muted text-xs font-medium uppercase">Created</p>
+									<p class="text-ink text-sm">
+										{formatDateTime(profile.createdDateTime)}
 									</p>
 								</div>
 								<div>
-									<p class="text-muted text-xs font-medium uppercase">Hide Privacy Settings</p>
-									<div class="mt-0.5">
-										<Badge
-											variant={profile.outOfBoxExperienceSettings.hidePrivacySettings
-												? 'available'
-												: 'neutral'}
-											dot
-										>
-											{profile.outOfBoxExperienceSettings.hidePrivacySettings ? 'Hidden' : 'Shown'}
-										</Badge>
-									</div>
-								</div>
-								<div>
-									<p class="text-muted text-xs font-medium uppercase">Hide EULA</p>
-									<div class="mt-0.5">
-										<Badge
-											variant={profile.outOfBoxExperienceSettings.hideEULA
-												? 'available'
-												: 'neutral'}
-											dot
-										>
-											{profile.outOfBoxExperienceSettings.hideEULA ? 'Hidden' : 'Shown'}
-										</Badge>
-									</div>
-								</div>
-								<div>
-									<p class="text-muted text-xs font-medium uppercase">Hide Escape Link</p>
-									<div class="mt-0.5">
-										<Badge
-											variant={profile.outOfBoxExperienceSettings.hideEscapeLink
-												? 'available'
-												: 'neutral'}
-											dot
-										>
-											{profile.outOfBoxExperienceSettings.hideEscapeLink ? 'Hidden' : 'Shown'}
-										</Badge>
-									</div>
-								</div>
-								<div>
-									<p class="text-muted text-xs font-medium uppercase">Skip Keyboard Selection</p>
-									<div class="mt-0.5">
-										<Badge
-											variant={profile.outOfBoxExperienceSettings.skipKeyboardSelectionPage
-												? 'available'
-												: 'neutral'}
-											dot
-										>
-											{profile.outOfBoxExperienceSettings.skipKeyboardSelectionPage
-												? 'Skipped'
-												: 'Shown'}
-										</Badge>
-									</div>
-								</div>
-								<div>
-									<p class="text-muted text-xs font-medium uppercase">Hide Change Account</p>
-									<div class="mt-0.5">
-										<Badge
-											variant={profile.outOfBoxExperienceSettings.hideChangeAccountOption
-												? 'available'
-												: 'neutral'}
-											dot
-										>
-											{profile.outOfBoxExperienceSettings.hideChangeAccountOption
-												? 'Hidden'
-												: 'Shown'}
-										</Badge>
-									</div>
+									<p class="text-muted text-xs font-medium uppercase">Last Modified</p>
+									<p class="text-ink text-sm">
+										{formatDateTime(profile.lastModifiedDateTime)}
+									</p>
 								</div>
 							</div>
 						</div>
-					{/if}
-				{:else if activeTab === 'assignments'}
-					<div class="mb-3 flex items-center justify-between">
-						<h2 class="text-ink text-lg font-semibold">Assignments</h2>
-						<Button
-							variant="secondary"
-							size="sm"
-							icon={Plus}
-							onclick={openAddEditor}
-							loading={saving}
-						>
-							Add Assignment
-						</Button>
-					</div>
 
-					{#if assignments.length === 0}
-						<EmptyState
-							icon={FileStack}
-							title="No assignments yet"
-							description="Add an assignment to target this deployment profile to device groups."
-						>
-							{#snippet action()}
-								<Button variant="primary" size="sm" icon={Plus} onclick={openAddEditor}>
-									Add Assignment
-								</Button>
-							{/snippet}
-						</EmptyState>
-					{:else}
-						<div class="panel overflow-clip p-0">
-							<div
-								class="border-border bg-surface/95 text-muted sticky top-12 z-10 grid grid-cols-12 gap-2 border-b px-4 py-2 text-xs font-medium tracking-wide uppercase backdrop-blur-sm"
-							>
-								<div class="col-span-5">Target</div>
-								<div class="col-span-3">Intent</div>
-								<div class="col-span-4">Filter</div>
+						{#if profile.outOfBoxExperienceSettings}
+							<div class="panel mt-4">
+								<h2 class="text-ink mb-4 text-lg font-semibold">Out-of-Box Experience (OOBE)</h2>
+								<div class="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4">
+									<div>
+										<p class="text-muted text-xs font-medium uppercase">User Type</p>
+										<p class="text-ink text-sm capitalize">
+											{profile.outOfBoxExperienceSettings.userType || 'Not set'}
+										</p>
+									</div>
+									<div>
+										<p class="text-muted text-xs font-medium uppercase">Device Usage Type</p>
+										<p class="text-ink text-sm capitalize">
+											{profile.outOfBoxExperienceSettings.deviceUsageType || 'Not set'}
+										</p>
+									</div>
+									<div>
+										<p class="text-muted text-xs font-medium uppercase">Hide Privacy Settings</p>
+										<div class="mt-0.5">
+											<Badge
+												variant={profile.outOfBoxExperienceSettings.hidePrivacySettings
+													? 'available'
+													: 'neutral'}
+												dot
+											>
+												{profile.outOfBoxExperienceSettings.hidePrivacySettings
+													? 'Hidden'
+													: 'Shown'}
+											</Badge>
+										</div>
+									</div>
+									<div>
+										<p class="text-muted text-xs font-medium uppercase">Hide EULA</p>
+										<div class="mt-0.5">
+											<Badge
+												variant={profile.outOfBoxExperienceSettings.hideEULA
+													? 'available'
+													: 'neutral'}
+												dot
+											>
+												{profile.outOfBoxExperienceSettings.hideEULA ? 'Hidden' : 'Shown'}
+											</Badge>
+										</div>
+									</div>
+									<div>
+										<p class="text-muted text-xs font-medium uppercase">Hide Escape Link</p>
+										<div class="mt-0.5">
+											<Badge
+												variant={profile.outOfBoxExperienceSettings.hideEscapeLink
+													? 'available'
+													: 'neutral'}
+												dot
+											>
+												{profile.outOfBoxExperienceSettings.hideEscapeLink ? 'Hidden' : 'Shown'}
+											</Badge>
+										</div>
+									</div>
+									<div>
+										<p class="text-muted text-xs font-medium uppercase">Skip Keyboard Selection</p>
+										<div class="mt-0.5">
+											<Badge
+												variant={profile.outOfBoxExperienceSettings.skipKeyboardSelectionPage
+													? 'available'
+													: 'neutral'}
+												dot
+											>
+												{profile.outOfBoxExperienceSettings.skipKeyboardSelectionPage
+													? 'Skipped'
+													: 'Shown'}
+											</Badge>
+										</div>
+									</div>
+									<div>
+										<p class="text-muted text-xs font-medium uppercase">Hide Change Account</p>
+										<div class="mt-0.5">
+											<Badge
+												variant={profile.outOfBoxExperienceSettings.hideChangeAccountOption
+													? 'available'
+													: 'neutral'}
+												dot
+											>
+												{profile.outOfBoxExperienceSettings.hideChangeAccountOption
+													? 'Hidden'
+													: 'Shown'}
+											</Badge>
+										</div>
+									</div>
+								</div>
 							</div>
-							{#each assignments as assignment (assignment.id)}
-								<AssignmentRow
-									targetName={resolveTargetName(assignment.target)}
-									targetType={assignment.target['@odata.type']}
-									intent={null}
-									filterName={resolveFilterName(assignment.target)}
-									filterType={assignment.target.deviceAndAppManagementAssignmentFilterType}
-									isExclusion={assignment.target['@odata.type'] ===
-										'#microsoft.graph.exclusionGroupAssignmentTarget'}
-									onEdit={() => openEditEditor(assignment)}
-									onDelete={() => openDeleteDialog(assignment)}
-								/>
-							{/each}
+						{/if}
+					{:else if activeTab === 'assignments'}
+						<div class="mb-3 flex items-center justify-between">
+							<h2 class="text-ink text-lg font-semibold">Assignments</h2>
+							<Button
+								variant="secondary"
+								size="sm"
+								icon={Plus}
+								onclick={openAddEditor}
+								loading={saving}
+							>
+								Add Assignment
+							</Button>
 						</div>
+
+						{#if assignments.length === 0}
+							<EmptyState
+								icon={FileStack}
+								title="No assignments yet"
+								description="Add an assignment to target this deployment profile to device groups."
+							>
+								{#snippet action()}
+									<Button variant="primary" size="sm" icon={Plus} onclick={openAddEditor}>
+										Add Assignment
+									</Button>
+								{/snippet}
+							</EmptyState>
+						{:else}
+							<div class="panel overflow-clip p-0">
+								<div
+									class="border-border bg-surface/95 text-muted sticky top-12 z-10 grid grid-cols-12 gap-2 border-b px-4 py-2 text-xs font-medium tracking-wide uppercase backdrop-blur-sm"
+								>
+									<div class="col-span-5">Target</div>
+									<div class="col-span-3">Intent</div>
+									<div class="col-span-4">Filter</div>
+								</div>
+								{#each assignments as assignment (assignment.id)}
+									<AssignmentRow
+										targetName={resolveTargetName(assignment.target)}
+										targetType={assignment.target['@odata.type']}
+										intent={null}
+										filterName={resolveFilterName(assignment.target)}
+										filterType={assignment.target.deviceAndAppManagementAssignmentFilterType}
+										isExclusion={assignment.target['@odata.type'] ===
+											'#microsoft.graph.exclusionGroupAssignmentTarget'}
+										onEdit={() => openEditEditor(assignment)}
+										onDelete={() => openDeleteDialog(assignment)}
+									/>
+								{/each}
+							</div>
+						{/if}
 					{/if}
-				{/if}
+				</div>
 			{/if}
 		</div>
 

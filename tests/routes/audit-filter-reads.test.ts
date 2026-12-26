@@ -18,9 +18,14 @@ function setDate(label: string, value: string): void {
 async function selectOption(filter: string, option: string): Promise<void> {
 	clickButton(filter);
 	await settleRoute();
-	const checkbox = [...document.querySelectorAll('[role="listbox"] label')]
+	const controls = [...document.querySelectorAll('button')]
+		.find((button) => button.textContent.trim() === filter)
+		?.getAttribute('aria-controls');
+	const panel = controls ? document.getElementById(controls) : null;
+	expect(panel, `Missing expanded disclosure: ${filter}`).not.toBeNull();
+	const checkbox = [...(panel?.querySelectorAll('label') ?? [])]
 		.find((label) => label.textContent.trim() === option)
-		?.querySelector('input');
+		?.querySelector<HTMLInputElement>('input[type="checkbox"]');
 	expect(checkbox, `Missing filter option: ${option}`).toBeDefined();
 	checkbox?.click();
 }

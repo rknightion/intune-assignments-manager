@@ -16,9 +16,11 @@
 
 	const { policies, selected, label, onselect }: Props = $props();
 
+	const panelId = $props.id();
 	let open = $state(false);
 	let search = $state('');
 	let containerEl: HTMLDivElement;
+	let triggerEl: HTMLButtonElement;
 
 	const filteredPolicies = $derived(
 		search.trim() === ''
@@ -28,35 +30,56 @@
 
 	const selectedPolicy = $derived(policies.find((p) => p.id === selected));
 
-	function handleSelect(id: string) {
-		onselect(id);
+	function close() {
 		open = false;
 		search = '';
 	}
 
-	function handleClickOutside(e: MouseEvent) {
-		if (containerEl && !containerEl.contains(e.target as Node)) {
-			open = false;
-			search = '';
-		}
+	function handleSelect(id: string) {
+		close();
+		triggerEl.focus();
+		onselect(id);
 	}
 
-	$effect(() => {
-		if (open) {
-			document.addEventListener('click', handleClickOutside, true);
-			return () => document.removeEventListener('click', handleClickOutside, true);
-		}
-	});
+	function handleClickOutside(event: MouseEvent) {
+		if (open && event.target instanceof Node && !containerEl.contains(event.target)) close();
+	}
+
+	function handleFocusOut(event: FocusEvent) {
+		if (open && event.relatedTarget && !containerEl.contains(event.relatedTarget as Node)) close();
+	}
+
+	function handleKeydown(event: KeyboardEvent) {
+		if (
+			!open ||
+			event.key !== 'Escape' ||
+			!(event.target instanceof Node) ||
+			!containerEl.contains(event.target)
+		)
+			return;
+		event.preventDefault();
+		event.stopPropagation();
+		close();
+		triggerEl.focus();
+	}
 </script>
 
-<div class="relative" bind:this={containerEl}>
+<svelte:window onclick={handleClickOutside} onkeydowncapture={handleKeydown} />
+
+<div class="relative" bind:this={containerEl} onfocusout={handleFocusOut}>
 	<span class="text-ink-faint mb-1 block text-xs font-medium tracking-wide uppercase">
 		{label}
 	</span>
 	<button
 		type="button"
+		bind:this={triggerEl}
 		aria-label="{label}: {selectedPolicy?.displayName ?? 'Select a policy'}"
-		onclick={() => (open = !open)}
+		aria-expanded={open}
+		aria-controls={panelId}
+		onclick={() => {
+			if (open) close();
+			else open = true;
+		}}
 		class="border-border bg-surface hover:border-border-hover flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left text-sm transition-colors"
 	>
 		<span class={selectedPolicy ? 'text-ink' : 'text-muted'}>
@@ -68,10 +91,12 @@
 		/>
 	</button>
 
-	{#if open}
-		<div
-			class="border-border bg-surface absolute z-50 mt-1 w-full overflow-hidden rounded-xl border shadow-lg"
-		>
+	<div
+		id={panelId}
+		hidden={!open}
+		class="border-border bg-surface absolute z-50 mt-1 w-full overflow-hidden rounded-xl border shadow-lg"
+	>
+		{#if open}
 			<div class="border-border border-b p-2">
 				<div class="relative">
 					<Search
@@ -81,8 +106,9 @@
 					<input
 						type="text"
 						placeholder="Search policies..."
+						aria-label="Search policies"
 						bind:value={search}
-						class="border-border bg-canvas text-ink placeholder:text-muted w-full rounded-lg border py-1.5 pr-3 pl-8 text-sm focus:outline-none"
+						class="border-border bg-canvas text-ink placeholder:text-muted w-full rounded-lg border py-1.5 pr-3 pl-8 text-sm"
 					/>
 				</div>
 			</div>
@@ -93,6 +119,7 @@
 					{#each filteredPolicies as policy (policy.id)}
 						<button
 							type="button"
+							aria-current={selected === policy.id ? true : undefined}
 							onclick={() => handleSelect(policy.id)}
 							class="hover:bg-canvas-deep flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors {policy.id ===
 							selected
@@ -109,6 +136,6 @@
 					{/each}
 				{/if}
 			</div>
-		</div>
-	{/if}
+		{/if}
+	</div>
 </div>
