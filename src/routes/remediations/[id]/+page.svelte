@@ -574,7 +574,11 @@
 
 							{#if deviceStates.length > 0}
 								<div class="mb-3">
-									<SearchInput placeholder="Filter by device name..." bind:value={statusSearch} />
+									<SearchInput
+										label="Filter remediation status by device name"
+										placeholder="Filter by device name..."
+										bind:value={statusSearch}
+									/>
 								</div>
 								<div class="panel overflow-clip p-0">
 									<div

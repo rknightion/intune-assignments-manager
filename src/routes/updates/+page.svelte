@@ -197,7 +197,11 @@
 		<!-- Filter bar -->
 		<div class="mb-4 flex flex-wrap items-center gap-3">
 			<div class="min-w-0 flex-1">
-				<SearchInput placeholder="Filter updates by name..." bind:value={search} />
+				<SearchInput
+					label="Filter update rings by name"
+					placeholder="Filter updates by name..."
+					bind:value={search}
+				/>
 			</div>
 			<DropdownMenu
 				items={sortOptions}

@@ -49,6 +49,7 @@
 	let phase = $state<Phase>('confirm');
 	let progress = $state<BulkActionProgress | null>(null);
 	let cancelled = $state(false);
+	let controller: AbortController | undefined;
 	let wipeAcknowledged = $state(false);
 	let typedActionName = $state('');
 
@@ -74,7 +75,9 @@
 		progress ? Math.round((progress.completed / progress.total) * 100) : 0
 	);
 
-	const failedResults = $derived(progress?.results.filter((r) => r.status === 'error') ?? []);
+	const failedResults = $derived(
+		progress?.results.filter((r) => r.status === 'error' && !r.unconfirmed) ?? []
+	);
 
 	// Reset state when dialog opens
 	$effect(() => {
@@ -84,6 +87,10 @@
 			cancelled = false;
 			wipeAcknowledged = false;
 			typedActionName = '';
+			return () => {
+				controller?.abort();
+				controller = undefined;
+			};
 		}
 	});
 
@@ -97,64 +104,48 @@
 	});
 
 	function handleDialogClose() {
+		controller?.abort();
 		onClose();
 	}
 
-	async function handleConfirm() {
-		phase = 'progress';
-		cancelled = false;
-
-		const client = getGraphClient();
-
-		const result = await executeBulkDeviceActions(client, devices, action, (p) => {
-			progress = p;
-		});
-
-		progress = result;
-		phase = 'results';
+	function handleConfirm() {
+		return run(devices);
 	}
-
-	async function handleRetryFailed() {
-		if (!progress) return;
-
-		const failedDevices: DeviceTarget[] = failedResults.map((r) => ({
-			id: r.deviceId,
-			deviceName: r.deviceName
-		}));
-
-		if (failedDevices.length === 0) return;
-
-		// Remove failed results from progress, keep succeeded
-		const succeededResults = progress.results.filter((r) => r.status === 'success');
-
+	function handleRetryFailed() {
+		return run(failedResults.map((r) => ({ id: r.deviceId, deviceName: r.deviceName })));
+	}
+	async function run(targets: DeviceTarget[]) {
+		if (!targets.length || phase === 'progress') return;
+		const active = new AbortController();
+		controller = active;
+		const previous = progress?.results ?? [];
+		cancelled = false;
 		phase = 'progress';
-		progress = {
-			total: failedDevices.length + succeededResults.length,
-			completed: succeededResults.length,
-			succeeded: succeededResults.length,
-			failed: 0,
-			results: [...succeededResults]
-		};
-
-		const client = getGraphClient();
-		const retryResult = await executeBulkDeviceActions(client, failedDevices, action, (p) => {
-			// Merge with existing succeeded results
+		function update(p: BulkActionProgress) {
+			if (controller !== active) return;
+			const retained = previous.filter(
+				(r) =>
+					!targets.some((t) => t.id === r.deviceId) ||
+					(active.signal.aborted && !p.results.some((next) => next.deviceId === r.deviceId))
+			);
+			const results = [...retained, ...p.results];
 			progress = {
-				total: failedDevices.length + succeededResults.length,
-				completed: succeededResults.length + p.completed,
-				succeeded: succeededResults.length + p.succeeded,
-				failed: p.failed,
-				results: [...succeededResults, ...p.results]
+				results,
+				total: devices.length,
+				completed: results.length,
+				succeeded: results.filter((r) => r.status === 'success').length,
+				failed: results.filter((r) => r.status === 'error' && !r.unconfirmed).length
 			};
-		});
-
-		progress = {
-			total: failedDevices.length + succeededResults.length,
-			completed: succeededResults.length + retryResult.completed,
-			succeeded: succeededResults.length + retryResult.succeeded,
-			failed: retryResult.failed,
-			results: [...succeededResults, ...retryResult.results]
-		};
+		}
+		const result = await executeBulkDeviceActions(
+			getGraphClient(),
+			targets,
+			action,
+			update,
+			active.signal
+		);
+		if (controller !== active) return;
+		update(result);
 		phase = 'results';
 	}
 </script>
@@ -310,7 +301,7 @@
 				variant="ghost"
 				onclick={() => {
 					cancelled = true;
-					phase = 'results';
+					controller?.abort();
 				}}
 			>
 				Cancel
@@ -336,6 +327,14 @@
 							<span class="text-sm font-medium">{progress.failed} failed</span>
 						</div>
 					{/if}
+					{#if progress.completed > progress.succeeded + progress.failed}<span
+							class="text-warn text-sm"
+						>
+							{progress.completed - progress.succeeded - progress.failed} unconfirmed
+						</span>{/if}
+					{#if cancelled && progress.total > progress.completed}<span class="text-muted text-sm">
+							{progress.total - progress.completed} not sent
+						</span>{/if}
 					<span class="text-muted text-sm">of {progress.total} total</span>
 				{/if}
 				{#if cancelled}

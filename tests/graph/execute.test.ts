@@ -40,6 +40,39 @@ describe('executeBulkAssignment contract', () => {
 		vi.restoreAllMocks();
 	});
 
+	it('preserves confirmed assignments when the second write chunk throws', async () => {
+		const items = Array.from({ length: 21 }, (_, i) => ({
+			id: `a${i}`,
+			displayName: `Fixture ${i}`,
+			kind: 'app' as const
+		}));
+		globalThis.fetch = async (_url, init) => {
+			const { requests } = JSON.parse(String(init?.body)) as { requests: BatchRequestItem[] };
+			if (requests[0].method === 'GET')
+				return jsonResponse({
+					responses: requests.map(({ id }) => ({ id, status: 200, body: { value: [] } }))
+				});
+			if (requests[0].id === 'a20') throw new Error('Disconnected');
+			return jsonResponse({ responses: requests.map(({ id }) => ({ id, status: 204 })) });
+		};
+		const result = await executeBulkAssignment({
+			client: createGraphClient(async () => 'token'),
+			items,
+			groups: [{ type: 'allDevices', displayName: 'All Devices' }],
+			exclusionGroups: [],
+			intent: 'required',
+			filter: null,
+			conflicts: [],
+			replaceMode: false,
+			replaceConfig: { appIntents: [], policyInclusions: false, policyExclusions: false }
+		});
+		expect(result.totalSuccess).toBe(20);
+		expect(result.results.find((r) => r.itemId === 'a20')).toMatchObject({
+			status: 'error',
+			error: expect.stringMatching(/unknown outcome/i)
+		});
+	});
+
 	it('fetches existing assignments, merges new targets without dropping existing ones, and applies kind-specific Graph payloads', async () => {
 		const postedBatches: BatchRequestItem[][] = [];
 		const fetchedBatches: BatchRequestItem[][] = [];

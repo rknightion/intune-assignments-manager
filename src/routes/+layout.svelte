@@ -8,28 +8,23 @@
 		LayoutDashboard,
 		Grid3x3,
 		Settings,
-		ClipboardList,
 		Layers,
 		Menu,
 		X,
 		LogIn,
 		LogOut,
-		ShieldCheck,
-		ShieldAlert,
-		Swords,
-		Activity,
-		Monitor,
-		RefreshCw,
-		Stethoscope,
-		FileCode,
-		Plane,
-		GitCompare,
-		BarChart3
+		Monitor
 	} from 'lucide-svelte';
 	import favicon from '#lib/assets/favicon.svg';
 	import { auth, initAuth, login, logout } from '#lib/stores/auth.svelte';
 	import { initTheme } from '#lib/stores/theme.svelte';
 	import { handleGlobalKeydown, shortcuts } from '#lib/stores/shortcuts.svelte';
+	import {
+		BULK_ASSIGN_ROUTE,
+		DASHBOARD_ROUTE,
+		NAV_SECTIONS,
+		getDocumentTitle
+	} from '#lib/utils/route-metadata';
 	import ToastContainer from '#lib/components/ui/ToastContainer.svelte';
 	import TopBar from '#lib/components/ui/TopBar.svelte';
 	import Avatar from '#lib/components/ui/Avatar.svelte';
@@ -74,44 +69,8 @@
 	let sidebarOpen = $state(false);
 	const mobile = new MediaQuery('(width < 48rem)');
 
-	// ─── Navigation Items ──────────────────────────────────────────
-	const navSections = [
-		{
-			label: 'Management',
-			items: [
-				{ href: '/apps', label: 'Apps', icon: Grid3x3 },
-				{ href: '/profiles', label: 'Config Profiles', icon: Settings },
-				{ href: '/compliance', label: 'Compliance', icon: ShieldAlert },
-				{ href: '/security', label: 'Endpoint Security', icon: Swords },
-				{ href: '/updates', label: 'Windows Updates', icon: RefreshCw },
-				{ href: '/remediations', label: 'Remediations', icon: Stethoscope },
-				{ href: '/scripts', label: 'Platform Scripts', icon: FileCode }
-			]
-		},
-		{
-			label: 'Devices',
-			items: [
-				{ href: '/devices', label: 'Device Inventory', icon: Monitor },
-				{ href: '/autopilot', label: 'Autopilot', icon: Plane }
-			]
-		},
-		{
-			label: 'Tools',
-			items: [
-				{ href: '/compare', label: 'Policy Compare', icon: GitCompare },
-				{ href: '/reports', label: 'Reports', icon: BarChart3 },
-				{ href: '/status', label: 'Deploy Status', icon: Activity },
-				{ href: '/audit', label: 'Audit Log', icon: ClipboardList }
-			]
-		},
-		{
-			label: 'Settings',
-			items: [{ href: '/settings', label: 'Permissions', icon: ShieldCheck }]
-		}
-	];
-
-	const dashboardItem = { href: '/', label: 'Dashboard', icon: LayoutDashboard };
-	const bulkAssignItem = { href: '/assign', label: 'Bulk Assign', icon: Layers, highlight: true };
+	const DashboardIcon = DASHBOARD_ROUTE.icon;
+	const BulkAssignIcon = BULK_ASSIGN_ROUTE.icon;
 
 	// Mobile bottom nav items
 	const mobileNavItems = [
@@ -124,8 +83,10 @@
 
 	function isActive(href: string): boolean {
 		if (href === '/') return page.url.pathname === '/';
-		return page.url.pathname.startsWith(href);
+		return page.url.pathname === href || page.url.pathname.startsWith(`${href}/`);
 	}
+
+	const documentTitle = $derived(getDocumentTitle(page.url.pathname));
 
 	// Initialize auth and theme on client-side hydration.
 	// Skip in popup redirects — the parent window reads the popup URL directly.
@@ -157,6 +118,7 @@
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
+	<title>{documentTitle}</title>
 </svelte:head>
 
 <svelte:window onkeydown={handleGlobalKeydown} />
@@ -166,6 +128,13 @@
 	     to the parent window via BroadcastChannel, then this popup closes. -->
 {:else}
 	<div class="bg-canvas min-h-screen">
+		<a
+			href="#main-content"
+			class="bg-accent text-on-accent sr-only fixed top-3 left-3 z-60 rounded-lg px-4 py-2 text-sm font-medium shadow-lg focus:not-sr-only"
+		>
+			Skip to main content
+		</a>
+
 		<!-- Mobile top bar -->
 		<div class="bg-sidebar fixed top-0 right-0 left-0 z-40 flex h-14 items-center px-4 md:hidden">
 			<button
@@ -199,6 +168,7 @@
 		<!-- Sidebar -->
 		<aside
 			id="sidebar"
+			aria-label="Sidebar"
 			inert={mobile.current && !sidebarOpen}
 			class="bg-sidebar fixed top-0 left-0 z-50 flex h-full w-60 flex-col transition-transform duration-200 ease-out md:translate-x-0 {sidebarOpen
 				? 'max-md:translate-x-0'
@@ -214,23 +184,24 @@
 			</div>
 
 			<!-- Dashboard link -->
-			<nav class="mt-3 px-3">
+			<nav aria-label="Overview" class="mt-3 px-3">
 				<a
-					href={dashboardItem.href}
+					href={DASHBOARD_ROUTE.href}
+					aria-current={isActive(DASHBOARD_ROUTE.href) ? 'page' : undefined}
 					class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors {isActive(
-						dashboardItem.href
+						DASHBOARD_ROUTE.href
 					)
 						? 'bg-sidebar-active text-white'
 						: 'hover:bg-sidebar-hover text-white/70 hover:text-white'}"
 				>
-					<LayoutDashboard size={18} />
-					{dashboardItem.label}
+					<DashboardIcon size={18} />
+					{DASHBOARD_ROUTE.sidebarLabel}
 				</a>
 			</nav>
 
 			<!-- Grouped navigation -->
-			<nav class="mt-2 flex flex-1 flex-col gap-4 px-3">
-				{#each navSections as section (section.label)}
+			<nav aria-label="Sidebar navigation" class="mt-2 flex flex-1 flex-col gap-4 px-3">
+				{#each NAV_SECTIONS as section (section.label)}
 					<div>
 						<p class="mb-1 px-3 text-[10px] font-semibold tracking-wider text-white/40 uppercase">
 							{section.label}
@@ -240,6 +211,7 @@
 								{@const Icon = item.icon}
 								<a
 									href={item.href}
+									aria-current={isActive(item.href) ? 'page' : undefined}
 									class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors {isActive(
 										item.href
 									)
@@ -247,7 +219,7 @@
 										: 'hover:bg-sidebar-hover text-white/70 hover:text-white'}"
 								>
 									<Icon size={18} />
-									{item.label}
+									{item.sidebarLabel}
 								</a>
 							{/each}
 						</div>
@@ -257,15 +229,16 @@
 				<!-- Bulk Assign CTA -->
 				<div class="border-sidebar-border border-t pt-3">
 					<a
-						href={bulkAssignItem.href}
+						href={BULK_ASSIGN_ROUTE.href}
+						aria-current={isActive(BULK_ASSIGN_ROUTE.href) ? 'page' : undefined}
 						class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors {isActive(
-							bulkAssignItem.href
+							BULK_ASSIGN_ROUTE.href
 						)
 							? 'bg-sidebar-active text-white'
 							: 'border-accent/30 text-sidebar-cta hover:bg-sidebar-hover border hover:text-white'}"
 					>
-						<Layers size={18} />
-						{bulkAssignItem.label}
+						<BulkAssignIcon size={18} />
+						{BULK_ASSIGN_ROUTE.sidebarLabel}
 					</a>
 				</div>
 			</nav>
@@ -309,7 +282,11 @@
 		</aside>
 
 		<!-- Main content -->
-		<main class="min-h-screen pt-14 pb-20 md:ml-60 md:pt-0 md:pb-0">
+		<main
+			id="main-content"
+			tabindex="-1"
+			class="min-h-screen pt-14 pb-20 focus:outline-none md:ml-60 md:pt-0 md:pb-0"
+		>
 			<TopBar />
 			<div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
 				{@render children()}
@@ -325,6 +302,7 @@
 				{@const Icon = item.icon}
 				<a
 					href={item.href}
+					aria-current={isActive(item.href) ? 'page' : undefined}
 					class="flex flex-col items-center gap-0.5 px-3 py-1 text-[10px] font-medium transition-colors {isActive(
 						item.href
 					)

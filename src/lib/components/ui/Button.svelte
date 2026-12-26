@@ -14,6 +14,8 @@
 		iconRight?: IconComponent;
 		href?: string;
 		type?: 'button' | 'submit' | 'reset';
+		/** Accessible name override when visible content alone is ambiguous. */
+		ariaLabel?: string;
 		/** Stretch to the container width — for stacked quick-action columns. */
 		fullWidth?: boolean;
 		onclick?: (e: MouseEvent) => void;
@@ -29,6 +31,7 @@
 		iconRight: IconRight,
 		href,
 		type = 'button',
+		ariaLabel,
 		fullWidth = false,
 		onclick,
 		children
@@ -61,7 +64,7 @@
 </script>
 
 {#if href && !disabled}
-	<a {href} class={classes}>
+	<a {href} aria-label={ariaLabel} class={classes}>
 		{#if loading}
 			<Spinner size="sm" />
 		{:else if Icon}
@@ -73,7 +76,7 @@
 		{/if}
 	</a>
 {:else}
-	<button {type} {onclick} disabled={disabled || loading} class={classes}>
+	<button {type} {onclick} disabled={disabled || loading} aria-label={ariaLabel} class={classes}>
 		{#if loading}
 			<Spinner size="sm" />
 		{:else if Icon}

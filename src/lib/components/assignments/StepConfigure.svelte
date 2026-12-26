@@ -295,7 +295,7 @@
 			{#each intentOptions as option (option.value)}
 				{@const isSelected = intent === option.value}
 				<label
-					class="flex cursor-pointer items-start gap-3 rounded-lg border px-4 py-3 transition-colors {isSelected
+					class="focus-within:outline-accent flex cursor-pointer items-start gap-3 rounded-lg border px-4 py-3 transition-colors focus-within:outline-2 focus-within:outline-offset-2 {isSelected
 						? 'border-accent bg-accent-light ring-accent ring-1'
 						: 'border-border bg-surface hover:bg-canvas'}"
 				>
@@ -360,6 +360,7 @@
 					</div>
 				{:else}
 					<select
+						aria-label="Assignment filter"
 						value={selectedFilterId}
 						onchange={(e) => handleFilterSelection(e.currentTarget.value)}
 						class="border-border-control hover:border-border-control-hover bg-surface text-ink w-full rounded-lg border px-3 py-2 text-sm"

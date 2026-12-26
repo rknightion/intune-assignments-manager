@@ -385,7 +385,11 @@
 					<!-- Search + count -->
 					<div class="mb-4 flex items-center gap-3">
 						<div class="min-w-0 flex-1">
-							<SearchInput placeholder="Filter results..." bind:value={search} />
+							<SearchInput
+								label="Filter report results"
+								placeholder="Filter results..."
+								bind:value={search}
+							/>
 						</div>
 						<span class="text-muted shrink-0 text-xs">
 							{filteredRows.length}{search.trim() ? ` of ${data.length}` : ''} row{filteredRows.length !==
