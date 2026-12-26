@@ -14,6 +14,8 @@ const SCOPES_STORAGE_KEY = 'intune-granted-scopes';
 
 let account = $state<AccountInfo | null>(null);
 let isInitializing = $state(true);
+let isSigningIn = $state(false);
+let popupBlocked = $state(false);
 let error = $state<string | null>(null);
 let grantedScopes = $state<string[]>([]);
 
@@ -30,6 +32,12 @@ export const auth = {
 	},
 	get isInitializing() {
 		return isInitializing;
+	},
+	get isSigningIn() {
+		return isSigningIn;
+	},
+	get popupBlocked() {
+		return popupBlocked;
 	},
 	get error() {
 		return error;
@@ -116,6 +124,14 @@ export async function initAuth(): Promise<void> {
 	try {
 		const { getOrCreateMsalInstance } = await import('#lib/auth/msal');
 		const instance = await getOrCreateMsalInstance();
+		const redirect = await instance.handleRedirectPromise();
+		if (redirect?.account) {
+			instance.setActiveAccount(redirect.account);
+			setAccount(redirect.account);
+			loadPersistedScopes();
+			mergeScopes(redirect.scopes);
+			return;
+		}
 
 		const activeAccount = instance.getActiveAccount();
 		if (activeAccount) {
@@ -141,19 +157,28 @@ export async function initAuth(): Promise<void> {
 }
 
 export async function login(): Promise<void> {
-	if (!browser) return;
+	if (!browser || isSigningIn) return;
 
 	error = null;
+	isSigningIn = true;
 	try {
-		const { signIn } = await import('#lib/auth/msal');
+		const { signIn, redirectSignIn } = await import('#lib/auth/msal');
+		if (popupBlocked) {
+			await redirectSignIn();
+			return;
+		}
 		const result = await signIn();
-		if (result) {
+		if (result === 'popup-blocked') {
+			popupBlocked = true;
+		} else if (result) {
 			setAccount(result.account);
 			mergeScopes(result.scopes);
 		}
 	} catch (err) {
 		console.error('Login failed:', err);
 		error = err instanceof Error ? err.message : 'Sign-in failed';
+	} finally {
+		isSigningIn = false;
 	}
 }
 

@@ -10,6 +10,7 @@ const msal = vi.hoisted(() => ({
 
 vi.mock('#lib/auth/msal', () => ({
 	getOrCreateMsalInstance: async () => ({
+		handleRedirectPromise: async () => null,
 		getActiveAccount: () => msal.active,
 		getAllAccounts: () => [],
 		setActiveAccount: () => {}

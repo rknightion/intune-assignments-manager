@@ -16,12 +16,14 @@ Intune Assignments Manager authenticates users via **Microsoft Entra ID** (forme
 
 ## Sign-in Flow
 
-1. Click the **Sign in with Microsoft** button on the top navigation bar
+1. Click **Sign in with Microsoft** on the dashboard or in the sidebar
 2. A **popup window** opens to the Microsoft login page (`login.microsoftonline.com`)
 3. Enter your work or school account credentials
 4. On first sign-in, a **consent prompt** appears listing the permissions the app is requesting (see [Permissions](permissions.md) for details)
 5. After you authenticate and grant consent, the popup **closes automatically**
 6. The app receives an access token and you are signed in
+
+If your browser blocks the pop-up, choose **Continue sign-in in this tab**. Microsoft opens in the current tab and returns you to the app after sign-in. The requested permissions are the same. This option applies only to initial sign-in; token renewal and incremental consent still use pop-ups when they need interaction.
 
 ```mermaid
 sequenceDiagram

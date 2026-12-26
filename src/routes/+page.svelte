@@ -15,9 +15,10 @@
 		Layers,
 		Download,
 		Upload,
-		RefreshCw
+		RefreshCw,
+		LogIn
 	} from 'lucide-svelte';
-	import { auth } from '#lib/stores/auth.svelte';
+	import { auth, login } from '#lib/stores/auth.svelte';
 	import { getGraphClient } from '#lib/stores/graph';
 	import { dashboardCache, type CountKey } from '#lib/stores/dashboard-cache.svelte';
 	import { toFriendlyMessage } from '#lib/graph/errors';
@@ -144,6 +145,24 @@
 			<p class="text-ink-faint text-sm">
 				Sign in with your Microsoft account to manage Intune assignments.
 			</p>
+			<div role="status">
+				{#if auth.popupBlocked}
+					<p class="text-ink mt-2 text-sm">Your browser blocked the sign-in pop-up.</p>
+				{/if}
+				{#if auth.error}
+					<p class="text-ember mt-2 text-sm">{auth.error}</p>
+				{/if}
+			</div>
+			<div class="mt-4">
+				<Button
+					icon={LogIn}
+					disabled={auth.isInitializing}
+					loading={auth.isSigningIn}
+					onclick={login}
+				>
+					{auth.popupBlocked ? 'Continue sign-in in this tab' : 'Sign in with Microsoft'}
+				</Button>
+			</div>
 		</div>
 	{/if}
 

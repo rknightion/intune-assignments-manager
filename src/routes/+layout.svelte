@@ -295,11 +295,14 @@
 				{:else if !auth.isInitializing}
 					<button
 						type="button"
-						onclick={() => login()}
-						class="hover:bg-sidebar-hover flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-white/70 hover:text-white"
+						onclick={login}
+						disabled={auth.isSigningIn}
+						class="hover:bg-sidebar-hover flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-white/70 hover:text-white"
 					>
-						<LogIn size={18} />
-						<span>Sign in with Microsoft</span>
+						<LogIn size={18} class="shrink-0" />
+						<span>
+							{auth.popupBlocked ? 'Continue sign-in in this tab' : 'Sign in with Microsoft'}
+						</span>
 					</button>
 				{/if}
 			</div>
