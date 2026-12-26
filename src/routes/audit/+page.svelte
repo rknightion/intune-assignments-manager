@@ -135,6 +135,7 @@
 	async function loadMore(): Promise<void> {
 		if (!nextLink || loadingMore) return;
 		loadingMore = true;
+		error = null;
 		try {
 			const client = getGraphClient();
 			const result = await fetchAuditNextPage(client, nextLink);
@@ -269,19 +270,19 @@
 					</div>
 				{/each}
 			</div>
-		{:else if filteredEvents.length === 0 && search.trim() !== ''}
+		{:else if !error && filteredEvents.length === 0 && (search.trim() !== '' || resultFilter.length > 0)}
 			<EmptyState
 				icon={Search}
-				title="No events match your search"
+				title="No events match your filters"
 				description="Try a different search term or clear your filter."
 			/>
-		{:else if events.length === 0}
+		{:else if !error && events.length === 0}
 			<EmptyState
 				icon={ClipboardList}
 				title="No audit events found"
 				description="No audit events match the current filters. Try widening your date range or clearing filters."
 			/>
-		{:else}
+		{:else if !error || filteredEvents.length > 0}
 			<div class="panel overflow-hidden p-0">
 				<div class="border-border border-b px-4 py-2.5">
 					<p class="text-muted text-xs font-medium tracking-wide uppercase">
@@ -434,14 +435,14 @@
 					{/if}
 				{/each}
 			</div>
+		{/if}
 
-			{#if nextLink && search.trim() === ''}
-				<div class="mt-4 text-center">
-					<Button variant="secondary" onclick={loadMore} loading={loadingMore}>
-						{loadingMore ? 'Loading more...' : 'Load more events'}
-					</Button>
-				</div>
-			{/if}
+		{#if !loading && events.length > 0 && nextLink && search.trim() === ''}
+			<div class="mt-4 text-center">
+				<Button variant="secondary" onclick={loadMore} loading={loadingMore}>
+					{loadingMore ? 'Loading more...' : 'Load more events'}
+				</Button>
+			</div>
 		{/if}
 	</div>
 </AuthGuard>

@@ -120,19 +120,19 @@
 						</div>
 					{/each}
 				</div>
-			{:else if filteredScripts.length === 0 && search.trim() !== ''}
+			{:else if !error && filteredScripts.length === 0 && search.trim() !== ''}
 				<EmptyState
 					icon={Search}
 					title="No scripts match your search"
 					description="Try adjusting your search term."
 				/>
-			{:else if scripts.length === 0}
+			{:else if !error && scripts.length === 0}
 				<EmptyState
 					icon={FileCode}
 					title="No platform scripts found"
 					description="Your Intune tenant doesn't have any PowerShell scripts configured."
 				/>
-			{:else}
+			{:else if !error || filteredScripts.length > 0}
 				<div class="panel overflow-clip p-0">
 					<div
 						class="border-border bg-surface/95 sticky top-12 z-10 border-b px-4 py-2.5 backdrop-blur-sm"
