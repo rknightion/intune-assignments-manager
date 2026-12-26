@@ -85,6 +85,27 @@ describe('executeBulkDeviceActions contract', () => {
 		vi.restoreAllMocks();
 	});
 
+	it('counts an action rejected before dispatch as a retryable failure', async () => {
+		const send = vi.fn<typeof fetch>();
+		globalThis.fetch = send;
+		const client = createGraphClient(async () => {
+			throw new Error('Acquisition cancelled');
+		});
+		const progress = await executeBulkDeviceActions(
+			client,
+			[{ id: 'd', deviceName: 'Fixture' }],
+			'syncDevice'
+		);
+		expect(send).not.toHaveBeenCalled();
+		expect(progress).toMatchObject({
+			completed: 1,
+			failed: 1,
+			succeeded: 0,
+			results: [{ deviceId: 'd', status: 'error', error: expect.stringMatching(/not sent/i) }]
+		});
+		expect(progress.results[0].unconfirmed).not.toBe(true);
+	});
+
 	it.each([false, true])(
 		'preserves throttling only until the retry is dispatched (redispatched: %s)',
 		async (redispatched) => {
