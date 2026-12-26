@@ -131,6 +131,8 @@ export interface DeviceActionInfo {
 // ─── Bulk Action Types ────────────────────────────────────────────
 
 export interface ActionResult {
+	/** No definitive reply: never include this device in Retry Failed. */
+	unconfirmed?: boolean;
 	deviceId: string;
 	deviceName: string;
 	action: DeviceAction;
