@@ -19,3 +19,14 @@ export async function searchGroups(client: GraphClient, query: string): Promise<
 
 	return response.value.map((item) => groupSchema.parse(item) as Group);
 }
+
+/** Resolve a group display name to its ID via an exact case-insensitive match. */
+export async function resolveGroupIdByName(
+	client: GraphClient,
+	name: string
+): Promise<string | null> {
+	const results = await searchGroups(client, name);
+	const target = name.toLowerCase();
+	const exact = results.find((group) => group.displayName.toLowerCase() === target);
+	return exact?.id ?? null;
+}

@@ -10,9 +10,10 @@ import { getRemediationScript } from '#lib/graph/remediations';
 import { getCompliancePolicy } from '#lib/graph/compliance';
 import { getApp, listApps } from '#lib/graph/apps';
 import { getConfigPolicy, listConfigPolicies } from '#lib/graph/configurations';
-import { searchGroups } from '#lib/graph/groups';
+import { resolveGroupIdByName } from '#lib/graph/groups';
 import { isGraphId } from '#lib/graph/query';
 import { ensureFiltersLoaded } from '#lib/stores/filter-cache';
+import { mapWithConcurrency } from './concurrency';
 import { serializeCsv, unguardFormula } from './csv';
 
 // ─── Constants ──────────────────────────────────────────────────────
@@ -306,56 +307,71 @@ export async function validateImportRows(
 	const valid: ValidatedImportRow[] = [];
 	const errors: ImportRowError[] = [];
 
-	// Phase 1: Resolve item names to IDs
+	// Gather independent Graph lookups and execute them under one bounded concurrency limit.
 	const unresolvedApps = rows.filter((r) => r.itemType === 'app' && !r.itemId);
 	const unresolvedProfiles = rows.filter((r) => r.itemType === 'profile' && !r.itemId);
+	const hasFilters = rows.some((r) => r.filterName || r.filterId);
+
+	const uniqueGroupNames = new Map<string, string>();
+	for (const row of rows) {
+		if (
+			(row.targetType === 'group' || row.targetType === 'exclusion') &&
+			!row.groupId &&
+			row.groupName
+		) {
+			for (const form of nameForms(row.groupName)) {
+				const lower = form.toLowerCase();
+				if (!uniqueGroupNames.has(lower)) uniqueGroupNames.set(lower, form);
+			}
+		}
+	}
 
 	const appNameMap = new Map<string, string>();
 	const profileNameMap = new Map<string, string>();
+	const groupNameMap = new Map<string, string>();
+	const filterNameMap = new Map<string, string>();
+	const filterIdSet = new Set<string>();
+
+	const readTasks: Array<() => Promise<void>> = [];
 
 	if (unresolvedApps.length > 0) {
-		const apps = await listApps(client);
-		for (const app of apps) {
-			appNameMap.set(app.displayName.toLowerCase(), app.id);
-		}
+		readTasks.push(async () => {
+			const apps = await listApps(client);
+			for (const app of apps) {
+				appNameMap.set(app.displayName.toLowerCase(), app.id);
+			}
+		});
 	}
 
 	if (unresolvedProfiles.length > 0) {
-		const profiles = await listConfigPolicies(client);
-		for (const profile of profiles) {
-			profileNameMap.set(profile.name.toLowerCase(), profile.id);
-		}
+		readTasks.push(async () => {
+			const profiles = await listConfigPolicies(client);
+			for (const profile of profiles) {
+				profileNameMap.set(profile.name.toLowerCase(), profile.id);
+			}
+		});
 	}
-
-	// Phase 2: Resolve group names to IDs
-	const groupNamesToResolve = new Set(
-		rows
-			.filter(
-				(r) =>
-					(r.targetType === 'group' || r.targetType === 'exclusion') && !r.groupId && r.groupName
-			)
-			.flatMap((r) => nameForms(r.groupName))
-	);
-
-	const groupNameMap = new Map<string, string>();
-	for (const name of groupNamesToResolve) {
-		const results = await searchGroups(client, name);
-		const exact = results.find((g) => g.displayName.toLowerCase() === name.toLowerCase());
-		if (exact) {
-			groupNameMap.set(name.toLowerCase(), exact.id);
-		}
-	}
-
-	// Phase 3: Resolve filters
-	const hasFilters = rows.some((r) => r.filterName || r.filterId);
-	let filterNameMap: Map<string, string> | null = null;
-	let filterIdSet: Set<string> | null = null;
 
 	if (hasFilters) {
-		const filters = await ensureFiltersLoaded(client);
-		filterNameMap = new Map(filters.map((f) => [f.displayName.toLowerCase(), f.id]));
-		filterIdSet = new Set(filters.map((f) => f.id));
+		readTasks.push(async () => {
+			const filters = await ensureFiltersLoaded(client);
+			for (const f of filters) {
+				filterNameMap.set(f.displayName.toLowerCase(), f.id);
+				filterIdSet.add(f.id);
+			}
+		});
 	}
+
+	for (const [lower, name] of uniqueGroupNames) {
+		readTasks.push(async () => {
+			const id = await resolveGroupIdByName(client, name);
+			if (id) {
+				groupNameMap.set(lower, id);
+			}
+		});
+	}
+
+	await mapWithConcurrency(readTasks, (task) => task());
 
 	// Validate each row
 	for (let i = 0; i < rows.length; i++) {
@@ -436,7 +452,7 @@ export async function validateImportRows(
 		// Resolve filter ID
 		let resolvedFilterId: string | null = null;
 		if (row.filterId) {
-			if (filterIdSet && !filterIdSet.has(row.filterId)) {
+			if (!filterIdSet.has(row.filterId)) {
 				errors.push({
 					rowIndex,
 					field: 'FilterId',
@@ -447,7 +463,7 @@ export async function validateImportRows(
 			}
 			resolvedFilterId = row.filterId;
 		} else if (row.filterName) {
-			const match = matchName(row.filterName, filterNameMap ?? new Map(), 'filter', 'FilterId');
+			const match = matchName(row.filterName, filterNameMap, 'filter', 'FilterId');
 			if ('problem' in match) {
 				errors.push({
 					rowIndex,
@@ -540,6 +556,7 @@ export async function loadImportWizard(
 			filterName: first.filterName,
 			filterType: first.filterMode === 'exclude' ? 'exclude' : 'include'
 		};
+	const uniqueItems: Array<{ kind: AssignableItem['kind']; id: string }> = [];
 	const items = new Set<string>();
 	const targets = new Set<string>();
 	for (const row of rows) {
@@ -547,29 +564,7 @@ export async function loadImportWizard(
 		const item = `${row.itemType}:${id}`;
 		if (!items.has(item)) {
 			items.add(item);
-			switch (row.itemType) {
-				case 'app':
-					wizard.selectedApps.push(await getApp(client, id));
-					break;
-				case 'profile':
-					wizard.selectedProfiles.push(await getConfigPolicy(client, id));
-					break;
-				case 'security':
-					wizard.selectedSecurityPolicies.push(await getConfigPolicy(client, id));
-					break;
-				case 'compliance':
-					wizard.selectedCompliancePolicies.push(await getCompliancePolicy(client, id));
-					break;
-				case 'script':
-					wizard.selectedScripts.push(await getScript(client, id));
-					break;
-				case 'remediation':
-					wizard.selectedRemediations.push(await getRemediationScript(client, id));
-					break;
-				case 'updateRing':
-					wizard.selectedUpdateRings.push(await getUpdateRing(client, id));
-					break;
-			}
+			uniqueItems.push({ kind: row.itemType, id });
 		}
 		const key = `${row.targetType}:${row.resolvedGroupId}`;
 		if (targets.has(key)) continue;
@@ -585,6 +580,51 @@ export async function loadImportWizard(
 				groupId: row.resolvedGroupId,
 				displayName: row.groupName || row.resolvedGroupId
 			});
+	}
+
+	const hydrated = await mapWithConcurrency(uniqueItems, async (item) => {
+		switch (item.kind) {
+			case 'app':
+				return { kind: 'app' as const, value: await getApp(client, item.id) };
+			case 'profile':
+				return { kind: 'profile' as const, value: await getConfigPolicy(client, item.id) };
+			case 'security':
+				return { kind: 'security' as const, value: await getConfigPolicy(client, item.id) };
+			case 'compliance':
+				return { kind: 'compliance' as const, value: await getCompliancePolicy(client, item.id) };
+			case 'script':
+				return { kind: 'script' as const, value: await getScript(client, item.id) };
+			case 'remediation':
+				return { kind: 'remediation' as const, value: await getRemediationScript(client, item.id) };
+			case 'updateRing':
+				return { kind: 'updateRing' as const, value: await getUpdateRing(client, item.id) };
+		}
+	});
+
+	for (const entry of hydrated) {
+		switch (entry.kind) {
+			case 'app':
+				wizard.selectedApps.push(entry.value);
+				break;
+			case 'profile':
+				wizard.selectedProfiles.push(entry.value);
+				break;
+			case 'security':
+				wizard.selectedSecurityPolicies.push(entry.value);
+				break;
+			case 'compliance':
+				wizard.selectedCompliancePolicies.push(entry.value);
+				break;
+			case 'script':
+				wizard.selectedScripts.push(entry.value);
+				break;
+			case 'remediation':
+				wizard.selectedRemediations.push(entry.value);
+				break;
+			case 'updateRing':
+				wizard.selectedUpdateRings.push(entry.value);
+				break;
+		}
 	}
 	return wizard;
 }

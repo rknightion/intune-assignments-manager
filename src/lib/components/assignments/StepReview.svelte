@@ -74,32 +74,39 @@
 
 		try {
 			const client = getGraphClient();
-			const loadedFilters = await ensureFiltersLoaded(client);
+			const filtersPromise = ensureFiltersLoaded(client);
+			const assignmentsAndGroupsPromise = (async () => {
+				const { fetched, errors } = await fetchCurrentAssignments(client, items);
+				if (errors.length || !items.length || fetched.length !== items.length)
+					throw new Error(errors[0]?.error ?? 'Could not read every assignment list.');
+				const groupIds: string[] = [];
+				// eslint-disable-next-line svelte/prefer-svelte-reactivity
+				const currentAssignmentsMap = new Map<string, DiffItemParams['currentAssignments']>();
+				for (const { item, assignments } of fetched) {
+					currentAssignmentsMap.set(
+						item.id,
+						assignments.map((assignment) => ({
+							...assignment,
+							intent: 'intent' in assignment ? (assignment.intent ?? null) : null
+						}))
+					);
+					for (const { target } of assignments)
+						if ('groupId' in target) groupIds.push(target.groupId);
+				}
+				if (currentAssignmentsMap.size !== items.length)
+					throw new Error('Could not identify every assignment list.');
+				const uniqueGroupIds = [...new Set(groupIds)];
+				const groupNames =
+					uniqueGroupIds.length > 0
+						? await resolveGroupNames(client, uniqueGroupIds)
+						: new Map<string, string>();
+				return { currentAssignmentsMap, groupNames };
+			})();
 
-			const { fetched, errors } = await fetchCurrentAssignments(client, items);
-			if (errors.length || !items.length || fetched.length !== items.length)
-				throw new Error(errors[0]?.error ?? 'Could not read every assignment list.');
-			const groupIds: string[] = [];
-			// eslint-disable-next-line svelte/prefer-svelte-reactivity
-			const currentAssignmentsMap = new Map<string, DiffItemParams['currentAssignments']>();
-			for (const { item, assignments } of fetched) {
-				currentAssignmentsMap.set(
-					item.id,
-					assignments.map((assignment) => ({
-						...assignment,
-						intent: 'intent' in assignment ? (assignment.intent ?? null) : null
-					}))
-				);
-				for (const { target } of assignments)
-					if ('groupId' in target) groupIds.push(target.groupId);
-			}
-			if (currentAssignmentsMap.size !== items.length)
-				throw new Error('Could not identify every assignment list.');
-			const uniqueGroupIds = [...new Set(groupIds)];
-			const groupNames =
-				uniqueGroupIds.length > 0
-					? await resolveGroupNames(client, uniqueGroupIds)
-					: new Map<string, string>();
+			const [loadedFilters, { currentAssignmentsMap, groupNames }] = await Promise.all([
+				filtersPromise,
+				assignmentsAndGroupsPromise
+			]);
 
 			// Build target keys for the wizard's selected groups
 			// eslint-disable-next-line svelte/prefer-svelte-reactivity
