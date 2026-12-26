@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <script lang="ts">
+	import { itemLabels } from '#lib/types/diff';
 	import { SvelteSet } from 'svelte/reactivity';
 	import Badge from '#lib/components/ui/Badge.svelte';
 	import { Plus, Minus, ArrowRight, Equal, ChevronDown, ChevronUp } from 'lucide-svelte';
@@ -111,7 +112,7 @@
 			<!-- Item header -->
 			<div class="border-border bg-canvas-deep flex items-center gap-2 border-b px-4 py-2.5">
 				<p class="text-ink text-sm font-medium">{item.itemName}</p>
-				<Badge variant="neutral">{item.itemType === 'app' ? 'App' : 'Profile'}</Badge>
+				<Badge variant="neutral">{itemLabels[item.itemType]}</Badge>
 			</div>
 
 			<!-- Changed entries (always visible) -->

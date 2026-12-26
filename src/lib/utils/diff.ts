@@ -6,14 +6,14 @@ import type {
 	MobileAppAssignment,
 	ConfigurationPolicyAssignment
 } from '#lib/types/graph';
-import type { GroupTarget, FilterConfig } from '#lib/types/wizard';
+import type { ConflictChoice, GroupTarget, FilterConfig } from '#lib/types/wizard';
 import type { AssignmentDiffResult, ItemDiff, DiffEntry, DiffStatus } from '#lib/types/diff';
 import { getTargetKey, buildAssignmentTarget, buildExclusionTarget } from '#lib/graph/merge';
 
 export interface DiffItemParams {
 	itemId: string;
 	itemName: string;
-	itemType: 'app' | 'profile' | 'compliance' | 'security';
+	itemType: ItemDiff['itemType'];
 	currentAssignments: (MobileAppAssignment | ConfigurationPolicyAssignment)[];
 	newGroups: GroupTarget[];
 	newExclusionGroups: GroupTarget[];
@@ -63,7 +63,10 @@ function getFilterInfo(
 	return { name: null, mode: null };
 }
 
-export function computeItemDiff(params: DiffItemParams): ItemDiff {
+export function computeItemDiff(
+	params: DiffItemParams,
+	skippedTargets?: ReadonlySet<string>
+): ItemDiff {
 	const currentMap = new Map<
 		string,
 		{
@@ -129,7 +132,7 @@ export function computeItemDiff(params: DiffItemParams): ItemDiff {
 
 	for (const key of allKeys) {
 		const current = currentMap.get(key);
-		const next = newMap.get(key);
+		const next = skippedTargets?.has(key) ? current : newMap.get(key);
 
 		if (current && !next) {
 			let status: DiffStatus = 'unchanged';
@@ -206,8 +209,18 @@ export function computeItemDiff(params: DiffItemParams): ItemDiff {
 	};
 }
 
-export function computeFullDiff(items: DiffItemParams[]): AssignmentDiffResult {
-	const diffs = items.map(computeItemDiff);
+/** Skipping a conflict keeps that target's current intent and filter in the preview. */
+export function computeFullDiff(
+	items: DiffItemParams[],
+	conflicts: ConflictChoice[] = []
+): AssignmentDiffResult {
+	const skipped = new Map<string, Set<string>>();
+	for (const { itemId, targetKey, resolution } of conflicts) {
+		if (resolution !== 'skip') continue;
+		if (!skipped.has(itemId)) skipped.set(itemId, new Set());
+		skipped.get(itemId)!.add(targetKey);
+	}
+	const diffs = items.map((item) => computeItemDiff(item, skipped.get(item.itemId)));
 
 	const summary = { added: 0, removed: 0, changed: 0, unchanged: 0 };
 	for (const item of diffs) {

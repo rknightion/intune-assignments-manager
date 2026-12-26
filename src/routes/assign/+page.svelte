@@ -54,6 +54,7 @@
 	let executing = $state(false);
 	let executionError: string | null = $state(null);
 	let removalCount = $state(0);
+	let reviewedItems = $state.raw<typeof items | null>(null);
 
 	// Lifted data caches (survive back-navigation)
 	let cachedApps: MobileApp[] = $state([]);
@@ -74,21 +75,13 @@
 	const canProceed = $derived.by(() => {
 		switch (currentStepIndex) {
 			case 0:
-				return (
-					wizard.selectedApps.length > 0 ||
-					wizard.selectedProfiles.length > 0 ||
-					wizard.selectedCompliancePolicies.length > 0 ||
-					wizard.selectedSecurityPolicies.length > 0 ||
-					wizard.selectedUpdateRings.length > 0 ||
-					wizard.selectedRemediations.length > 0 ||
-					wizard.selectedScripts.length > 0
-				);
+				return items.length > 0;
 			case 1:
 				return wizard.selectedGroups.length > 0;
 			case 2:
 				return true;
 			case 3:
-				return true;
+				return reviewReady;
 			default:
 				return false;
 		}
@@ -104,16 +97,6 @@
 				return 'Next';
 		}
 	});
-
-	const totalSelected = $derived(
-		wizard.selectedApps.length +
-			wizard.selectedProfiles.length +
-			wizard.selectedCompliancePolicies.length +
-			wizard.selectedSecurityPolicies.length +
-			wizard.selectedUpdateRings.length +
-			wizard.selectedRemediations.length +
-			wizard.selectedScripts.length
-	);
 
 	const confirmMessage = $derived.by(() => {
 		if (!wizard.replaceMode) {
@@ -144,6 +127,7 @@
 
 	function goBack(): void {
 		if (currentStepIndex > 0) {
+			reviewedItems = null;
 			direction = 'back';
 			currentStepIndex--;
 		}
@@ -151,7 +135,7 @@
 
 	function handleConfirmApply() {
 		confirmDialogOpen = false;
-		executeAssignments();
+		if (currentStepIndex === 3 && reviewReady) executeAssignments();
 	}
 
 	function resetWizard(): void {
@@ -223,50 +207,53 @@
 	}
 
 	// ─── Execution ─────────────────────────────────────────────────
+	const items = $derived([
+		...wizard.selectedApps.map((a) => ({
+			kind: 'app' as const,
+			id: a.id,
+			displayName: a.displayName
+		})),
+		...wizard.selectedProfiles.map((p) => ({
+			kind: 'profile' as const,
+			id: p.id,
+			displayName: p.name
+		})),
+		...wizard.selectedCompliancePolicies.map((p) => ({
+			kind: 'compliance' as const,
+			id: p.id,
+			displayName: p.displayName
+		})),
+		...wizard.selectedSecurityPolicies.map((p) => ({
+			kind: 'security' as const,
+			id: p.id,
+			displayName: p.name
+		})),
+		...wizard.selectedUpdateRings.map((r) => ({
+			kind: 'updateRing' as const,
+			id: r.id,
+			displayName: r.displayName
+		})),
+		...wizard.selectedRemediations.map((r) => ({
+			kind: 'remediation' as const,
+			id: r.id,
+			displayName: r.displayName
+		})),
+		...wizard.selectedScripts.map((s) => ({
+			kind: 'script' as const,
+			id: s.id,
+			displayName: s.displayName
+		}))
+	]);
+
+	const reviewReady = $derived(reviewedItems === items);
+
 	async function executeAssignments(): Promise<void> {
+		reviewedItems = null;
 		currentStepIndex = 4;
 		executing = true;
 		executionError = null;
 		executionResults = [];
 		executionProgress = null;
-
-		const items = [
-			...wizard.selectedApps.map((a) => ({
-				kind: 'app' as const,
-				id: a.id,
-				displayName: a.displayName
-			})),
-			...wizard.selectedProfiles.map((p) => ({
-				kind: 'profile' as const,
-				id: p.id,
-				displayName: p.name
-			})),
-			...wizard.selectedCompliancePolicies.map((p) => ({
-				kind: 'compliance' as const,
-				id: p.id,
-				displayName: p.displayName
-			})),
-			...wizard.selectedSecurityPolicies.map((p) => ({
-				kind: 'security' as const,
-				id: p.id,
-				displayName: p.name
-			})),
-			...wizard.selectedUpdateRings.map((r) => ({
-				kind: 'updateRing' as const,
-				id: r.id,
-				displayName: r.displayName
-			})),
-			...wizard.selectedRemediations.map((r) => ({
-				kind: 'remediation' as const,
-				id: r.id,
-				displayName: r.displayName
-			})),
-			...wizard.selectedScripts.map((s) => ({
-				kind: 'script' as const,
-				id: s.id,
-				displayName: s.displayName
-			}))
-		];
 
 		const conflictChoices: ConflictChoice[] = conflicts.map((c) => ({
 			itemId: c.itemId,
@@ -323,6 +310,7 @@
 
 		try {
 			wizard = await loadImportWizard(client, rows);
+			reviewedItems = null;
 
 			currentStepIndex = 3;
 			notifySuccess(
@@ -415,12 +403,9 @@
 					/>
 				{:else if currentStepIndex === 2}
 					<StepConfigure
+						{items}
 						intent={wizard.intent}
 						filterConfig={wizard.filterConfig}
-						selectedApps={wizard.selectedApps}
-						selectedProfiles={wizard.selectedProfiles}
-						selectedCompliancePolicies={wizard.selectedCompliancePolicies}
-						selectedSecurityPolicies={wizard.selectedSecurityPolicies}
 						selectedGroups={wizard.selectedGroups}
 						onUpdateIntent={updateIntent}
 						onUpdateFilter={updateFilter}
@@ -430,12 +415,16 @@
 						onUpdateReplaceConfig={updateReplaceConfig}
 					/>
 				{:else if currentStepIndex === 3}
-					<StepReview
-						{wizard}
-						{conflicts}
-						onUpdateConflicts={updateConflicts}
-						onRemovalCount={(count) => (removalCount = count)}
-					/>
+					{#key items}
+						<StepReview
+							{items}
+							onReady={() => (reviewedItems = items)}
+							{wizard}
+							{conflicts}
+							onUpdateConflicts={updateConflicts}
+							onRemovalCount={(count) => (removalCount = count)}
+						/>
+					{/key}
 				{:else if currentStepIndex === 4}
 					<StepResults
 						progress={executionProgress}
@@ -454,9 +443,9 @@
 				<Button variant="ghost" onclick={goBack} disabled={currentStepIndex === 0}>Back</Button>
 
 				<div class="flex items-center gap-3">
-					{#if totalSelected > 0 && currentStepIndex === 0}
+					{#if items.length > 0 && currentStepIndex === 0}
 						<span class="text-muted text-xs">
-							{totalSelected} item{totalSelected !== 1 ? 's' : ''} selected
+							{items.length} item{items.length !== 1 ? 's' : ''} selected
 						</span>
 					{/if}
 					<Button
