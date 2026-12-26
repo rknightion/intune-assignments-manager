@@ -236,13 +236,13 @@
 	<div class="mb-4 flex flex-wrap gap-2">
 		{#each selectedSpecialChips as target (target.type)}
 			<span
-				class="bg-accent inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium text-white"
+				class="bg-accent inline-flex items-center gap-1 rounded-full py-1 pr-1 pl-3 text-xs font-medium text-white"
 			>
 				{target.displayName}
 				<button
 					type="button"
 					onclick={() => removeGroup(target)}
-					class="hover:bg-accent-hover ml-0.5 rounded-full p-0.5 transition-colors"
+					class="hover:bg-accent-hover ml-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full transition-colors"
 					aria-label="Remove {target.displayName}"
 				>
 					<X size={14} />
@@ -251,13 +251,13 @@
 		{/each}
 		{#each selectedGroupChips as target (target.groupId)}
 			<span
-				class="bg-accent-light text-accent inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium"
+				class="bg-accent-light text-accent inline-flex items-center gap-1 rounded-full py-1 pr-1 pl-3 text-xs font-medium"
 			>
 				{target.displayName}
 				<button
 					type="button"
 					onclick={() => removeGroup(target)}
-					class="hover:bg-canvas-deep ml-0.5 rounded-full p-0.5 transition-colors"
+					class="hover:bg-canvas-deep ml-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full transition-colors"
 					aria-label="Remove {target.displayName}"
 				>
 					<X size={14} />
@@ -346,13 +346,13 @@
 				<div class="flex flex-wrap gap-2">
 					{#each exclusionGroups as target (target.groupId)}
 						<span
-							class="bg-ember-light text-ember inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium"
+							class="bg-ember-light text-ember inline-flex items-center gap-1 rounded-full py-1 pr-1 pl-3 text-xs font-medium"
 						>
 							{target.displayName}
 							<button
 								type="button"
 								onclick={() => removeExclusionGroup(target)}
-								class="hover:bg-ember/10 ml-0.5 rounded-full p-0.5 transition-colors"
+								class="hover:bg-ember/10 ml-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full transition-colors"
 								aria-label="Remove exclusion {target.displayName}"
 							>
 								<X size={14} />

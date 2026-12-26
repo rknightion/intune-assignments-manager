@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <script lang="ts">
 	import { Search, X } from 'lucide-svelte';
+	import { untrack } from 'svelte';
 
 	interface Props {
 		placeholder?: string;
@@ -13,7 +14,7 @@
 	let internal = $state(value);
 
 	$effect(() => {
-		if (internal !== value) internal = value;
+		if (untrack(() => internal) !== value) internal = value;
 	});
 
 	$effect(() => {
@@ -40,13 +41,13 @@
 		{placeholder}
 		bind:value={internal}
 		data-search-input
-		class="border-border bg-surface text-ink placeholder:text-muted focus:border-accent focus:ring-accent w-full rounded-xl border py-2.5 pr-9 pl-10 text-sm transition-colors focus:ring-1"
+		class="border-border bg-surface text-ink placeholder:text-muted focus:border-accent focus:ring-accent w-full rounded-xl border py-2.5 pr-10 pl-10 text-sm transition-colors focus:ring-1"
 	/>
 	{#if internal}
 		<button
 			type="button"
 			onclick={clear}
-			class="text-muted hover:text-ink absolute top-1/2 right-3 -translate-y-1/2 rounded-md p-0.5 transition-colors"
+			class="text-muted hover:text-ink absolute top-1/2 right-2.5 inline-flex size-6 -translate-y-1/2 items-center justify-center rounded-md transition-colors"
 			aria-label="Clear search"
 		>
 			<X size={14} />
