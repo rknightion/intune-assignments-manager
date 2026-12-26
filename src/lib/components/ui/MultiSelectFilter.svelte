@@ -94,7 +94,7 @@
 			<fieldset>
 				<legend class="sr-only">{label}</legend>
 				{#each options as option (option.id)}
-					{@const Icon = option.icon}
+					{const Icon = $derived(option.icon)}
 					<label
 						class="hover:bg-canvas flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors"
 					>

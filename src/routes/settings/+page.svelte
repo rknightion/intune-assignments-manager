@@ -42,7 +42,7 @@
 
 		<div class="space-y-4">
 			{#each PERMISSION_TIERS as tier (tier.id)}
-				{@const granted = isTierGranted(tier.scopes)}
+				{const granted = $derived(isTierGranted(tier.scopes))}
 				<div class="panel">
 					<div class="flex items-start justify-between gap-4">
 						<div class="min-w-0 flex-1">

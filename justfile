@@ -57,8 +57,7 @@ lint:
 typecheck:
     pnpm exec svelte-kit sync
     pnpm exec tsc --noEmit
-    # Keep legacy template syntax migration separate from making accessibility warnings fatal.
-    pnpm exec svelte-check --tsconfig ./tsconfig.json --fail-on-warnings --compiler-warnings const_tag_deprecated:ignore
+    pnpm exec svelte-check --tsconfig ./tsconfig.json --fail-on-warnings
 
 # dead-export and unused-file detection (knip v6)
 [group('check')]

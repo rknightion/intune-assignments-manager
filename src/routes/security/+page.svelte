@@ -191,10 +191,10 @@
 					</div>
 
 					{#each filteredPolicies as policy, i (policy.id)}
-						{@const catInfo = getSecurityCategoryInfo(
-							policy.templateReference?.templateFamily ?? ''
+						{const catInfo = $derived(
+							getSecurityCategoryInfo(policy.templateReference?.templateFamily ?? '')
 						)}
-						{@const CatIcon = catInfo?.icon ?? Swords}
+						{const CatIcon = $derived(catInfo?.icon ?? Swords)}
 						<div in:fly={{ y: 10, duration: 200, delay: Math.min(i * 30, 300) }}>
 							<a
 								href="/security/{policy.id}"

@@ -167,8 +167,10 @@
 					</div>
 				</div>
 			{:else if device}
-				{@const enrollBadge = getEnrollmentBadge(device.enrollmentState)}
-				{@const profileBadge = getProfileAssignmentBadge(device.deploymentProfileAssignmentStatus)}
+				{const enrollBadge = $derived(getEnrollmentBadge(device.enrollmentState))}
+				{const profileBadge = $derived(
+					getProfileAssignmentBadge(device.deploymentProfileAssignmentStatus)
+				)}
 
 				<!-- Back link -->
 				<div class="mb-4">

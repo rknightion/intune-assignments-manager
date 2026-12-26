@@ -151,7 +151,7 @@
 				<div class="mb-1">
 					<p class="text-muted px-3 py-1.5 text-xs font-medium">{group}</p>
 					{#each items as item (item.id)}
-						{@const Icon = item.icon}
+						{const Icon = $derived(item.icon)}
 						<button
 							type="button"
 							onclick={() => executeItem(item)}

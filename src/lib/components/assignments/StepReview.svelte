@@ -353,9 +353,11 @@
 				<div class="max-h-96 overflow-y-auto">
 					{#each allItems as item (item.id)}
 						{#each wizard.selectedGroups as group (group.groupId ?? group.type)}
-							{@const target = buildAssignmentTarget(group, wizard.filterConfig)}
-							{@const key = getTargetKey(target)}
-							{@const conflict = conflicts.find((c) => c.itemId === item.id && c.targetKey === key)}
+							{const target = $derived(buildAssignmentTarget(group, wizard.filterConfig))}
+							{const key = $derived(getTargetKey(target))}
+							{const conflict = $derived(
+								conflicts.find((c) => c.itemId === item.id && c.targetKey === key)
+							)}
 							<div
 								class="border-border grid grid-cols-12 items-center gap-2 border-b px-4 py-2.5 last:border-b-0 {conflict
 									? 'border-l-warn bg-warn-light/50 border-l-2'
@@ -421,9 +423,11 @@
 						{/each}
 
 						{#each wizard.exclusionGroups as group (group.groupId ?? group.type)}
-							{@const target = buildExclusionTarget(group, wizard.filterConfig)}
-							{@const key = getTargetKey(target)}
-							{@const conflict = conflicts.find((c) => c.itemId === item.id && c.targetKey === key)}
+							{const target = $derived(buildExclusionTarget(group, wizard.filterConfig))}
+							{const key = $derived(getTargetKey(target))}
+							{const conflict = $derived(
+								conflicts.find((c) => c.itemId === item.id && c.targetKey === key)
+							)}
 							<div
 								class="border-border grid grid-cols-12 items-center gap-2 border-b px-4 py-2.5 last:border-b-0 {conflict
 									? 'border-l-warn bg-warn-light/50 border-l-2'
@@ -484,7 +488,7 @@
 
 						<!-- Removed assignments (replace mode) -->
 						{#if wizard.replaceMode}
-							{@const itemDiff = diffResult.items.find((d) => d.itemId === item.id)}
+							{const itemDiff = $derived(diffResult.items.find((d) => d.itemId === item.id))}
 							{#if itemDiff}
 								{#each itemDiff.entries.filter((e) => e.status === 'removed') as entry (entry.targetKey)}
 									<div

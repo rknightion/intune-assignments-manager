@@ -101,10 +101,10 @@
 			{/if}
 
 			{#if deviceDetail}
-				{@const device = deviceDetail.device}
-				{@const typeInfo = getDeviceTypeInfo(device.operatingSystem)}
-				{@const complianceInfo = getComplianceInfo(device.complianceState)}
-				{@const TypeIcon = typeInfo.icon}
+				{const device = $derived(deviceDetail.device)}
+				{const typeInfo = $derived(getDeviceTypeInfo(device.operatingSystem))}
+				{const complianceInfo = $derived(getComplianceInfo(device.complianceState))}
+				{const TypeIcon = $derived(typeInfo.icon)}
 
 				<!-- Back button -->
 				<div class="mb-4">
@@ -165,7 +165,7 @@
 							emptyMessage="No configuration profiles"
 						/>
 					{:else if activeTab === 'apps'}
-						{@const detectedApps = deviceDetail.detectedApps}
+						{const detectedApps = $derived(deviceDetail.detectedApps)}
 						{#if detectedApps.length === 0}
 							<EmptyState
 								icon={Package}

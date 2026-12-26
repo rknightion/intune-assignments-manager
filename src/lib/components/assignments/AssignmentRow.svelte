@@ -64,7 +64,7 @@
 <div class="border-border group flex items-center gap-4 border-b px-4 py-3 last:border-b-0">
 	<div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg {targetIcon.bgClass}">
 		{#if targetIcon.icon}
-			{@const Icon = targetIcon.icon}
+			{const Icon = $derived(targetIcon.icon)}
 			<Icon size={18} class={targetIcon.textClass} />
 		{/if}
 	</div>

@@ -262,8 +262,8 @@
 					</div>
 
 					{#each filteredItems as item, i (item.data.id)}
-						{@const catInfo = getUpdateCategoryInfo(item.category)}
-						{@const CatIcon = catInfo.icon}
+						{const catInfo = $derived(getUpdateCategoryInfo(item.category))}
+						{const CatIcon = $derived(catInfo.icon)}
 						<div in:fly={{ y: 10, duration: 200, delay: Math.min(i * 30, 300) }}>
 							<a
 								href={getItemHref(item)}

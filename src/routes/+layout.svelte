@@ -208,7 +208,7 @@
 						</p>
 						<div class="space-y-0.5">
 							{#each section.items as item (item.href)}
-								{@const Icon = item.icon}
+								{const Icon = $derived(item.icon)}
 								<a
 									href={item.href}
 									aria-current={isActive(item.href) ? 'page' : undefined}
@@ -299,7 +299,7 @@
 			aria-label="Mobile navigation"
 		>
 			{#each mobileNavItems as item (item.href)}
-				{@const Icon = item.icon}
+				{const Icon = $derived(item.icon)}
 				<a
 					href={item.href}
 					aria-current={isActive(item.href) ? 'page' : undefined}

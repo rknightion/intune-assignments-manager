@@ -283,8 +283,8 @@
 {:else}
 	<div class="border-border mb-4 max-h-72 overflow-y-auto rounded-lg border">
 		{#each inclusionResults as group (group.id)}
-			{@const selected = isGroupSelected(group.id)}
-			{@const isDynamic = group.groupTypes.includes('DynamicMembership')}
+			{const selected = $derived(isGroupSelected(group.id))}
+			{const isDynamic = $derived(group.groupTypes.includes('DynamicMembership'))}
 			<label
 				class="border-border hover:bg-canvas flex w-full cursor-pointer items-center gap-3 border-b px-4 py-2.5 text-left transition-colors last:border-b-0"
 			>
@@ -378,8 +378,8 @@
 			{:else}
 				<div class="border-border max-h-72 overflow-y-auto rounded-lg border">
 					{#each exclusionResults as group (group.id)}
-						{@const excluded = isGroupExcluded(group.id)}
-						{@const isDynamic = group.groupTypes.includes('DynamicMembership')}
+						{const excluded = $derived(isGroupExcluded(group.id))}
+						{const isDynamic = $derived(group.groupTypes.includes('DynamicMembership'))}
 						<label
 							class="border-border hover:bg-canvas flex w-full cursor-pointer items-center gap-3 border-b px-4 py-2.5 text-left transition-colors last:border-b-0"
 						>

@@ -348,7 +348,7 @@
 				{/each}
 			</div>
 		{:else if policy}
-			{@const CatIcon = categoryInfo?.icon ?? Swords}
+			{const CatIcon = $derived(categoryInfo?.icon ?? Swords)}
 
 			<!-- Info panel -->
 			<div class="panel-raised mb-6">
