@@ -90,6 +90,16 @@ jobs:
     uses: rknightion/.github/.github/workflows/privacy-sweep.yml@565a17310d5329160c7fcedacd5c4e1006db71b3 # v1.67.1
 
   dependency-review:
+    if: github.event_name == 'pull_request' && github.event.pull_request.draft
+    needs: dependency-review-check
+    permissions: {}
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - name: Exercise the aggregate result on a draft
+        run: exit 1
+
+  dependency-review-check:
     if: github.event_name == 'pull_request'
     permissions:
       contents: read # compares dependency changes in the pull request
