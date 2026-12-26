@@ -192,14 +192,12 @@ change. Check the profile's status directly in the Intune admin center instead.
 
 **Symptom**: Importing a CSV shows validation errors instead of pre-populating the wizard.
 
-**Cause**: See the validation table in [CSV Import & Export](csv.md#validation) -- most
-failures are a missing required header, an `ItemType`/`TargetType` value outside the allowed
-set, or an `ItemId`/`GroupId` that does not resolve (and no exact-match `ItemName`/`GroupName`
-fallback either).
+**Cause**: A required header may be missing, an item or target may be invalid, or the rows
+may specify different assignment settings. When an ID is present, the name is a label, not a
+fallback for an invalid ID.
 
-**Fix**: Check the per-row error messages shown after import, and prefer GUIDs over names --
-name resolution requires an exact, unique match. See
-[CSV - Name-Based Resolution](csv.md#name-based-resolution).
+**Fix**: Check the [required fields](csv.md#prepare-a-file) and use IDs from the destination
+tenant. Split different configurations into separate files, then [import again](csv.md#import).
 
 ## Where to look for more detail
 

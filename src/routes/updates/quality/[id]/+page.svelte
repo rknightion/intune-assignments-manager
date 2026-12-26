@@ -216,7 +216,7 @@
 	function exportCsv(): string {
 		if (!profile) return '';
 		const exportable: ExportableAssignment[] = assignments.map((a) => ({
-			itemType: 'profile' as ExportableAssignment['itemType'],
+			itemType: 'qualityUpdate' as const,
 			itemName: profile!.displayName,
 			itemId: profile!.id,
 			target: a.target,

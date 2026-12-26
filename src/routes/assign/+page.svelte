@@ -17,11 +17,10 @@
 	import { getGraphClient } from '#lib/stores/graph';
 	import { toFriendlyMessage } from '#lib/graph/errors';
 	import { graphIdParam } from '#lib/graph/query';
-	import { getApp } from '#lib/graph/apps';
-	import { getConfigPolicy } from '#lib/graph/configurations';
+
 	import { notifySuccess, notifyWarning, notifyError } from '#lib/stores/notifications.svelte';
 	import { executeBulkAssignment } from '#lib/graph/execute';
-	import type { ValidatedImportRow } from '#lib/utils/csv-assignments';
+	import { loadImportWizard, type ValidatedImportRow } from '#lib/utils/csv-assignments';
 	import {
 		WIZARD_STEPS,
 		createDefaultWizardState,
@@ -39,7 +38,6 @@
 	import type { WindowsUpdateForBusinessConfiguration } from '#lib/types/updates';
 	import type { DeviceHealthScript } from '#lib/types/remediation';
 	import type { DeviceManagementScript } from '#lib/types/scripts';
-	import { getCompliancePolicy } from '#lib/graph/compliance';
 
 	// ─── CSV Import ───────────────────────────────────────────────
 	let importDialogOpen = $state(false);
@@ -324,107 +322,7 @@
 		const client = getGraphClient();
 
 		try {
-			// eslint-disable-next-line svelte/prefer-svelte-reactivity
-			const itemMap = new Map<string, ValidatedImportRow[]>();
-			for (const row of rows) {
-				const key = row.resolvedItemId;
-				if (!itemMap.has(key)) itemMap.set(key, []);
-				itemMap.get(key)!.push(row);
-			}
-
-			const apps: MobileApp[] = [];
-			const profiles: ConfigurationPolicy[] = [];
-			const compliancePolicies: DeviceCompliancePolicy[] = [];
-			const securityPolicies: ConfigurationPolicy[] = [];
-
-			for (const [itemId, itemRows] of itemMap) {
-				const itemType = itemRows[0].itemType;
-				if (itemType === 'app') {
-					apps.push(await getApp(client, itemId));
-				} else if (itemType === 'compliance') {
-					compliancePolicies.push(await getCompliancePolicy(client, itemId));
-				} else if (itemType === 'security') {
-					securityPolicies.push(await getConfigPolicy(client, itemId));
-				} else {
-					profiles.push(await getConfigPolicy(client, itemId));
-				}
-			}
-
-			// eslint-disable-next-line svelte/prefer-svelte-reactivity
-			const groupMap = new Map<string, GroupTarget>();
-			// eslint-disable-next-line svelte/prefer-svelte-reactivity
-			const exclusionMap = new Map<string, GroupTarget>();
-
-			for (const row of rows) {
-				if (row.targetType === 'allDevices') {
-					groupMap.set('allDevices', { type: 'allDevices', displayName: 'All Devices' });
-				} else if (row.targetType === 'allUsers') {
-					groupMap.set('allUsers', { type: 'allUsers', displayName: 'All Users' });
-				} else if (row.targetType === 'group') {
-					groupMap.set(row.resolvedGroupId, {
-						type: 'group',
-						groupId: row.resolvedGroupId,
-						displayName: row.groupName || row.resolvedGroupId
-					});
-				} else if (row.targetType === 'exclusion') {
-					exclusionMap.set(row.resolvedGroupId, {
-						type: 'group',
-						groupId: row.resolvedGroupId,
-						displayName: row.groupName || row.resolvedGroupId
-					});
-				}
-			}
-
-			// eslint-disable-next-line svelte/prefer-svelte-reactivity
-			const intentCounts = new Map<string, number>();
-			for (const row of rows) {
-				const intent = row.intent || 'required';
-				intentCounts.set(intent, (intentCounts.get(intent) ?? 0) + 1);
-			}
-			let bestIntent: AssignmentIntent = 'required';
-			let bestCount = 0;
-			for (const [intent, count] of intentCounts) {
-				if (count > bestCount) {
-					bestIntent = intent as AssignmentIntent;
-					bestCount = count;
-				}
-			}
-
-			let filterConfig: FilterConfig | null = null;
-			const filtersUsed = rows.filter((r) => r.resolvedFilterId);
-			if (filtersUsed.length > 0) {
-				const firstFilter = filtersUsed[0];
-				const allSame = filtersUsed.every(
-					(r) => r.resolvedFilterId === firstFilter.resolvedFilterId
-				);
-				if (allSame && firstFilter.resolvedFilterId) {
-					filterConfig = {
-						filterId: firstFilter.resolvedFilterId,
-						filterName: firstFilter.filterName,
-						filterType: (firstFilter.filterMode as 'include' | 'exclude') || 'include'
-					};
-				}
-			}
-
-			wizard = {
-				selectedApps: apps,
-				selectedProfiles: profiles,
-				selectedCompliancePolicies: compliancePolicies,
-				selectedSecurityPolicies: securityPolicies,
-				selectedUpdateRings: [],
-				selectedRemediations: [],
-				selectedScripts: [],
-				selectedGroups: Array.from(groupMap.values()),
-				exclusionGroups: Array.from(exclusionMap.values()),
-				intent: bestIntent,
-				filterConfig,
-				replaceMode: false,
-				replaceConfig: {
-					appIntents: [],
-					policyInclusions: false,
-					policyExclusions: false
-				}
-			};
+			wizard = await loadImportWizard(client, rows);
 
 			currentStepIndex = 3;
 			notifySuccess(
