@@ -99,7 +99,11 @@ describe('wizard import', () => {
 		async (second) => {
 			const csv = `ItemType,ItemName,ItemId,TargetType,GroupId,Intent,FilterId,FilterMode\napp,A,a,group,one,required,,\napp,B,b,group,${second}`;
 			const result = await validateImportRows(
-				withGroups('Filter'),
+				{
+					fetchAll: async () => [
+						{ id: 'group-0', displayName: 'Filter', platform: 'windows10AndLater', rule: '' }
+					]
+				} as unknown as GraphClient,
 				parseAssignmentRows(parseCsv(csv)).rows
 			);
 			expect(result.errors[0]?.message).toMatch(/same/i);
