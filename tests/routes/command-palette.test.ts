@@ -22,8 +22,11 @@ afterEach(async () => {
 	await unmount(palette);
 });
 
+// The replay also exercises the earlier overlay, which used a dialog role instead of <dialog>.
+const openPalette = ':is(dialog[open], [role="dialog"])[aria-label="Command palette"]';
+
 function searchInput(): HTMLInputElement {
-	const input = document.querySelector<HTMLInputElement>('dialog[open] input');
+	const input = document.querySelector<HTMLInputElement>(`${openPalette} input`);
 	if (!input) throw new Error('The command search is not open');
 	return input;
 }
@@ -41,7 +44,7 @@ async function press(key: string) {
 }
 
 function highlighted(): string[] {
-	return [...document.querySelectorAll('dialog[open] button.bg-accent')].map((button) =>
+	return [...document.querySelectorAll(`${openPalette} button.bg-accent`)].map((button) =>
 		button.textContent.trim()
 	);
 }

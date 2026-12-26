@@ -1,13 +1,44 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { browser } from '$app/env';
 import { goto } from '$app/navigation';
 import { commandPalette } from './command-palette.svelte';
 
+const STORAGE_KEY = 'single-key-shortcuts';
+
 let shortcutsDialogOpen = $state(false);
-let gPending = $state(false);
-let gTimeout: ReturnType<typeof setTimeout> | null = null;
+let singleKeyEnabled = $state(loadSingleKeyPreference());
+let gPending = false;
+let gTimeout: ReturnType<typeof setTimeout> | undefined;
+
+function loadSingleKeyPreference(): boolean {
+	try {
+		return !browser || localStorage.getItem(STORAGE_KEY) !== 'off';
+	} catch {
+		return true;
+	}
+}
+
+function clearGoShortcut(): void {
+	gPending = false;
+	clearTimeout(gTimeout);
+}
 
 export const shortcuts = {
+	get singleKeyEnabled() {
+		return singleKeyEnabled;
+	},
+	set singleKeyEnabled(enabled: boolean) {
+		singleKeyEnabled = enabled;
+		if (!enabled) clearGoShortcut();
+		if (browser) {
+			try {
+				localStorage.setItem(STORAGE_KEY, enabled ? 'on' : 'off');
+			} catch {
+				// The setting still works for this page if storage is unavailable.
+			}
+		}
+	},
 	get dialogOpen() {
 		return shortcutsDialogOpen;
 	},
@@ -25,49 +56,74 @@ const goRoutes: Record<string, string> = {
 };
 
 export function handleGlobalKeydown(e: KeyboardEvent): void {
-	const target = e.target as HTMLElement;
+	if (e.defaultPrevented || e.isComposing) return;
 	const modalOpen = document.querySelector('dialog[open]') !== null;
-	const isInput =
-		target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable;
 
-	// Cmd+K / Ctrl+K — command palette, unless another modal is open.
-	if ((e.metaKey || e.ctrlKey) && e.key === 'k' && (!modalOpen || commandPalette.isOpen)) {
+	// Modifier shortcut stays available when single keys are disabled, but never opens over another modal.
+	if (
+		(e.metaKey || e.ctrlKey) &&
+		!e.altKey &&
+		e.key === 'k' &&
+		(!modalOpen || commandPalette.isOpen)
+	) {
+		clearGoShortcut();
 		e.preventDefault();
 		commandPalette.toggle();
 		return;
 	}
 
 	// Leave Escape and other keys to the active dialog, including from its buttons.
-	if (modalOpen || isInput || e.defaultPrevented) return;
+	if (modalOpen) {
+		clearGoShortcut();
+		return;
+	}
 
-	// ? — shortcuts help
-	if (e.key === '?' && !e.metaKey && !e.ctrlKey) {
+	const target = e.target as HTMLElement | null;
+	if (
+		target?.isContentEditable ||
+		target?.closest?.(
+			'input, textarea, select, [role="textbox"], [role="searchbox"], [role="combobox"]'
+		)
+	) {
+		clearGoShortcut();
+		return;
+	}
+
+	if (e.key === 'Escape') {
+		clearGoShortcut();
+		if (commandPalette.isOpen) commandPalette.close();
+		else if (shortcutsDialogOpen) shortcutsDialogOpen = false;
+		return;
+	}
+
+	if (!singleKeyEnabled || e.metaKey || e.ctrlKey || e.altKey) {
+		clearGoShortcut();
+		return;
+	}
+
+	if (e.key === '?') {
+		clearGoShortcut();
 		e.preventDefault();
 		shortcutsDialogOpen = true;
 		return;
 	}
 
-	// / — focus search input
-	if (e.key === '/' && !e.metaKey && !e.ctrlKey) {
+	if (e.key === '/') {
+		clearGoShortcut();
 		e.preventDefault();
-		const searchInput = document.querySelector<HTMLInputElement>('[data-search-input]');
-		searchInput?.focus();
+		document.querySelector<HTMLInputElement>('[data-search-input]')?.focus();
 		return;
 	}
 
-	// G then ... — navigation
-	if (e.key === 'g' && !e.metaKey && !e.ctrlKey && !gPending) {
+	// G then ... — navigation.
+	if (e.key === 'g' && !gPending) {
 		gPending = true;
-		if (gTimeout) clearTimeout(gTimeout);
-		gTimeout = setTimeout(() => {
-			gPending = false;
-		}, 500);
+		gTimeout = setTimeout(clearGoShortcut, 500);
 		return;
 	}
 
 	if (gPending) {
-		gPending = false;
-		if (gTimeout) clearTimeout(gTimeout);
+		clearGoShortcut();
 		const route = goRoutes[e.key];
 		if (route) {
 			e.preventDefault();

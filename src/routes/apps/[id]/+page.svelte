@@ -7,7 +7,7 @@
 	import ErrorState from '#lib/components/ui/ErrorState.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
-	import Tabs from '#lib/components/ui/Tabs.svelte';
+	import Tabs, { tabPanel } from '#lib/components/ui/Tabs.svelte';
 	import SearchInput from '#lib/components/ui/SearchInput.svelte';
 	import StatusSummaryCard from '#lib/components/status/StatusSummaryCard.svelte';
 	import DeviceStatusRow from '#lib/components/status/DeviceStatusRow.svelte';
@@ -42,6 +42,7 @@
 	let saveError = $state<string | null>(null);
 
 	// Tab state
+	const tabsId = $props.id();
 	let activeTab = $state('assignments');
 
 	// Status tab state
@@ -440,6 +441,7 @@
 
 			<div class="mb-4">
 				<Tabs
+					id={tabsId}
 					tabs={[
 						{ id: 'assignments', label: 'Assignments' },
 						{ id: 'status', label: 'Device Status' }
@@ -449,170 +451,175 @@
 				/>
 			</div>
 
-			{#if activeTab === 'assignments'}
-				<div class="mb-3 flex items-center justify-between">
-					<h2 class="text-ink text-lg font-semibold">Assignments</h2>
-					<Button
-						variant="secondary"
-						size="sm"
-						icon={Plus}
-						onclick={openAddEditor}
-						loading={saving}
-					>
-						Add Assignment
-					</Button>
-				</div>
-
-				{#if assignments.length === 0}
-					<EmptyState
-						icon={Layers}
-						title="No assignments yet"
-						description="Add an assignment or use Bulk Assign to get started."
-					>
-						{#snippet action()}
-							<Button variant="primary" size="sm" icon={Plus} onclick={openAddEditor}>
-								Add Assignment
-							</Button>
-						{/snippet}
-					</EmptyState>
-				{:else}
-					<div class="panel overflow-clip p-0">
-						<!-- Sticky header -->
-						<div
-							class="border-border bg-surface/95 text-muted sticky top-12 z-10 grid grid-cols-12 gap-2 border-b px-4 py-2 text-xs font-medium tracking-wide uppercase backdrop-blur-sm"
+			<div {...tabPanel(tabsId, activeTab)}>
+				{#if activeTab === 'assignments'}
+					<div class="mb-3 flex items-center justify-between">
+						<h2 class="text-ink text-lg font-semibold">Assignments</h2>
+						<Button
+							variant="secondary"
+							size="sm"
+							icon={Plus}
+							onclick={openAddEditor}
+							loading={saving}
 						>
-							<div class="col-span-5">Target</div>
-							<div class="col-span-3">Intent</div>
-							<div class="col-span-4">Filter</div>
-						</div>
-						{#each assignments as assignment (assignment.id)}
-							<AssignmentRow
-								targetName={resolveTargetName(assignment.target)}
-								targetType={assignment.target['@odata.type']}
-								intent={assignment.intent}
-								filterName={resolveFilterName(assignment.target)}
-								filterType={assignment.target.deviceAndAppManagementAssignmentFilterType}
-								isExclusion={assignment.target['@odata.type'] ===
-									'#microsoft.graph.exclusionGroupAssignmentTarget'}
-								onEdit={() => openEditEditor(assignment)}
-								onDelete={() => openDeleteDialog(assignment)}
-							/>
-						{/each}
+							Add Assignment
+						</Button>
 					</div>
-				{/if}
-			{:else if activeTab === 'status'}
-				{#if statusLoading}
-					<div class="space-y-4">
-						<Skeleton height="8rem" rounded="lg" />
-						{#each Array(4) as _, i (i)}
-							<Skeleton height="3rem" rounded="lg" />
-						{/each}
-					</div>
-				{:else if statusError && !installSummary}
-					<ErrorState message={statusError} onretry={fetchStatusData} />
-				{:else}
-					{#if installSummary}
-						<div class="mb-4">
-							<StatusSummaryCard
-								title="Install Summary"
-								segments={[
-									{
-										label: 'Installed',
-										value: installSummary.installedDeviceCount,
-										color: 'bg-success'
-									},
-									{
-										label: 'Failed',
-										value: installSummary.failedDeviceCount,
-										color: 'bg-ember'
-									},
-									{
-										label: 'Pending',
-										value: installSummary.pendingInstallDeviceCount,
-										color: 'bg-warn'
-									},
-									{
-										label: 'Not Applicable',
-										value: installSummary.notApplicableDeviceCount,
-										color: 'bg-muted'
-									},
-									{
-										label: 'Not Installed',
-										value: installSummary.notInstalledDeviceCount,
-										color: 'bg-canvas-deep'
-									}
-								]}
-							/>
-						</div>
-					{:else}
-						<EmptyState
-							icon={Monitor}
-							title="No install data"
-							description="No install status data is available for this app."
-						/>
-					{/if}
 
-					{#if deviceStatusError}
+					{#if assignments.length === 0}
 						<EmptyState
-							icon={Monitor}
-							title="Per-device status unavailable"
-							description={deviceStatusError}
-						/>
-					{:else if deviceStatuses.length > 0}
-						<div class="mb-3 flex items-center gap-3">
-							<div class="flex-1">
-								<SearchInput placeholder="Filter by device or user..." bind:value={statusSearch} />
-							</div>
-							<div class="border-border flex overflow-hidden rounded-lg border text-sm">
-								<button
-									type="button"
-									class="px-3 py-2 transition-colors {statusFilter === 'all'
-										? 'bg-accent text-on-accent'
-										: 'bg-surface text-ink hover:bg-canvas-deep'}"
-									onclick={() => (statusFilter = 'all')}
-								>
-									All
-								</button>
-								<button
-									type="button"
-									class="border-border border-l px-3 py-2 transition-colors {statusFilter ===
-									'failed'
-										? 'bg-ember text-on-ember'
-										: 'bg-surface text-ink hover:bg-canvas-deep'}"
-									onclick={() => (statusFilter = 'failed')}
-								>
-									Failed Only
-								</button>
-							</div>
-						</div>
+							icon={Layers}
+							title="No assignments yet"
+							description="Add an assignment or use Bulk Assign to get started."
+						>
+							{#snippet action()}
+								<Button variant="primary" size="sm" icon={Plus} onclick={openAddEditor}>
+									Add Assignment
+								</Button>
+							{/snippet}
+						</EmptyState>
+					{:else}
 						<div class="panel overflow-clip p-0">
+							<!-- Sticky header -->
 							<div
 								class="border-border bg-surface/95 text-muted sticky top-12 z-10 grid grid-cols-12 gap-2 border-b px-4 py-2 text-xs font-medium tracking-wide uppercase backdrop-blur-sm"
 							>
-								<div class="col-span-4">Device</div>
-								<div class="col-span-3">Status</div>
-								<div class="col-span-3">Last Reported</div>
-								<div class="col-span-2">Error</div>
+								<div class="col-span-5">Target</div>
+								<div class="col-span-3">Intent</div>
+								<div class="col-span-4">Filter</div>
 							</div>
-							{#each filteredDeviceStatuses as status, i (`${status.deviceId}-${i}`)}
-								<DeviceStatusRow
-									deviceName={status.deviceName || 'Unknown Device'}
-									userName={status.userName || ''}
-									statusVariant={getInstallStatusVariant(status)}
-									statusLabel={getInstallStatusLabel(status)}
-									lastReported={status.lastModifiedDateTime}
-									errorDetail={getInstallErrorDetail(status)}
+							{#each assignments as assignment (assignment.id)}
+								<AssignmentRow
+									targetName={resolveTargetName(assignment.target)}
+									targetType={assignment.target['@odata.type']}
+									intent={assignment.intent}
+									filterName={resolveFilterName(assignment.target)}
+									filterType={assignment.target.deviceAndAppManagementAssignmentFilterType}
+									isExclusion={assignment.target['@odata.type'] ===
+										'#microsoft.graph.exclusionGroupAssignmentTarget'}
+									onEdit={() => openEditEditor(assignment)}
+									onDelete={() => openDeleteDialog(assignment)}
 								/>
 							{/each}
-							{#if filteredDeviceStatuses.length === 0}
-								<div class="px-4 py-8 text-center">
-									<p class="text-muted text-sm">No devices match your search.</p>
-								</div>
-							{/if}
 						</div>
 					{/if}
+				{:else if activeTab === 'status'}
+					{#if statusLoading}
+						<div class="space-y-4">
+							<Skeleton height="8rem" rounded="lg" />
+							{#each Array(4) as _, i (i)}
+								<Skeleton height="3rem" rounded="lg" />
+							{/each}
+						</div>
+					{:else if statusError && !installSummary}
+						<ErrorState message={statusError} onretry={fetchStatusData} />
+					{:else}
+						{#if installSummary}
+							<div class="mb-4">
+								<StatusSummaryCard
+									title="Install Summary"
+									segments={[
+										{
+											label: 'Installed',
+											value: installSummary.installedDeviceCount,
+											color: 'bg-success'
+										},
+										{
+											label: 'Failed',
+											value: installSummary.failedDeviceCount,
+											color: 'bg-ember'
+										},
+										{
+											label: 'Pending',
+											value: installSummary.pendingInstallDeviceCount,
+											color: 'bg-warn'
+										},
+										{
+											label: 'Not Applicable',
+											value: installSummary.notApplicableDeviceCount,
+											color: 'bg-muted'
+										},
+										{
+											label: 'Not Installed',
+											value: installSummary.notInstalledDeviceCount,
+											color: 'bg-canvas-deep'
+										}
+									]}
+								/>
+							</div>
+						{:else}
+							<EmptyState
+								icon={Monitor}
+								title="No install data"
+								description="No install status data is available for this app."
+							/>
+						{/if}
+
+						{#if deviceStatusError}
+							<EmptyState
+								icon={Monitor}
+								title="Per-device status unavailable"
+								description={deviceStatusError}
+							/>
+						{:else if deviceStatuses.length > 0}
+							<div class="mb-3 flex items-center gap-3">
+								<div class="flex-1">
+									<SearchInput
+										placeholder="Filter by device or user..."
+										bind:value={statusSearch}
+									/>
+								</div>
+								<div class="border-border flex overflow-hidden rounded-lg border text-sm">
+									<button
+										type="button"
+										class="px-3 py-2 transition-colors {statusFilter === 'all'
+											? 'bg-accent text-on-accent'
+											: 'bg-surface text-ink hover:bg-canvas-deep'}"
+										onclick={() => (statusFilter = 'all')}
+									>
+										All
+									</button>
+									<button
+										type="button"
+										class="border-border border-l px-3 py-2 transition-colors {statusFilter ===
+										'failed'
+											? 'bg-ember text-on-ember'
+											: 'bg-surface text-ink hover:bg-canvas-deep'}"
+										onclick={() => (statusFilter = 'failed')}
+									>
+										Failed Only
+									</button>
+								</div>
+							</div>
+							<div class="panel overflow-clip p-0">
+								<div
+									class="border-border bg-surface/95 text-muted sticky top-12 z-10 grid grid-cols-12 gap-2 border-b px-4 py-2 text-xs font-medium tracking-wide uppercase backdrop-blur-sm"
+								>
+									<div class="col-span-4">Device</div>
+									<div class="col-span-3">Status</div>
+									<div class="col-span-3">Last Reported</div>
+									<div class="col-span-2">Error</div>
+								</div>
+								{#each filteredDeviceStatuses as status, i (`${status.deviceId}-${i}`)}
+									<DeviceStatusRow
+										deviceName={status.deviceName || 'Unknown Device'}
+										userName={status.userName || ''}
+										statusVariant={getInstallStatusVariant(status)}
+										statusLabel={getInstallStatusLabel(status)}
+										lastReported={status.lastModifiedDateTime}
+										errorDetail={getInstallErrorDetail(status)}
+									/>
+								{/each}
+								{#if filteredDeviceStatuses.length === 0}
+									<div class="px-4 py-8 text-center">
+										<p class="text-muted text-sm">No devices match your search.</p>
+									</div>
+								{/if}
+							</div>
+						{/if}
+					{/if}
 				{/if}
-			{/if}
+			</div>
 		{/if}
 	</div>
 

@@ -9,7 +9,7 @@
 	import ErrorState from '#lib/components/ui/ErrorState.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
-	import Tabs from '#lib/components/ui/Tabs.svelte';
+	import Tabs, { tabPanel } from '#lib/components/ui/Tabs.svelte';
 	import SearchInput from '#lib/components/ui/SearchInput.svelte';
 	import StatusSummaryCard from '#lib/components/status/StatusSummaryCard.svelte';
 	import DeviceStatusRow from '#lib/components/status/DeviceStatusRow.svelte';
@@ -47,6 +47,7 @@
 	let saveError = $state<string | null>(null);
 
 	// Tab state
+	const tabsId = $props.id();
 	let activeTab = $state('scripts');
 
 	// Status tab state
@@ -390,6 +391,7 @@
 
 				<div class="mb-4">
 					<Tabs
+						id={tabsId}
 						tabs={[
 							{ id: 'scripts', label: 'Scripts' },
 							{ id: 'assignments', label: 'Assignments' },
@@ -400,214 +402,218 @@
 					/>
 				</div>
 
-				{#if activeTab === 'scripts'}
-					<div class="space-y-6">
-						<!-- Detection Script -->
-						<div>
-							<h2 class="text-ink mb-2 text-lg font-semibold">Detection Script</h2>
-							{#if script.detectionScriptContent}
-								<div class="panel overflow-x-auto p-0">
-									<pre class="text-ink-light p-4 text-xs leading-relaxed"><code
-											>{decodeBase64(script.detectionScriptContent)}</code
-										></pre>
-								</div>
-							{:else}
-								<p class="text-ink-faint text-sm">No detection script content available.</p>
-							{/if}
-						</div>
+				<div {...tabPanel(tabsId, activeTab)}>
+					{#if activeTab === 'scripts'}
+						<div class="space-y-6">
+							<!-- Detection Script -->
+							<div>
+								<h2 class="text-ink mb-2 text-lg font-semibold">Detection Script</h2>
+								{#if script.detectionScriptContent}
+									<div class="panel overflow-x-auto p-0">
+										<pre class="text-ink-light p-4 text-xs leading-relaxed"><code
+												>{decodeBase64(script.detectionScriptContent)}</code
+											></pre>
+									</div>
+								{:else}
+									<p class="text-ink-faint text-sm">No detection script content available.</p>
+								{/if}
+							</div>
 
-						<!-- Remediation Script -->
-						<div>
-							<h2 class="text-ink mb-2 text-lg font-semibold">Remediation Script</h2>
-							{#if script.remediationScriptContent}
-								<div class="panel overflow-x-auto p-0">
-									<pre class="text-ink-light p-4 text-xs leading-relaxed"><code
-											>{decodeBase64(script.remediationScriptContent)}</code
-										></pre>
-								</div>
-							{:else}
-								<p class="text-ink-faint text-sm">No remediation script content available.</p>
-							{/if}
-						</div>
+							<!-- Remediation Script -->
+							<div>
+								<h2 class="text-ink mb-2 text-lg font-semibold">Remediation Script</h2>
+								{#if script.remediationScriptContent}
+									<div class="panel overflow-x-auto p-0">
+										<pre class="text-ink-light p-4 text-xs leading-relaxed"><code
+												>{decodeBase64(script.remediationScriptContent)}</code
+											></pre>
+									</div>
+								{:else}
+									<p class="text-ink-faint text-sm">No remediation script content available.</p>
+								{/if}
+							</div>
 
-						<!-- Script metadata -->
-						<div>
-							<h2 class="text-ink mb-2 text-lg font-semibold">Script Settings</h2>
-							<div class="panel">
-								<div class="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4">
-									<div>
-										<p class="text-muted text-xs font-medium uppercase">Run As Account</p>
-										<p class="text-ink mt-1 text-sm capitalize">{script.runAsAccount}</p>
-									</div>
-									<div>
-										<p class="text-muted text-xs font-medium uppercase">Enforce Signature Check</p>
-										<p class="text-ink mt-1 text-sm">
-											{script.enforceSignatureCheck ? 'Yes' : 'No'}
-										</p>
-									</div>
-									<div>
-										<p class="text-muted text-xs font-medium uppercase">Run as 32-bit</p>
-										<p class="text-ink mt-1 text-sm">{script.runAs32Bit ? 'Yes' : 'No'}</p>
-									</div>
-									<div>
-										<p class="text-muted text-xs font-medium uppercase">Created</p>
-										<p class="text-ink mt-1 text-sm">
-											{new Date(script.createdDateTime).toLocaleDateString()}
-										</p>
-									</div>
-									<div>
-										<p class="text-muted text-xs font-medium uppercase">Last Modified</p>
-										<p class="text-ink mt-1 text-sm">
-											{new Date(script.lastModifiedDateTime).toLocaleDateString()}
-										</p>
-									</div>
-									<div>
-										<p class="text-muted text-xs font-medium uppercase">Global Script</p>
-										<p class="text-ink mt-1 text-sm">{script.isGlobalScript ? 'Yes' : 'No'}</p>
+							<!-- Script metadata -->
+							<div>
+								<h2 class="text-ink mb-2 text-lg font-semibold">Script Settings</h2>
+								<div class="panel">
+									<div class="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4">
+										<div>
+											<p class="text-muted text-xs font-medium uppercase">Run As Account</p>
+											<p class="text-ink mt-1 text-sm capitalize">{script.runAsAccount}</p>
+										</div>
+										<div>
+											<p class="text-muted text-xs font-medium uppercase">
+												Enforce Signature Check
+											</p>
+											<p class="text-ink mt-1 text-sm">
+												{script.enforceSignatureCheck ? 'Yes' : 'No'}
+											</p>
+										</div>
+										<div>
+											<p class="text-muted text-xs font-medium uppercase">Run as 32-bit</p>
+											<p class="text-ink mt-1 text-sm">{script.runAs32Bit ? 'Yes' : 'No'}</p>
+										</div>
+										<div>
+											<p class="text-muted text-xs font-medium uppercase">Created</p>
+											<p class="text-ink mt-1 text-sm">
+												{new Date(script.createdDateTime).toLocaleDateString()}
+											</p>
+										</div>
+										<div>
+											<p class="text-muted text-xs font-medium uppercase">Last Modified</p>
+											<p class="text-ink mt-1 text-sm">
+												{new Date(script.lastModifiedDateTime).toLocaleDateString()}
+											</p>
+										</div>
+										<div>
+											<p class="text-muted text-xs font-medium uppercase">Global Script</p>
+											<p class="text-ink mt-1 text-sm">{script.isGlobalScript ? 'Yes' : 'No'}</p>
+										</div>
 									</div>
 								</div>
 							</div>
 						</div>
-					</div>
-				{:else if activeTab === 'assignments'}
-					<div class="mb-3 flex items-center justify-between">
-						<h2 class="text-ink text-lg font-semibold">Assignments</h2>
-						<Button
-							variant="secondary"
-							size="sm"
-							icon={Plus}
-							onclick={openAddEditor}
-							loading={saving}
-						>
-							Add Assignment
-						</Button>
-					</div>
-
-					{#if assignments.length === 0}
-						<EmptyState
-							icon={Stethoscope}
-							title="No assignments yet"
-							description="Add an assignment or use Bulk Assign to get started."
-						>
-							{#snippet action()}
-								<Button variant="primary" size="sm" icon={Plus} onclick={openAddEditor}>
-									Add Assignment
-								</Button>
-							{/snippet}
-						</EmptyState>
-					{:else}
-						<div class="panel overflow-clip p-0">
-							<div
-								class="border-border bg-surface/95 text-muted sticky top-12 z-10 grid grid-cols-12 gap-2 border-b px-4 py-2 text-xs font-medium tracking-wide uppercase backdrop-blur-sm"
+					{:else if activeTab === 'assignments'}
+						<div class="mb-3 flex items-center justify-between">
+							<h2 class="text-ink text-lg font-semibold">Assignments</h2>
+							<Button
+								variant="secondary"
+								size="sm"
+								icon={Plus}
+								onclick={openAddEditor}
+								loading={saving}
 							>
-								<div class="col-span-5">Target</div>
-								<div class="col-span-3">Intent</div>
-								<div class="col-span-4">Filter</div>
-							</div>
-							{#each assignments as assignment (assignment.id)}
-								<AssignmentRow
-									targetName={resolveTargetName(assignment.target)}
-									targetType={assignment.target['@odata.type']}
-									intent={null}
-									filterName={resolveFilterName(assignment.target)}
-									filterType={assignment.target.deviceAndAppManagementAssignmentFilterType}
-									isExclusion={assignment.target['@odata.type'] ===
-										'#microsoft.graph.exclusionGroupAssignmentTarget'}
-									onEdit={() => openEditEditor(assignment)}
-									onDelete={() => openDeleteDialog(assignment)}
-								/>
-							{/each}
-						</div>
-					{/if}
-				{:else if activeTab === 'status'}
-					{#if statusLoading}
-						<div class="space-y-4">
-							<Skeleton height="8rem" rounded="lg" />
-							{#each Array(4) as _, i (i)}
-								<Skeleton height="3rem" rounded="lg" />
-							{/each}
-						</div>
-					{:else if statusError}
-						<EmptyState icon={Stethoscope} title="Status unavailable" description={statusError}>
-							{#snippet action()}
-								<Button variant="outline" size="sm" onclick={fetchStatusData}>Try again</Button>
-							{/snippet}
-						</EmptyState>
-					{:else if runSummary}
-						<div class="mb-4">
-							<StatusSummaryCard
-								title="Run Summary"
-								segments={[
-									{
-										label: 'No Issue',
-										value: runSummary.noIssueDetectedDeviceCount,
-										color: 'bg-success'
-									},
-									{
-										label: 'Issue Detected',
-										value: runSummary.issueDetectedDeviceCount,
-										color: 'bg-warn'
-									},
-									{
-										label: 'Remediated',
-										value: runSummary.issueRemediatedDeviceCount,
-										color: 'bg-accent'
-									},
-									{
-										label: 'Reoccurred',
-										value: runSummary.issueReoccurredDeviceCount,
-										color: 'bg-ember'
-									},
-									{
-										label: 'Script Error',
-										value: runSummary.scriptErrorDeviceCount,
-										color: 'bg-ember'
-									}
-								]}
-							/>
+								Add Assignment
+							</Button>
 						</div>
 
-						{#if deviceStates.length > 0}
-							<div class="mb-3">
-								<SearchInput placeholder="Filter by device name..." bind:value={statusSearch} />
-							</div>
+						{#if assignments.length === 0}
+							<EmptyState
+								icon={Stethoscope}
+								title="No assignments yet"
+								description="Add an assignment or use Bulk Assign to get started."
+							>
+								{#snippet action()}
+									<Button variant="primary" size="sm" icon={Plus} onclick={openAddEditor}>
+										Add Assignment
+									</Button>
+								{/snippet}
+							</EmptyState>
+						{:else}
 							<div class="panel overflow-clip p-0">
 								<div
 									class="border-border bg-surface/95 text-muted sticky top-12 z-10 grid grid-cols-12 gap-2 border-b px-4 py-2 text-xs font-medium tracking-wide uppercase backdrop-blur-sm"
 								>
-									<div class="col-span-3">Device</div>
-									<div class="col-span-2">Detection</div>
-									<div class="col-span-2">Remediation</div>
-									<div class="col-span-3">Last Updated</div>
-									<div class="col-span-2">Details</div>
+									<div class="col-span-5">Target</div>
+									<div class="col-span-3">Intent</div>
+									<div class="col-span-4">Filter</div>
 								</div>
-								{#each filteredDeviceStates as state, i (`${state.id}-${i}`)}
-									<DeviceStatusRow
-										deviceName={state.managedDevice?.deviceName ?? 'Unknown device'}
-										userName=""
-										statusVariant={getStateVariant(state.detectionState)}
-										statusLabel="{getStateLabel(state.detectionState)} / {getStateLabel(
-											state.remediationState
-										)}"
-										lastReported={state.lastStateUpdateDateTime}
-										errorDetail={state.remediationScriptError}
+								{#each assignments as assignment (assignment.id)}
+									<AssignmentRow
+										targetName={resolveTargetName(assignment.target)}
+										targetType={assignment.target['@odata.type']}
+										intent={null}
+										filterName={resolveFilterName(assignment.target)}
+										filterType={assignment.target.deviceAndAppManagementAssignmentFilterType}
+										isExclusion={assignment.target['@odata.type'] ===
+											'#microsoft.graph.exclusionGroupAssignmentTarget'}
+										onEdit={() => openEditEditor(assignment)}
+										onDelete={() => openDeleteDialog(assignment)}
 									/>
 								{/each}
-								{#if filteredDeviceStates.length === 0}
-									<div class="px-4 py-8 text-center">
-										<p class="text-muted text-sm">No devices match your search.</p>
-									</div>
-								{/if}
 							</div>
-						{:else}
-							<EmptyState
-								icon={Stethoscope}
-								title="No device states"
-								description="No device execution data is available for this remediation script."
-							/>
+						{/if}
+					{:else if activeTab === 'status'}
+						{#if statusLoading}
+							<div class="space-y-4">
+								<Skeleton height="8rem" rounded="lg" />
+								{#each Array(4) as _, i (i)}
+									<Skeleton height="3rem" rounded="lg" />
+								{/each}
+							</div>
+						{:else if statusError}
+							<EmptyState icon={Stethoscope} title="Status unavailable" description={statusError}>
+								{#snippet action()}
+									<Button variant="outline" size="sm" onclick={fetchStatusData}>Try again</Button>
+								{/snippet}
+							</EmptyState>
+						{:else if runSummary}
+							<div class="mb-4">
+								<StatusSummaryCard
+									title="Run Summary"
+									segments={[
+										{
+											label: 'No Issue',
+											value: runSummary.noIssueDetectedDeviceCount,
+											color: 'bg-success'
+										},
+										{
+											label: 'Issue Detected',
+											value: runSummary.issueDetectedDeviceCount,
+											color: 'bg-warn'
+										},
+										{
+											label: 'Remediated',
+											value: runSummary.issueRemediatedDeviceCount,
+											color: 'bg-accent'
+										},
+										{
+											label: 'Reoccurred',
+											value: runSummary.issueReoccurredDeviceCount,
+											color: 'bg-ember'
+										},
+										{
+											label: 'Script Error',
+											value: runSummary.scriptErrorDeviceCount,
+											color: 'bg-ember'
+										}
+									]}
+								/>
+							</div>
+
+							{#if deviceStates.length > 0}
+								<div class="mb-3">
+									<SearchInput placeholder="Filter by device name..." bind:value={statusSearch} />
+								</div>
+								<div class="panel overflow-clip p-0">
+									<div
+										class="border-border bg-surface/95 text-muted sticky top-12 z-10 grid grid-cols-12 gap-2 border-b px-4 py-2 text-xs font-medium tracking-wide uppercase backdrop-blur-sm"
+									>
+										<div class="col-span-3">Device</div>
+										<div class="col-span-2">Detection</div>
+										<div class="col-span-2">Remediation</div>
+										<div class="col-span-3">Last Updated</div>
+										<div class="col-span-2">Details</div>
+									</div>
+									{#each filteredDeviceStates as state, i (`${state.id}-${i}`)}
+										<DeviceStatusRow
+											deviceName={state.managedDevice?.deviceName ?? 'Unknown device'}
+											userName=""
+											statusVariant={getStateVariant(state.detectionState)}
+											statusLabel="{getStateLabel(state.detectionState)} / {getStateLabel(
+												state.remediationState
+											)}"
+											lastReported={state.lastStateUpdateDateTime}
+											errorDetail={state.remediationScriptError}
+										/>
+									{/each}
+									{#if filteredDeviceStates.length === 0}
+										<div class="px-4 py-8 text-center">
+											<p class="text-muted text-sm">No devices match your search.</p>
+										</div>
+									{/if}
+								</div>
+							{:else}
+								<EmptyState
+									icon={Stethoscope}
+									title="No device states"
+									description="No device execution data is available for this remediation script."
+								/>
+							{/if}
 						{/if}
 					{/if}
-				{/if}
+				</div>
 			{/if}
 		</div>
 

@@ -189,43 +189,35 @@
 <!-- ─── Pinned Special Targets ─────────────────────────────────────── -->
 
 <div class="mb-4 space-y-2">
-	<button
-		type="button"
-		onclick={() => toggleSpecial(allDevicesTarget)}
+	<label
 		class="border-border bg-surface hover:bg-canvas flex w-full cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 text-left transition-colors"
 	>
 		<input
 			type="checkbox"
 			checked={isAllDevicesSelected}
 			class="accent-accent h-4 w-4 rounded"
-			tabindex={-1}
-			onclick={(e: MouseEvent) => e.stopPropagation()}
 			onchange={() => toggleSpecial(allDevicesTarget)}
 		/>
-		<div class="bg-accent-light flex h-8 w-8 shrink-0 items-center justify-center rounded-full">
+		<span class="bg-accent-light flex h-8 w-8 shrink-0 items-center justify-center rounded-full">
 			<Monitor size={16} class="text-accent" />
-		</div>
+		</span>
 		<span class="text-ink text-sm font-medium">All Devices</span>
-	</button>
+	</label>
 
-	<button
-		type="button"
-		onclick={() => toggleSpecial(allUsersTarget)}
+	<label
 		class="border-border bg-surface hover:bg-canvas flex w-full cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 text-left transition-colors"
 	>
 		<input
 			type="checkbox"
 			checked={isAllUsersSelected}
 			class="accent-accent h-4 w-4 rounded"
-			tabindex={-1}
-			onclick={(e: MouseEvent) => e.stopPropagation()}
 			onchange={() => toggleSpecial(allUsersTarget)}
 		/>
-		<div class="bg-accent-light flex h-8 w-8 shrink-0 items-center justify-center rounded-full">
+		<span class="bg-accent-light flex h-8 w-8 shrink-0 items-center justify-center rounded-full">
 			<Users size={16} class="text-accent" />
-		</div>
+		</span>
 		<span class="text-ink text-sm font-medium">All Users</span>
-	</button>
+	</label>
 </div>
 
 <div class="divider mb-4"></div>
@@ -288,34 +280,30 @@
 		{#each inclusionResults as group (group.id)}
 			{@const selected = isGroupSelected(group.id)}
 			{@const isDynamic = group.groupTypes.includes('DynamicMembership')}
-			<button
-				type="button"
-				onclick={() => toggleGroup(group)}
+			<label
 				class="border-border hover:bg-canvas flex w-full cursor-pointer items-center gap-3 border-b px-4 py-2.5 text-left transition-colors last:border-b-0"
 			>
 				<input
 					type="checkbox"
 					checked={selected}
 					class="accent-accent h-4 w-4 shrink-0 rounded"
-					tabindex={-1}
-					onclick={(e: MouseEvent) => e.stopPropagation()}
 					onchange={() => toggleGroup(group)}
 				/>
-				<div class="bg-canvas-deep flex h-7 w-7 shrink-0 items-center justify-center rounded-full">
+				<span class="bg-canvas-deep flex h-7 w-7 shrink-0 items-center justify-center rounded-full">
 					<UsersRound size={14} class="text-muted" />
-				</div>
-				<div class="min-w-0 flex-1">
-					<div class="flex items-center gap-2">
+				</span>
+				<span class="min-w-0 flex-1">
+					<span class="flex items-center gap-2">
 						<span class="text-ink truncate text-sm font-medium">{group.displayName}</span>
 						{#if isDynamic}
 							<span class="text-muted shrink-0 text-xs">(Dynamic)</span>
 						{/if}
-					</div>
+					</span>
 					{#if group.description}
-						<p class="text-muted truncate text-xs">{group.description}</p>
+						<span class="text-muted block truncate text-xs">{group.description}</span>
 					{/if}
-				</div>
-			</button>
+				</span>
+			</label>
 		{/each}
 	</div>
 {/if}
@@ -386,38 +374,34 @@
 					{#each exclusionResults as group (group.id)}
 						{@const excluded = isGroupExcluded(group.id)}
 						{@const isDynamic = group.groupTypes.includes('DynamicMembership')}
-						<button
-							type="button"
-							onclick={() => toggleExclusionGroup(group)}
+						<label
 							class="border-border hover:bg-canvas flex w-full cursor-pointer items-center gap-3 border-b px-4 py-2.5 text-left transition-colors last:border-b-0"
 						>
 							<input
 								type="checkbox"
 								checked={excluded}
 								class="accent-ember h-4 w-4 shrink-0 rounded"
-								tabindex={-1}
-								onclick={(e: MouseEvent) => e.stopPropagation()}
 								onchange={() => toggleExclusionGroup(group)}
 							/>
-							<div
+							<span
 								class="bg-canvas-deep flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
 							>
 								<UsersRound size={14} class="text-muted" />
-							</div>
-							<div class="min-w-0 flex-1">
-								<div class="flex items-center gap-2">
+							</span>
+							<span class="min-w-0 flex-1">
+								<span class="flex items-center gap-2">
 									<span class="text-ink truncate text-sm font-medium">
 										{group.displayName}
 									</span>
 									{#if isDynamic}
 										<span class="text-muted shrink-0 text-xs">(Dynamic)</span>
 									{/if}
-								</div>
+								</span>
 								{#if group.description}
-									<p class="text-muted truncate text-xs">{group.description}</p>
+									<span class="text-muted block truncate text-xs">{group.description}</span>
 								{/if}
-							</div>
-						</button>
+							</span>
+						</label>
 					{/each}
 				</div>
 			{/if}

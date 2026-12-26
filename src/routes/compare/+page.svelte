@@ -9,7 +9,7 @@
 	import ComparisonSummaryBar from '#lib/components/compare/ComparisonSummaryBar.svelte';
 	import SettingDiffRow from '#lib/components/compare/SettingDiffRow.svelte';
 	import AssignmentDiffTable from '#lib/components/compare/AssignmentDiffTable.svelte';
-	import Tabs from '#lib/components/ui/Tabs.svelte';
+	import Tabs, { tabPanel } from '#lib/components/ui/Tabs.svelte';
 	import { GitCompareArrows, ArrowRightLeft, Download } from 'lucide-svelte';
 	import { getGraphClient } from '#lib/stores/graph';
 	import { toFriendlyMessage } from '#lib/graph/errors';
@@ -62,6 +62,7 @@
 	let comparing = $state(false);
 	let compareError = $state<string | null>(null);
 	let activeFilter = $state<ComparisonStatus | 'all'>('all');
+	const tabsId = $props.id();
 	let activeTab = $state('settings');
 
 	const resultTabs = [
@@ -415,50 +416,57 @@
 				/>
 
 				<!-- Tabs for Settings vs Assignments -->
-				<Tabs tabs={resultTabs} active={activeTab} onchange={(id) => (activeTab = id)} />
+				<Tabs
+					id={tabsId}
+					tabs={resultTabs}
+					active={activeTab}
+					onchange={(id) => (activeTab = id)}
+				/>
 
-				{#if activeTab === 'settings'}
-					<div class="panel overflow-clip p-0">
-						{#if filteredSettingDiffs.length === 0}
-							<p class="text-muted py-8 text-center text-sm">
-								No settings match the current filter.
-							</p>
-						{:else}
-							<div class="overflow-x-auto">
-								<table class="w-full text-left">
-									<thead>
-										<tr class="border-border border-b">
-											<th
-												class="text-muted px-4 py-2.5 text-xs font-medium tracking-wider uppercase"
-											>
-												Setting
-											</th>
-											<th
-												class="text-muted px-4 py-2.5 text-xs font-medium tracking-wider uppercase"
-											>
-												{result.leftPolicy.displayName}
-											</th>
-											<th
-												class="text-muted px-4 py-2.5 text-xs font-medium tracking-wider uppercase"
-											>
-												{result.rightPolicy.displayName}
-											</th>
-										</tr>
-									</thead>
-									<tbody>
-										{#each filteredSettingDiffs as diff, i (`${diff.settingDefinitionId ?? diff.settingName}-${i}`)}
-											<SettingDiffRow {diff} />
-										{/each}
-									</tbody>
-								</table>
-							</div>
-						{/if}
-					</div>
-				{:else}
-					<div class="panel overflow-clip p-0">
-						<AssignmentDiffTable diffs={filteredAssignmentDiffs} />
-					</div>
-				{/if}
+				<div {...tabPanel(tabsId, activeTab)}>
+					{#if activeTab === 'settings'}
+						<div class="panel overflow-clip p-0">
+							{#if filteredSettingDiffs.length === 0}
+								<p class="text-muted py-8 text-center text-sm">
+									No settings match the current filter.
+								</p>
+							{:else}
+								<div class="overflow-x-auto">
+									<table class="w-full text-left">
+										<thead>
+											<tr class="border-border border-b">
+												<th
+													class="text-muted px-4 py-2.5 text-xs font-medium tracking-wider uppercase"
+												>
+													Setting
+												</th>
+												<th
+													class="text-muted px-4 py-2.5 text-xs font-medium tracking-wider uppercase"
+												>
+													{result.leftPolicy.displayName}
+												</th>
+												<th
+													class="text-muted px-4 py-2.5 text-xs font-medium tracking-wider uppercase"
+												>
+													{result.rightPolicy.displayName}
+												</th>
+											</tr>
+										</thead>
+										<tbody>
+											{#each filteredSettingDiffs as diff, i (`${diff.settingDefinitionId ?? diff.settingName}-${i}`)}
+												<SettingDiffRow {diff} />
+											{/each}
+										</tbody>
+									</table>
+								</div>
+							{/if}
+						</div>
+					{:else}
+						<div class="panel overflow-clip p-0">
+							<AssignmentDiffTable diffs={filteredAssignmentDiffs} />
+						</div>
+					{/if}
+				</div>
 			</div>
 		{/if}
 	</div>

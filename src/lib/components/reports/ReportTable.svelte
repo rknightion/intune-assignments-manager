@@ -43,25 +43,39 @@
 				<tr class="border-border border-b">
 					{#each columns as col (col.key)}
 						<th
-							class="text-ink-faint px-4 py-2.5 text-xs font-medium tracking-wider uppercase
+							scope="col"
+							aria-sort={col.sortable && sortKey === col.key
+								? sortDir === 'asc'
+									? 'ascending'
+									: 'descending'
+								: undefined}
+							class="text-ink-faint text-xs font-medium tracking-wider uppercase
 								{col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left'}
-								{col.sortable ? 'hover:text-ink cursor-pointer transition-colors select-none' : ''}"
-							onclick={() => col.sortable && onsort(col.key)}
+								{col.sortable ? '' : 'px-4 py-2.5'}"
 						>
-							<span class="inline-flex items-center gap-1">
-								{col.label}
-								{#if col.sortable}
-									{#if sortKey === col.key}
-										{#if sortDir === 'asc'}
-											<ArrowUp size={12} />
-										{:else}
-											<ArrowDown size={12} />
-										{/if}
+							{#if col.sortable}
+								<button
+									type="button"
+									onclick={() => onsort(col.key)}
+									class="hover:text-ink flex w-full cursor-pointer items-center gap-1 px-4 py-2.5 text-inherit uppercase transition-colors focus-visible:-outline-offset-2 {col.align ===
+									'right'
+										? 'justify-end'
+										: col.align === 'center'
+											? 'justify-center'
+											: ''}"
+								>
+									{col.label}
+									{#if sortKey !== col.key}
+										<ArrowUpDown size={12} class="shrink-0 opacity-30" aria-hidden="true" />
+									{:else if sortDir === 'asc'}
+										<ArrowUp size={12} class="shrink-0" aria-hidden="true" />
 									{:else}
-										<ArrowUpDown size={12} class="opacity-30" />
+										<ArrowDown size={12} class="shrink-0" aria-hidden="true" />
 									{/if}
-								{/if}
-							</span>
+								</button>
+							{:else}
+								{col.label}
+							{/if}
 						</th>
 					{/each}
 				</tr>
