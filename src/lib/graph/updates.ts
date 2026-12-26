@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import type { GraphClient } from './client';
+import { fetchAssignments, type GraphClient } from './client';
 import type { GraphPagedResponse } from '#lib/types/graph';
 import type {
 	WindowsUpdateForBusinessConfiguration,
@@ -56,10 +56,11 @@ export async function getUpdateRingAssignments(
 	client: GraphClient,
 	id: string
 ): Promise<UpdateAssignment[]> {
-	const response = await client.request<GraphPagedResponse<UpdateAssignment>>(
+	const response = await fetchAssignments<UpdateAssignment>(
+		client,
 		`/deviceManagement/deviceConfigurations/${id}/assignments`
 	);
-	return response.value.map((item) => updateAssignmentSchema.parse(item) as UpdateAssignment);
+	return response.map((item) => updateAssignmentSchema.parse(item) as UpdateAssignment);
 }
 
 export async function assignUpdateRing(
@@ -111,10 +112,11 @@ export async function getFeatureUpdateAssignments(
 	client: GraphClient,
 	id: string
 ): Promise<UpdateAssignment[]> {
-	const response = await client.request<GraphPagedResponse<UpdateAssignment>>(
+	const response = await fetchAssignments<UpdateAssignment>(
+		client,
 		`/deviceManagement/windowsFeatureUpdateProfiles/${id}/assignments`
 	);
-	return response.value.map((item) => updateAssignmentSchema.parse(item) as UpdateAssignment);
+	return response.map((item) => updateAssignmentSchema.parse(item) as UpdateAssignment);
 }
 
 export async function assignFeatureUpdate(
@@ -156,10 +158,11 @@ export async function getQualityUpdateAssignments(
 	client: GraphClient,
 	id: string
 ): Promise<UpdateAssignment[]> {
-	const response = await client.request<GraphPagedResponse<UpdateAssignment>>(
+	const response = await fetchAssignments<UpdateAssignment>(
+		client,
 		`/deviceManagement/windowsQualityUpdateProfiles/${id}/assignments`
 	);
-	return response.value.map((item) => updateAssignmentSchema.parse(item) as UpdateAssignment);
+	return response.map((item) => updateAssignmentSchema.parse(item) as UpdateAssignment);
 }
 
 export async function assignQualityUpdate(
@@ -201,10 +204,11 @@ export async function getDriverUpdateAssignments(
 	client: GraphClient,
 	id: string
 ): Promise<UpdateAssignment[]> {
-	const response = await client.request<GraphPagedResponse<UpdateAssignment>>(
+	const response = await fetchAssignments<UpdateAssignment>(
+		client,
 		`/deviceManagement/windowsDriverUpdateProfiles/${id}/assignments`
 	);
-	return response.value.map((item) => updateAssignmentSchema.parse(item) as UpdateAssignment);
+	return response.map((item) => updateAssignmentSchema.parse(item) as UpdateAssignment);
 }
 
 export async function assignDriverUpdate(

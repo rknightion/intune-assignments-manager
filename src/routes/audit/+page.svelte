@@ -183,6 +183,7 @@
 		<div class="mb-4 flex flex-wrap gap-2">
 			{#each [{ label: 'Today', days: 0 }, { label: '7 days', days: 7 }, { label: '30 days', days: 30 }, { label: 'All time', days: null }] as preset (preset.label)}
 				<button
+					type="button"
 					onclick={() => setPreset(preset.days)}
 					class="border-border hover:border-accent hover:text-accent rounded-full border px-3 py-1 text-xs font-medium transition-colors {isPresetActive(
 						preset.days
@@ -229,6 +230,7 @@
 			/>
 
 			<button
+				type="button"
 				onclick={() => (assignmentOnly = !assignmentOnly)}
 				class="rounded-full border px-3 py-1.5 text-xs font-medium transition-colors {assignmentOnly
 					? 'bg-accent border-accent text-white'
@@ -299,6 +301,7 @@
 				{#each filteredEvents as evt (evt.id)}
 					<!-- Event row -->
 					<button
+						type="button"
 						onclick={() => toggleExpand(evt.id)}
 						class="border-border hover:bg-canvas flex w-full items-center gap-3 border-b px-4 py-3 text-left transition-colors"
 					>

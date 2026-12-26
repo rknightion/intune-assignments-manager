@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import type { GraphClient } from './client';
-import type { GraphPagedResponse } from '#lib/types/graph';
+import { fetchAssignments, type GraphClient } from './client';
 import type {
 	DeviceCompliancePolicy,
 	DeviceCompliancePolicyAssignment
@@ -64,11 +63,12 @@ export async function getCompliancePolicyAssignments(
 	client: GraphClient,
 	policyId: string
 ): Promise<DeviceCompliancePolicyAssignment[]> {
-	const response = await client.request<GraphPagedResponse<DeviceCompliancePolicyAssignment>>(
+	const response = await fetchAssignments<DeviceCompliancePolicyAssignment>(
+		client,
 		`/deviceManagement/deviceCompliancePolicies/${policyId}/assignments`
 	);
 
-	return response.value.map(
+	return response.map(
 		(item) => deviceCompliancePolicyAssignmentSchema.parse(item) as DeviceCompliancePolicyAssignment
 	);
 }

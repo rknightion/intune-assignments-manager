@@ -180,6 +180,7 @@
 			<!-- Unchanged entries -->
 			{#if hasChanges(item) && unchangedCount(item) > 0}
 				<button
+					type="button"
 					onclick={() => toggleItem(item.itemId)}
 					class="border-border bg-canvas text-muted hover:bg-canvas-deep flex w-full items-center gap-2 border-b px-4 py-2 text-xs last:border-b-0"
 				>

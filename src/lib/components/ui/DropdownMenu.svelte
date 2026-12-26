@@ -67,6 +67,7 @@
 			{#each items as item (item.id)}
 				{@const Icon = item.icon}
 				<button
+					type="button"
 					role="menuitem"
 					onclick={() => handleSelect(item.id)}
 					class="hover:bg-canvas flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors {selected ===

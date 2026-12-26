@@ -8,6 +8,7 @@ const GRAPH_BASE = 'https://graph.microsoft.com';
 const GRAPH_BASE_URL = `${GRAPH_BASE}/beta`;
 const MAX_RETRIES = 3;
 const MAX_BATCH_SIZE = 20;
+const MAX_READ_CHUNKS = 3;
 const DEFAULT_MAX_PAGES = 50;
 
 // ─── Types ──────────────────────────────────────────────────────────
@@ -36,6 +37,24 @@ export interface GraphClient {
 	request: <T>(path: string, options?: RequestOptions) => Promise<T>;
 	fetchAll: <T>(path: string, options?: FetchAllOptions) => Promise<T[]>;
 	batch: (requests: BatchRequestItem[], options?: BatchOptions) => Promise<BatchResponseItem[]>;
+}
+
+/** Assignment lists must be complete: /assign replaces the whole list. */
+export async function fetchAssignments<T>(
+	client: GraphClient,
+	source: string | GraphPagedResponse<T>
+): Promise<T[]> {
+	const first = typeof source === 'string' ? [] : source.value;
+	const path = typeof source === 'string' ? source : source['@odata.nextLink'];
+	if (!path) return first;
+	if (typeof source !== 'string') assertGraphUrl(path);
+	const rest = await client.fetchAll<T>(path, {
+		maxPages: typeof source === 'string' ? DEFAULT_MAX_PAGES : DEFAULT_MAX_PAGES - 1,
+		onTruncated() {
+			throw new Error('Assignment page limit reached before all assignments were read');
+		}
+	});
+	return first.concat(rest);
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────
@@ -184,21 +203,7 @@ export function createGraphClient(getAccessToken: () => Promise<string>): GraphC
 
 		while (nextLink && pageCount < maxPages) {
 			assertGraphUrl(nextLink);
-			const token = await getAccessToken();
-			const response = await fetch(nextLink, {
-				redirect: 'error',
-				headers: {
-					Authorization: `Bearer ${token}`,
-					ConsistencyLevel: 'eventual'
-				}
-			});
-
-			if (!response.ok) {
-				const requestId = response.headers.get('x-ms-request-id') ?? undefined;
-				throw await parseGraphError(response, requestId);
-			}
-
-			const page = (await response.json()) as GraphPagedResponse<T>;
+			const page: GraphPagedResponse<T> = await request(nextLink);
 			items.push(...page.value);
 			nextLink = page['@odata.nextLink'];
 			pageCount++;
@@ -214,6 +219,7 @@ export function createGraphClient(getAccessToken: () => Promise<string>): GraphC
 		batchOptions?: BatchOptions
 	): Promise<BatchResponseItem[]> {
 		const allResponses: BatchResponseItem[] = [];
+		const concurrency = requests.every((r) => r.method === 'GET') ? MAX_READ_CHUNKS : 1;
 		let pendingRequests = [...requests];
 		let attempt = 0;
 
@@ -226,23 +232,34 @@ export function createGraphClient(getAccessToken: () => Promise<string>): GraphC
 			const retryItems: BatchRequestItem[] = [];
 			let maxRetryAfter = 0;
 
-			for (const chunk of chunks) {
-				const result = await request<{ responses: BatchResponseItem[] }>('/$batch', {
-					method: 'POST',
-					body: { requests: chunk },
-					version: batchOptions?.version
-				});
+			for (let i = 0; i < chunks.length; i += concurrency) {
+				const wave = chunks.slice(i, i + concurrency);
+				const results = await Promise.all(
+					wave.map((chunk) =>
+						request<{ responses: BatchResponseItem[] }>('/$batch', {
+							method: 'POST',
+							body: { requests: chunk },
+							version: batchOptions?.version
+						})
+					)
+				);
 
-				for (const item of result.responses) {
-					if (item.status === 429) {
-						const original = chunk.find((r) => r.id === item.id);
-						if (original) {
-							retryItems.push(original);
-							const retryAfter = parseInt(item.headers?.['Retry-After'] ?? '5', 10);
-							maxRetryAfter = Math.max(maxRetryAfter, Number.isNaN(retryAfter) ? 5 : retryAfter);
+				for (const [index, result] of results.entries()) {
+					const chunk = wave[index];
+					for (const item of result.responses) {
+						if (item.status === 429) {
+							const original = chunk.find((r) => r.id === item.id);
+							if (original) {
+								retryItems.push(original);
+								const retryAfter = parseInt(
+									new Headers(item.headers).get('Retry-After') ?? '5',
+									10
+								);
+								maxRetryAfter = Math.max(maxRetryAfter, Number.isNaN(retryAfter) ? 5 : retryAfter);
+							}
+						} else {
+							allResponses.push(item);
 						}
-					} else {
-						allResponses.push(item);
 					}
 				}
 			}

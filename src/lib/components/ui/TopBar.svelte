@@ -70,6 +70,7 @@
 			</Tooltip>
 
 			<button
+				type="button"
 				onclick={() => commandPalette.open()}
 				class="border-border bg-canvas text-muted hover:border-border-hover hover:text-ink inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm transition-colors"
 				aria-label="Open command palette"

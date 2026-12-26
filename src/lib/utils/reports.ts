@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import type { GraphClient } from '#lib/graph/client';
+import { fetchAssignments, type GraphClient } from '#lib/graph/client';
 import type { IntuneReportResponse } from '#lib/types/status';
 import type {
 	AppDeploymentReportItem,
@@ -10,11 +10,13 @@ import type {
 	AssignmentCoverageItem,
 	ReportConfig
 } from '#lib/types/reports';
-import type { BatchRequestItem } from '#lib/types/graph';
+import type { BatchRequestItem, GraphPagedResponse } from '#lib/types/graph';
 import { listApps } from '#lib/graph/apps';
 import { listConfigPolicies } from '#lib/graph/configurations';
 import { listCompliancePolicies } from '#lib/graph/compliance';
 import { listSecurityPolicies } from '#lib/graph/security';
+
+type CoveragePage = GraphPagedResponse<{ target?: { '@odata.type': string } }>;
 
 // ─── Report Configs ─────────────────────────────────────────────────
 
@@ -312,8 +314,7 @@ export async function generateAssignmentCoverageReport(
 		let hasAllUsers = false;
 
 		if (resp && resp.status < 400) {
-			const body = resp.body as { value?: { target?: { '@odata.type': string } }[] };
-			const assignments = body.value ?? [];
+			const assignments = await fetchAssignments(client, resp.body as CoveragePage);
 			assignmentCount = assignments.length;
 			for (const assignment of assignments) {
 				const targetType = assignment.target?.['@odata.type'] ?? '';
@@ -357,8 +358,7 @@ export async function generateComplianceSummaryReport(
 		let hasAllUsers = false;
 
 		if (resp && resp.status < 400) {
-			const body = resp.body as { value?: { target?: { '@odata.type': string } }[] };
-			const assignments = body.value ?? [];
+			const assignments = await fetchAssignments(client, resp.body as CoveragePage);
 			assignmentCount = assignments.length;
 			for (const assignment of assignments) {
 				const targetType = assignment.target?.['@odata.type'] ?? '';

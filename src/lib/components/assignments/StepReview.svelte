@@ -4,6 +4,7 @@
 	import Spinner from '#lib/components/ui/Spinner.svelte';
 	import Tabs from '#lib/components/ui/Tabs.svelte';
 	import AssignmentDiff from '#lib/components/assignments/AssignmentDiff.svelte';
+	import { fetchAssignments } from '#lib/graph/client';
 	import { getGraphClient } from '#lib/stores/graph';
 	import { toFriendlyMessage } from '#lib/graph/errors';
 	import { resolveGroupNames } from '#lib/stores/group-cache';
@@ -119,7 +120,7 @@
 					const body = response.body as GraphPagedResponse<
 						MobileAppAssignment | ConfigurationPolicyAssignment
 					>;
-					const assignments = body.value ?? [];
+					const assignments = await fetchAssignments(client, body);
 					currentAssignmentsMap.set(response.id, assignments);
 					for (const assignment of assignments) {
 						const target = assignment.target;
@@ -150,16 +151,8 @@
 			// Detect conflicts
 			const detected: AssignmentConflict[] = [];
 
-			for (const response of responses) {
-				if (response.status < 200 || response.status >= 300) continue;
-
-				const item = allItems.find((i) => i.id === response.id);
-				if (!item) continue;
-
-				const body = response.body as GraphPagedResponse<
-					MobileAppAssignment | ConfigurationPolicyAssignment
-				>;
-				for (const assignment of body.value ?? []) {
+			for (const item of allItems) {
+				for (const assignment of currentAssignmentsMap.get(item.id) ?? []) {
 					const key = getTargetKey(assignment.target);
 					const wizardTarget = wizardTargetKeys.get(key);
 
@@ -305,6 +298,7 @@
 	<div class="panel-inset border-ember bg-ember-light mb-4 border-l-2">
 		<p class="text-ember text-sm">{loadError}</p>
 		<button
+			type="button"
 			onclick={() => {
 				hasLoaded = false;
 				detectConflicts();

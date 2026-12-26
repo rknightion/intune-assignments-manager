@@ -5,7 +5,7 @@
 	import SearchInput from '#lib/components/ui/SearchInput.svelte';
 	import Spinner from '#lib/components/ui/Spinner.svelte';
 	import Toggle from '#lib/components/ui/Toggle.svelte';
-	import { Monitor, Users, UsersRound } from 'lucide-svelte';
+	import { Monitor, Users, UsersRound, X } from 'lucide-svelte';
 	import { getGraphClient } from '#lib/stores/graph';
 	import { searchGroups } from '#lib/graph/groups';
 	import { ensureFiltersLoaded } from '#lib/stores/filter-cache';
@@ -392,7 +392,7 @@
 					<!-- Selected group chip -->
 					{#if selectedGroupId}
 						<div
-							class="bg-accent-light text-accent mb-3 inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium"
+							class="bg-accent-light text-accent mb-3 inline-flex items-center gap-1 rounded-full py-1 pr-1 pl-3 text-xs font-medium"
 						>
 							{selectedGroupName}
 							<button
@@ -401,9 +401,10 @@
 									selectedGroupId = '';
 									selectedGroupName = '';
 								}}
-								class="hover:bg-canvas-deep ml-0.5 rounded-full p-0.5"
+								class="hover:bg-canvas-deep ml-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full"
+								aria-label="Remove {selectedGroupName}"
 							>
-								&times;
+								<X size={14} />
 							</button>
 						</div>
 					{/if}
