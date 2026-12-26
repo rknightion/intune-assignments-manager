@@ -68,7 +68,7 @@
 		onclick={() => (open = !open)}
 		class={trigger
 			? undefined
-			: 'border-border bg-surface text-ink hover:bg-canvas hover:border-border-hover inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium shadow-sm transition-colors'}
+			: 'border-border-control bg-surface text-ink hover:bg-canvas hover:border-border-control-hover inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium shadow-sm transition-colors'}
 		aria-expanded={open}
 		aria-controls={panelId}
 	>

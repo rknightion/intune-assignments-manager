@@ -41,7 +41,7 @@
 		{placeholder}
 		bind:value={internal}
 		data-search-input
-		class="border-border bg-surface text-ink placeholder:text-muted focus:border-accent focus:ring-accent w-full rounded-xl border py-2.5 pr-10 pl-10 text-sm transition-colors focus:ring-1"
+		class="border-border-control hover:border-border-control-hover bg-surface text-ink placeholder:text-muted focus:border-accent focus:ring-accent w-full rounded-xl border py-2.5 pr-10 pl-10 text-sm transition-colors focus:ring-1"
 	/>
 	{#if internal}
 		<button

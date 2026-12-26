@@ -10,11 +10,15 @@ const msal = vi.hoisted(() => ({
 
 vi.mock('#lib/auth/msal', () => ({
 	getOrCreateMsalInstance: async () => ({
+		handleRedirectPromise: async () => null,
 		getActiveAccount: () => msal.active,
 		getAllAccounts: () => [],
 		setActiveAccount: () => {}
 	}),
 	signIn: async () => ({ account: msal.active, scopes: msal.scopes, accessToken: 'token' }),
+	redirectSignIn: async () => {
+		throw new Error('Unexpected redirect during a session-cache test');
+	},
 	signOut: async () => {}
 }));
 

@@ -573,7 +573,7 @@
 									<button
 										type="button"
 										class="px-3 py-2 transition-colors {statusFilter === 'all'
-											? 'bg-accent text-white'
+											? 'bg-accent text-on-accent'
 											: 'bg-surface text-ink hover:bg-canvas-deep'}"
 										onclick={() => (statusFilter = 'all')}
 									>
@@ -583,7 +583,7 @@
 										type="button"
 										class="border-border border-l px-3 py-2 transition-colors {statusFilter ===
 										'failed'
-											? 'bg-ember text-white'
+											? 'bg-ember text-on-ember'
 											: 'bg-surface text-ink hover:bg-canvas-deep'}"
 										onclick={() => (statusFilter = 'failed')}
 									>

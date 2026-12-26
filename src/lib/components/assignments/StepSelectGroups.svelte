@@ -228,7 +228,7 @@
 	<div class="mb-4 flex flex-wrap gap-2">
 		{#each selectedSpecialChips as target (target.type)}
 			<span
-				class="bg-accent inline-flex items-center gap-1 rounded-full py-1 pr-1 pl-3 text-xs font-medium text-white"
+				class="bg-accent text-on-accent inline-flex items-center gap-1 rounded-full py-1 pr-1 pl-3 text-xs font-medium"
 			>
 				{target.displayName}
 				<button
