@@ -34,8 +34,10 @@ afterEach(async () => {
 	vi.unstubAllGlobals();
 });
 
-export function graphFetch(respond: (url: URL) => Response | Promise<Response>) {
-	const fetch = vi.fn(async (url: string) => respond(new URL(url)));
+export function graphFetch(
+	respond: (url: URL, init?: RequestInit) => Response | Promise<Response>
+) {
+	const fetch = vi.fn(async (url: string, init?: RequestInit) => respond(new URL(url), init));
 	vi.stubGlobal('fetch', fetch);
 	return fetch;
 }
