@@ -122,7 +122,7 @@
 		</section>
 
 		{#if permissions.consentError}
-			<div class="border-ember/20 bg-ember-light/50 mt-4 rounded-lg border px-4 py-3">
+			<div role="alert" class="border-ember/20 bg-ember-light/50 mt-4 rounded-lg border px-4 py-3">
 				<p class="text-ember text-sm">{permissions.consentError}</p>
 			</div>
 		{/if}

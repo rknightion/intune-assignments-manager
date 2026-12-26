@@ -55,7 +55,14 @@
 				<p class="text-ink text-center text-sm font-medium">{phaseLabel}</p>
 
 				<!-- Progress bar -->
-				<div class="bg-soft h-2 w-full rounded-full">
+				<div
+					role="progressbar"
+					aria-label={phaseLabel || 'Assignment progress'}
+					aria-valuenow={progressPercent}
+					aria-valuemin={0}
+					aria-valuemax={100}
+					class="bg-soft h-2 w-full rounded-full"
+				>
 					<div
 						class="bg-accent animate-progress-pulse h-2 rounded-full transition-all duration-300"
 						style="width: {progressPercent}%"
@@ -77,7 +84,7 @@
 {:else if executionError}
 	<!-- ─── Execution Error ────────────────────────────────────────── -->
 	<div class="space-y-4">
-		<div class="panel-inset border-ember bg-ember-light border-l-2">
+		<div role="alert" class="panel-inset border-ember bg-ember-light border-l-2">
 			<div class="flex items-start gap-3">
 				<XCircle size={20} class="text-ember mt-0.5 shrink-0" />
 				<div>
@@ -96,7 +103,7 @@
 	<div class="space-y-4">
 		<!-- Summary banner -->
 		{#if summaryKind === 'allSuccess'}
-			<div class="panel-inset border-success bg-success-light border-l-2">
+			<div role="status" class="panel-inset border-success bg-success-light border-l-2">
 				<div class="flex items-center gap-3">
 					<CheckCircle size={20} class="text-success shrink-0" />
 					<p class="text-ink text-sm font-medium">
@@ -105,14 +112,14 @@
 				</div>
 			</div>
 		{:else if summaryKind === 'allError'}
-			<div class="panel-inset border-ember bg-ember-light border-l-2">
+			<div role="status" class="panel-inset border-ember bg-ember-light border-l-2">
 				<div class="flex items-center gap-3">
 					<XCircle size={20} class="text-ember shrink-0" />
 					<p class="text-ink text-sm font-medium">All assignments failed</p>
 				</div>
 			</div>
 		{:else}
-			<div class="panel-inset border-warn bg-warn-light border-l-2">
+			<div role="status" class="panel-inset border-warn bg-warn-light border-l-2">
 				<div class="flex items-center gap-3">
 					<AlertTriangle size={20} class="text-warn shrink-0" />
 					<p class="text-ink text-sm font-medium">

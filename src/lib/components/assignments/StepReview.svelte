@@ -270,7 +270,7 @@
 		<Spinner label="Checking for conflicts..." />
 	</div>
 {:else if loadError}
-	<div class="panel-inset border-ember bg-ember-light mb-4 border-l-2">
+	<div role="alert" class="panel-inset border-ember bg-ember-light mb-4 border-l-2">
 		<p class="text-ember text-sm">{loadError}</p>
 		<button
 			type="button"

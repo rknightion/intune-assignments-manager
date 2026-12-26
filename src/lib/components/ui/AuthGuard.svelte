@@ -48,10 +48,10 @@
 				{#if auth.popupBlocked}
 					<p class="text-ink mt-2 text-sm">Your browser blocked the sign-in pop-up.</p>
 				{/if}
-				{#if auth.error}
-					<p class="text-ember mt-2 text-sm">{auth.error}</p>
-				{/if}
 			</div>
+			{#if auth.error}
+				<p role="alert" class="text-ember mt-2 text-sm">{auth.error}</p>
+			{/if}
 			<div class="mt-4">
 				<Button variant="primary" size="lg" icon={LogIn} loading={auth.isSigningIn} onclick={login}>
 					{auth.popupBlocked ? 'Continue sign-in in this tab' : 'Sign in with Microsoft'}

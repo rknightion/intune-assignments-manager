@@ -67,7 +67,7 @@
 		</div>
 
 		{#if permissions.consentError}
-			<div class="bg-ember-light/50 text-ember mt-3 rounded-lg px-3 py-2 text-sm">
+			<div role="alert" class="bg-ember-light/50 text-ember mt-3 rounded-lg px-3 py-2 text-sm">
 				{permissions.consentError}
 			</div>
 		{/if}

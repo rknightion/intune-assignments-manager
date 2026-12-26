@@ -149,10 +149,10 @@
 				{#if auth.popupBlocked}
 					<p class="text-ink mt-2 text-sm">Your browser blocked the sign-in pop-up.</p>
 				{/if}
-				{#if auth.error}
-					<p class="text-ember mt-2 text-sm">{auth.error}</p>
-				{/if}
 			</div>
+			{#if auth.error}
+				<p role="alert" class="text-ember mt-2 text-sm">{auth.error}</p>
+			{/if}
 			<div class="mt-4">
 				<Button
 					icon={LogIn}

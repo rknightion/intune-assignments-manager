@@ -144,6 +144,13 @@
 
 	<!-- Results -->
 	<div class="max-h-80 overflow-y-auto p-2">
+		<p class="sr-only" role="status">
+			{visibleItems.length === 0
+				? 'No results found'
+				: query.trim() !== ''
+					? `${visibleItems.length} ${visibleItems.length === 1 ? 'result' : 'results'}`
+					: ''}
+		</p>
 		{#if visibleItems.length === 0}
 			<p class="text-muted px-3 py-6 text-center text-sm">No results found</p>
 		{:else}

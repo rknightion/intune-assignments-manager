@@ -160,7 +160,10 @@
 				<p class="text-muted text-xs">Resolving items and groups against Microsoft Graph</p>
 			</div>
 		{:else if dialogState === 'error'}
-			<div class="bg-ember-light flex flex-col items-center gap-3 rounded-lg px-6 py-8">
+			<div
+				role="alert"
+				class="bg-ember-light flex flex-col items-center gap-3 rounded-lg px-6 py-8"
+			>
 				<AlertTriangle size={32} class="text-ember" />
 				<p class="text-ember text-sm font-medium">Import Error</p>
 				<p class="text-muted text-center text-sm">{fatalError}</p>

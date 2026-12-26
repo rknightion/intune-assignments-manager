@@ -1,7 +1,13 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <script lang="ts">
-	import { X, CheckCircle, XCircle, AlertTriangle, Info } from 'lucide-svelte';
-	import type { Notification } from '#lib/stores/notifications.svelte';
+	import { onDestroy } from 'svelte';
+	import { X, CheckCircle, XCircle, AlertTriangle, Info, Pin } from 'lucide-svelte';
+	import {
+		pauseToast,
+		resumeToast,
+		setToastPersistent,
+		type Notification
+	} from '#lib/stores/notifications.svelte';
 
 	interface Props {
 		notification: Notification;
@@ -18,20 +24,87 @@
 	};
 
 	const config = $derived(iconConfig[notification.type]);
+	const role = $derived(
+		notification.type === 'error' || notification.type === 'warning' ? 'alert' : 'status'
+	);
 
+	let toastEl = $state<HTMLDivElement>();
 	let dismissed = $state(false);
+	let hovered = false;
+	let focused = false;
+	let dismissTimer: ReturnType<typeof setTimeout> | undefined;
 
-	function handleDismiss() {
-		dismissed = true;
-		setTimeout(() => onDismiss(notification.id), 150);
+	onDestroy(() => {
+		if (dismissTimer) clearTimeout(dismissTimer);
+	});
+
+	function syncPause() {
+		if (dismissed || notification.persistent) return;
+		if (hovered || focused) {
+			pauseToast(notification.id);
+		} else {
+			resumeToast(notification.id);
+		}
 	}
 
-	// Auto-dismiss countdown duration (matches store's 5000ms)
-	const duration = $derived(notification.type === 'error' ? 0 : 5000);
+	function handleTogglePin() {
+		setToastPersistent(notification.id, !notification.persistent);
+	}
+
+	function handleControlKeydown(event: KeyboardEvent) {
+		if (event.key === 'Escape') {
+			event.preventDefault();
+			event.stopPropagation();
+			handleDismiss();
+		}
+	}
+
+	function handleDismiss() {
+		if (dismissed) return;
+		dismissed = true;
+		pauseToast(notification.id);
+		dismissTimer = setTimeout(() => onDismiss(notification.id), 150);
+	}
+
+	$effect(() => {
+		const el = toastEl;
+		if (!el) return;
+
+		const onMouseEnter = () => {
+			hovered = true;
+			syncPause();
+		};
+		const onMouseLeave = () => {
+			hovered = false;
+			syncPause();
+		};
+		const onFocusIn = () => {
+			focused = true;
+			syncPause();
+		};
+		const onFocusOut = (event: FocusEvent) => {
+			if (el.contains(event.relatedTarget as Node | null)) return;
+			focused = false;
+			syncPause();
+		};
+
+		el.addEventListener('mouseenter', onMouseEnter);
+		el.addEventListener('mouseleave', onMouseLeave);
+		el.addEventListener('focusin', onFocusIn);
+		el.addEventListener('focusout', onFocusOut);
+
+		return () => {
+			el.removeEventListener('mouseenter', onMouseEnter);
+			el.removeEventListener('mouseleave', onMouseLeave);
+			el.removeEventListener('focusin', onFocusIn);
+			el.removeEventListener('focusout', onFocusOut);
+		};
+	});
 </script>
 
 <div
-	role="alert"
+	bind:this={toastEl}
+	{role}
 	class="border-border bg-surface/95 pointer-events-auto w-80 overflow-hidden rounded-xl border shadow-lg backdrop-blur-sm {dismissed
 		? 'animate-slide-out'
 		: 'animate-slide-in-right'}"
@@ -44,20 +117,40 @@
 				<p class="text-muted mt-0.5 text-xs">{notification.message}</p>
 			{/if}
 		</div>
-		<button
-			type="button"
-			onclick={handleDismiss}
-			class="text-muted hover:text-ink inline-flex size-6 shrink-0 items-center justify-center rounded-md transition-colors"
-			aria-label="Dismiss notification"
-		>
-			<X size={16} />
-		</button>
+		<div class="flex shrink-0 items-center gap-1">
+			{#if notification.durationMs > 0}
+				<button
+					type="button"
+					onclick={handleTogglePin}
+					onkeydown={handleControlKeydown}
+					aria-pressed={notification.persistent}
+					aria-label={notification.persistent ? 'Resume auto-dismiss' : 'Keep notification open'}
+					title={notification.persistent ? 'Resume auto-dismiss' : 'Keep notification open'}
+					class="focus-visible:outline-accent inline-flex size-6 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 {notification.persistent
+						? 'bg-accent-light text-accent'
+						: 'text-muted hover:text-ink'}"
+				>
+					<Pin size={14} />
+				</button>
+			{/if}
+			<button
+				type="button"
+				onclick={handleDismiss}
+				onkeydown={handleControlKeydown}
+				class="text-muted hover:text-ink focus-visible:outline-accent inline-flex size-6 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+				aria-label="Dismiss notification"
+			>
+				<X size={16} />
+			</button>
+		</div>
 	</div>
-	{#if duration > 0}
+	{#if !notification.persistent && notification.durationMs > 0}
 		<div class="bg-border h-0.5">
 			<div
 				class="bg-accent/40 h-full"
-				style="animation: countdownShrink {duration}ms linear forwards;"
+				style="animation: countdownShrink {notification.durationMs}ms linear forwards; animation-play-state: {notification.paused
+					? 'paused'
+					: 'running'};"
 			></div>
 		</div>
 	{/if}
