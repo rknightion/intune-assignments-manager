@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import AuthGuard from '#lib/components/ui/AuthGuard.svelte';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import StatCard from '#lib/components/ui/StatCard.svelte';
@@ -21,7 +22,12 @@
 	import { getAppInstallSummaries } from '#lib/graph/status';
 	import { toFriendlyMessage } from '#lib/graph/errors';
 	import { deviceConfigurationDeviceOverviewSchema } from '#lib/types/status-schemas';
-	import type { MobileApp, ConfigurationPolicy, BatchRequestItem } from '#lib/types/graph';
+	import type {
+		MobileApp,
+		ConfigurationPolicy,
+		BatchRequestItem,
+		BatchResponseItem
+	} from '#lib/types/graph';
 	import type { AppInstallSummaryRow, DeviceConfigurationDeviceOverview } from '#lib/types/status';
 
 	interface AppWithFailures {
@@ -40,6 +46,22 @@
 	let profiles = $state<ConfigurationPolicy[]>([]);
 	let failedApps = $state<AppWithFailures[]>([]);
 	let errorProfiles = $state<ProfileWithOverview[]>([]);
+	let checkedProfileCount = $state(0);
+	let unavailableProfileCount = $state(0);
+
+	const profilesErrorCardValue = $derived.by<number | string>(() => {
+		if (unavailableProfileCount === 0) return errorProfiles.length;
+		if (checkedProfileCount === 0) return 'Unavailable';
+		return `${errorProfiles.length}+`;
+	});
+
+	const profilesErrorCardDetail = $derived.by<string | undefined>(() => {
+		if (unavailableProfileCount === 0) return undefined;
+		if (checkedProfileCount === 0) {
+			return `${unavailableProfileCount} unchecked (Settings Catalog)`;
+		}
+		return `${checkedProfileCount} checked, ${unavailableProfileCount} unchecked`;
+	});
 
 	async function fetchStatus(): Promise<void> {
 		loading = true;
@@ -87,25 +109,37 @@
 					? await client.batch(profileBatchRequests, { version: 'v1.0' })
 					: [];
 
-			const profilesWithErrors: ProfileWithOverview[] = [];
+			// eslint-disable-next-line svelte/prefer-svelte-reactivity
+			const responseMap = new Map<string, BatchResponseItem>();
 			for (const response of profileResponses) {
-				if (response.status === 200) {
-					try {
-						const overview = deviceConfigurationDeviceOverviewSchema.parse(
-							response.body
-						) as DeviceConfigurationDeviceOverview;
-						if (overview.errorCount > 0 || overview.failedCount > 0) {
-							const profile = profileList.find((p) => p.id === response.id);
-							if (profile) {
-								profilesWithErrors.push({ profile, overview });
-							}
-						}
-					} catch {
-						// Skip unparseable responses
-					}
-				}
-				// 404 = not a legacy profile, silently skip
+				responseMap.set(response.id, response);
 			}
+
+			const profilesWithErrors: ProfileWithOverview[] = [];
+			let checkedCount = 0;
+			let unavailableCount = 0;
+
+			for (const profile of profileList) {
+				const response = responseMap.get(profile.id);
+				if (response?.status !== 200) {
+					unavailableCount++;
+					continue;
+				}
+				try {
+					const overview = deviceConfigurationDeviceOverviewSchema.parse(
+						response.body
+					) as DeviceConfigurationDeviceOverview;
+					checkedCount++;
+					if (overview.errorCount > 0 || overview.failedCount > 0) {
+						profilesWithErrors.push({ profile, overview });
+					}
+				} catch {
+					unavailableCount++;
+				}
+			}
+
+			checkedProfileCount = checkedCount;
+			unavailableProfileCount = unavailableCount;
 			errorProfiles = profilesWithErrors.sort(
 				(a, b) =>
 					b.overview.errorCount +
@@ -120,7 +154,7 @@
 	}
 
 	$effect(() => {
-		fetchStatus();
+		untrack(fetchStatus);
 	});
 </script>
 
@@ -178,7 +212,12 @@
 				<StatCard label="Total Apps" value={apps.length} icon={AppWindow} />
 				<StatCard label="Apps with Failures" value={failedApps.length} icon={AlertTriangle} />
 				<StatCard label="Total Profiles" value={profiles.length} icon={Settings} />
-				<StatCard label="Profiles with Errors" value={errorProfiles.length} icon={AlertTriangle} />
+				<StatCard
+					label="Profiles with Errors"
+					value={profilesErrorCardValue}
+					detail={profilesErrorCardDetail}
+					icon={AlertTriangle}
+				/>
 			</div>
 
 			<!-- Apps with Failed Installations -->
@@ -221,13 +260,48 @@
 			<!-- Profiles with Deployment Errors -->
 			<section>
 				<h2 class="text-ink mb-3 text-lg font-semibold">Profiles with Deployment Errors</h2>
-				{#if errorProfiles.length === 0}
+				{#if unavailableProfileCount > 0 && checkedProfileCount === 0}
+					<EmptyState
+						icon={AlertTriangle}
+						title="Profile status unavailable"
+						description="Deployment status is unavailable for Settings Catalog profiles ({unavailableProfileCount} unchecked {unavailableProfileCount ===
+						1
+							? 'profile'
+							: 'profiles'})."
+					/>
+				{:else if errorProfiles.length === 0 && unavailableProfileCount > 0}
+					<EmptyState
+						icon={AlertTriangle}
+						title="No errors in checked profiles"
+						description="No errors found across {checkedProfileCount} checked {checkedProfileCount ===
+						1
+							? 'profile'
+							: 'profiles'}. Status is unavailable for {unavailableProfileCount} unchecked {unavailableProfileCount ===
+						1
+							? 'profile'
+							: 'profiles'} (Settings Catalog profiles do not expose deployment status in Microsoft Graph)."
+					/>
+				{:else if errorProfiles.length === 0}
 					<EmptyState
 						icon={CheckCircle}
 						title="All profiles are deploying successfully"
 						description="No configuration profiles have deployment errors."
 					/>
 				{:else}
+					{#if unavailableProfileCount > 0}
+						<div
+							class="panel-inset border-warn bg-warn-light mb-4 flex items-start gap-2 border-l-2"
+						>
+							<AlertTriangle size={16} class="text-warn mt-0.5 shrink-0" />
+							<p class="text-ink text-sm">
+								Status is unavailable for {unavailableProfileCount} unchecked {unavailableProfileCount ===
+								1
+									? 'profile'
+									: 'profiles'} (Settings Catalog profiles do not expose deployment status in Microsoft
+								Graph). Checked {checkedProfileCount} of {profiles.length}.
+							</p>
+						</div>
+					{/if}
 					<div class="panel overflow-hidden p-0">
 						<div class="border-border border-b px-4 py-2.5">
 							<p class="text-muted text-xs font-medium tracking-wide uppercase">

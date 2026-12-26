@@ -5,13 +5,16 @@
 	interface Props {
 		label: string;
 		value: number | string;
+		detail?: string;
 		// eslint-disable-next-line @typescript-eslint/no-explicit-any
 		icon: any;
 	}
 
-	const { label, value, icon: Icon }: Props = $props();
+	const { label, value, detail, icon: Icon }: Props = $props();
 
 	let displayValue = $state('0');
+
+	const isLongValue = $derived(typeof value === 'string' && value.length > 6);
 
 	$effect(() => {
 		if (!browser || typeof value !== 'number' || value === 0) {
@@ -40,8 +43,17 @@
 	<div class="bg-accent-light flex h-12 w-12 shrink-0 items-center justify-center rounded-xl">
 		<Icon size={22} class="text-accent" />
 	</div>
-	<div>
-		<p class="text-ink text-3xl leading-[1.1] font-semibold tabular-nums">{displayValue}</p>
+	<div class="min-w-0">
+		<p
+			class="text-ink leading-[1.1] font-semibold tabular-nums {isLongValue
+				? 'text-2xl'
+				: 'text-3xl'}"
+		>
+			{displayValue}
+		</p>
 		<p class="text-ink-faint mt-1 text-sm">{label}</p>
+		{#if detail}
+			<p class="text-muted mt-0.5 text-xs">{detail}</p>
+		{/if}
 	</div>
 </div>
