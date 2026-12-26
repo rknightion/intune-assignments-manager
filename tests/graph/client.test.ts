@@ -225,6 +225,37 @@ describe('createGraphClient contract', () => {
 		expect(fetchSpy).toHaveBeenCalledTimes(1);
 	});
 
+	it.each([
+		['GET', 3],
+		['POST', 1]
+	] as const)(
+		'limits in-flight chunks to the expected peak when the final item is %s',
+		async (method, expectedPeak) => {
+			const requests: BatchRequestItem[] = Array.from({ length: 100 }, (_, i) => ({
+				id: String(i),
+				method: i === 99 ? method : 'GET',
+				url: `/items/${i}`
+			}));
+			let active = 0;
+			let peak = 0;
+			globalThis.fetch = async (_url, init) => {
+				const chunk = (JSON.parse(String(init?.body)) as { requests: BatchRequestItem[] }).requests;
+				expect(chunk.length).toBeLessThanOrEqual(20);
+				peak = Math.max(peak, ++active);
+				await new Promise((resolve) => setTimeout(resolve, 1));
+				active--;
+				return jsonResponse({ responses: chunk.map(({ id }) => ({ id, status: 200 })) });
+			};
+			const client = createGraphClient(async () => 'token-batch');
+			const result = client.batch(requests);
+			await vi.runAllTimersAsync();
+			expect((await result).map(({ id }) => id).sort()).toEqual(
+				requests.map(({ id }) => id).sort()
+			);
+			expect(peak).toBe(expectedPeak);
+		}
+	);
+
 	it('auto-chunks batch requests at 20 items and retries per-item 429 responses', async () => {
 		const requests: BatchRequestItem[] = Array.from({ length: 25 }, (_, i) => ({
 			id: `item-${i}`,
