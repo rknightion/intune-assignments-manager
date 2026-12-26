@@ -85,6 +85,51 @@ describe('executeBulkDeviceActions contract', () => {
 		vi.restoreAllMocks();
 	});
 
+	it.each([
+		[403, 1],
+		[429, 3]
+	])('keeps a whole-batch %i rejection for each device', async (status, attempts) => {
+		const send = vi.fn(async () => jsonResponse({ error: { message: 'Batch rejected' } }, status));
+		globalThis.fetch = send;
+		const running = executeBulkDeviceActions(
+			createGraphClient(async () => 'fixture'),
+			['a', 'b'].map((id) => ({ id, deviceName: 'Fixture' })),
+			'syncDevice'
+		);
+		await vi.runAllTimersAsync();
+		const progress = await running;
+		expect(send).toHaveBeenCalledTimes(attempts);
+		expect(progress.failed).toBe(2);
+		expect(progress.results.map((r) => [r.deviceId, r.error, !!r.unconfirmed])).toEqual([
+			['a', 'Batch rejected', false],
+			['b', 'Batch rejected', false]
+		]);
+	});
+
+	it.each(['disconnect', 'server error'])(
+		'does not reuse an earlier rejection after a redispatched batch encounters a %s',
+		async (failure) => {
+			const send = vi
+				.fn<typeof fetch>()
+				.mockResolvedValueOnce(jsonResponse({ error: { message: 'Rejected' } }, 401))
+				.mockImplementation(async () => {
+					if (failure === 'disconnect') throw new Error('Interrupted');
+					return jsonResponse({ error: { message: 'Unavailable' } }, 503);
+				});
+			globalThis.fetch = send;
+			const running = executeBulkDeviceActions(
+				createGraphClient(async () => 'fixture'),
+				[{ id: 'd', deviceName: 'Fixture' }],
+				'syncDevice'
+			);
+			await vi.runAllTimersAsync();
+			const progress = await running;
+			expect(send).toHaveBeenCalledTimes(2);
+			expect(progress.failed).toBe(0);
+			expect(progress.results[0].unconfirmed).toBe(true);
+		}
+	);
+
 	it('counts an action rejected before dispatch as a retryable failure', async () => {
 		const send = vi.fn<typeof fetch>();
 		globalThis.fetch = send;
