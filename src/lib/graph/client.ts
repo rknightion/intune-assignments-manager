@@ -202,21 +202,7 @@ export function createGraphClient(getAccessToken: () => Promise<string>): GraphC
 
 		while (nextLink && pageCount < maxPages) {
 			assertGraphUrl(nextLink);
-			const token = await getAccessToken();
-			const response = await fetch(nextLink, {
-				redirect: 'error',
-				headers: {
-					Authorization: `Bearer ${token}`,
-					ConsistencyLevel: 'eventual'
-				}
-			});
-
-			if (!response.ok) {
-				const requestId = response.headers.get('x-ms-request-id') ?? undefined;
-				throw await parseGraphError(response, requestId);
-			}
-
-			const page = (await response.json()) as GraphPagedResponse<T>;
+			const page: GraphPagedResponse<T> = await request(nextLink);
 			items.push(...page.value);
 			nextLink = page['@odata.nextLink'];
 			pageCount++;
@@ -256,7 +242,7 @@ export function createGraphClient(getAccessToken: () => Promise<string>): GraphC
 						const original = chunk.find((r) => r.id === item.id);
 						if (original) {
 							retryItems.push(original);
-							const retryAfter = parseInt(item.headers?.['Retry-After'] ?? '5', 10);
+							const retryAfter = parseInt(new Headers(item.headers).get('Retry-After') ?? '5', 10);
 							maxRetryAfter = Math.max(maxRetryAfter, Number.isNaN(retryAfter) ? 5 : retryAfter);
 						}
 					} else {

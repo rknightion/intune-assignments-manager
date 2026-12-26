@@ -91,7 +91,7 @@ The method:
 
 1. Makes an initial `request<GraphPagedResponse<T>>()` call
 2. Collects items from the `value` array
-3. If `@odata.nextLink` is present, checks that it points to `https://graph.microsoft.com` and fetches the next page directly (raw `fetch` with auth header)
+3. If `@odata.nextLink` is present, checks that it points to `https://graph.microsoft.com` and uses `request` for the next page so the same 429 and 401 retries apply
 4. Repeats until there are no more pages or `maxPages` is reached
 
 > [!TIP]
@@ -138,7 +138,7 @@ for (const response of responses) {
 **429 handling in batch responses**: Individual items within a batch can return 429. The client:
 
 1. Collects all 429 items from the batch response
-2. Waits for the longest `Retry-After` value among them
+2. Waits for the longest `Retry-After` value among them, ignoring case in header names
 3. Re-submits only the failed items in a new batch
 4. Repeats up to 3 times total
 5. Any items still rate-limited after all retries are returned with a synthetic 429 response and error body
