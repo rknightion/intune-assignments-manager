@@ -123,6 +123,9 @@
 		return groups;
 	});
 
+	const visibleItems = $derived(Object.values(groupedItems).flat());
+	const selectedItem = $derived(visibleItems[selectedIndex]);
+
 	function executeItem(item: CommandItem) {
 		commandPalette.close();
 		dialogEl?.close();
@@ -130,17 +133,15 @@
 	}
 
 	function handleKeydown(e: KeyboardEvent) {
-		if (e.key === 'ArrowDown' && filteredItems.length > 0) {
+		if (e.key === 'ArrowDown' && visibleItems.length > 0) {
 			e.preventDefault();
-			selectedIndex = Math.min(selectedIndex + 1, filteredItems.length - 1);
+			selectedIndex = Math.min(selectedIndex + 1, visibleItems.length - 1);
 		} else if (e.key === 'ArrowUp') {
 			e.preventDefault();
 			selectedIndex = Math.max(selectedIndex - 1, 0);
 		} else if (e.key === 'Enter') {
 			e.preventDefault();
-			if (filteredItems[selectedIndex]) {
-				executeItem(filteredItems[selectedIndex]);
-			}
+			if (selectedItem) executeItem(selectedItem);
 		}
 	}
 
@@ -186,25 +187,23 @@
 
 	<!-- Results -->
 	<div class="max-h-80 overflow-y-auto p-2">
-		{#if filteredItems.length === 0}
+		{#if visibleItems.length === 0}
 			<p class="text-muted px-3 py-6 text-center text-sm">No results found</p>
 		{:else}
-			{@const flatIndex = { current: 0 }}
 			{#each Object.entries(groupedItems) as [group, items] (group)}
 				<div class="mb-1">
 					<p class="text-muted px-3 py-1.5 text-xs font-medium">{group}</p>
 					{#each items as item (item.id)}
-						{@const idx = flatIndex.current++}
 						{@const Icon = item.icon}
 						<button
 							type="button"
 							onclick={() => executeItem(item)}
-							class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors {idx ===
-							selectedIndex
+							class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors {item ===
+							selectedItem
 								? 'bg-accent text-on-accent'
 								: 'text-ink hover:bg-canvas'}"
 						>
-							<Icon size={16} class={idx === selectedIndex ? 'text-on-accent' : 'text-muted'} />
+							<Icon size={16} class={item === selectedItem ? 'text-on-accent' : 'text-muted'} />
 							{item.label}
 						</button>
 					{/each}
