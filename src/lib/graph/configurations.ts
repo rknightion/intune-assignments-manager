@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import type { GraphClient } from './client';
-import type {
-	ConfigurationPolicy,
-	ConfigurationPolicyAssignment,
-	GraphPagedResponse
-} from '#lib/types/graph';
+import { fetchAssignments, type GraphClient } from './client';
+import type { ConfigurationPolicy, ConfigurationPolicyAssignment } from '#lib/types/graph';
 import { configurationPolicySchema, configurationPolicyAssignmentSchema } from '#lib/types/schemas';
 
 // ─── Types ──────────────────────────────────────────────────────────
@@ -60,11 +56,12 @@ export async function getConfigAssignments(
 	client: GraphClient,
 	policyId: string
 ): Promise<ConfigurationPolicyAssignment[]> {
-	const response = await client.request<GraphPagedResponse<ConfigurationPolicyAssignment>>(
+	const response = await fetchAssignments<ConfigurationPolicyAssignment>(
+		client,
 		`/deviceManagement/configurationPolicies/${policyId}/assignments`
 	);
 
-	return response.value.map(
+	return response.map(
 		(item) => configurationPolicyAssignmentSchema.parse(item) as ConfigurationPolicyAssignment
 	);
 }

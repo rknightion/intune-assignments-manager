@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import type { GraphClient } from './client';
-import type { GraphPagedResponse } from '#lib/types/graph';
+import { fetchAssignments, type GraphClient } from './client';
 import type {
 	DeviceManagementScript,
 	DeviceManagementScriptAssignment,
@@ -39,11 +38,12 @@ export async function getScriptAssignments(
 	client: GraphClient,
 	scriptId: string
 ): Promise<DeviceManagementScriptAssignment[]> {
-	const response = await client.request<GraphPagedResponse<DeviceManagementScriptAssignment>>(
+	const response = await fetchAssignments<DeviceManagementScriptAssignment>(
+		client,
 		`/deviceManagement/deviceManagementScripts/${scriptId}/assignments`
 	);
 
-	return response.value.map(
+	return response.map(
 		(item) => deviceManagementScriptAssignmentSchema.parse(item) as DeviceManagementScriptAssignment
 	);
 }

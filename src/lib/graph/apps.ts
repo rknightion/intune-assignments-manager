@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import type { GraphClient } from './client';
-import type { MobileApp, MobileAppAssignment, GraphPagedResponse } from '#lib/types/graph';
+import { fetchAssignments, type GraphClient } from './client';
+import type { MobileApp, MobileAppAssignment } from '#lib/types/graph';
 import { mobileAppSchema, mobileAppAssignmentSchema } from '#lib/types/schemas';
 
 // ─── Types ──────────────────────────────────────────────────────────
@@ -56,11 +56,12 @@ export async function getAppAssignments(
 	client: GraphClient,
 	appId: string
 ): Promise<MobileAppAssignment[]> {
-	const response = await client.request<GraphPagedResponse<MobileAppAssignment>>(
+	const response = await fetchAssignments<MobileAppAssignment>(
+		client,
 		`/deviceAppManagement/mobileApps/${appId}/assignments`
 	);
 
-	return response.value.map((item) => mobileAppAssignmentSchema.parse(item) as MobileAppAssignment);
+	return response.map((item) => mobileAppAssignmentSchema.parse(item) as MobileAppAssignment);
 }
 
 export async function assignApp(

@@ -146,16 +146,17 @@ describe('executeBulkAssignment contract', () => {
 			`/deviceManagement/deviceConfigurations/${UPDATE_RING_ID}/assign`
 		);
 
-		// Remediation: deviceHealthScriptAssignments with runRemediationScript: true
+		// Only new targets opt into remediation by default.
 		const remediationPost = applyById.get(REMEDIATION_ID);
 		expect(remediationPost?.url).toBe(
 			`/deviceManagement/deviceHealthScripts/${REMEDIATION_ID}/assign`
 		);
 		const remBody = remediationPost?.body as {
-			deviceHealthScriptAssignments: Array<{ runRemediationScript: boolean }>;
+			deviceHealthScriptAssignments: Array<{ runRemediationScript?: boolean }>;
 		};
 		expect(remBody.deviceHealthScriptAssignments).toHaveLength(2);
-		expect(remBody.deviceHealthScriptAssignments.every((a) => a.runRemediationScript)).toBe(true);
+		expect(remBody.deviceHealthScriptAssignments[0]).not.toHaveProperty('runRemediationScript');
+		expect(remBody.deviceHealthScriptAssignments[1].runRemediationScript).toBe(true);
 
 		// Script: deviceManagementScriptAssignments
 		const scriptPost = applyById.get(SCRIPT_ID);
@@ -168,6 +169,103 @@ describe('executeBulkAssignment contract', () => {
 		expect(progressEvents.map((p) => p.phase)).toContain('fetching');
 		expect(progressEvents.map((p) => p.phase)).toContain('merging');
 		expect(progressEvents.map((p) => p.phase)).toContain('applying');
+	});
+
+	it.each([
+		['app', 'mobileApps', 'mobileAppAssignments'],
+		['profile', 'configurationPolicies', 'assignments'],
+		['security', 'configurationPolicies', 'assignments'],
+		['compliance', 'deviceCompliancePolicies', 'assignments'],
+		['updateRing', 'deviceConfigurations', 'assignments'],
+		['remediation', 'deviceHealthScripts', 'deviceHealthScriptAssignments'],
+		['script', 'deviceManagementScripts', 'deviceManagementScriptAssignments']
+	] as const)(
+		'resubmits both pages for %s and preserves target metadata',
+		async (kind, collection, field) => {
+			const settings = { notifications: 'showAll' };
+			const runSchedule = { interval: 3, useUtc: true };
+			const metadata =
+				kind === 'app'
+					? { settings }
+					: kind === 'remediation'
+						? { runRemediationScript: false, runSchedule }
+						: {};
+			const first = { ...fixtures.appAssignments.value[0], ...metadata };
+			const second = fixtures.appAssignments.value[1];
+			const link = 'https://graph.microsoft.com/beta/next';
+			const page = { value: [first], '@odata.nextLink': link };
+			let posted: unknown;
+			let capped = false;
+			globalThis.fetch = async (url, init) => {
+				if (String(url) === link) return jsonResponse(capped ? page : { value: [second] });
+				if (String(url).endsWith(`/${collection}/item/assignments`)) return jsonResponse(page);
+				if (!String(url).endsWith('/$batch')) return jsonResponse({}, 404);
+				const [req] = (JSON.parse(String(init?.body)) as { requests: BatchRequestItem[] }).requests;
+				if (req.method === 'POST') posted = req.body;
+				return jsonResponse({ responses: [{ id: req.id, status: 200, body: page }] });
+			};
+			const run = () =>
+				executeBulkAssignment({
+					client: createGraphClient(async () => 'token'),
+					items: [{ kind, id: 'item', displayName: kind }],
+					groups: [{ type: 'group', groupId: GROUP_EXISTING, displayName: 'Existing' }],
+					exclusionGroups: [],
+					intent: 'required',
+					filter: null,
+					conflicts: [],
+					replaceMode: false,
+					replaceConfig: { appIntents: [], policyInclusions: false, policyExclusions: false }
+				});
+			expect((await run()).totalSuccess).toBe(1);
+			expect(posted).toMatchObject({
+				[field]: [{ target: first.target, ...metadata }, { target: second.target }]
+			});
+			posted = undefined;
+			capped = true;
+			expect((await run()).totalError).toBe(1);
+			expect(posted).toBeUndefined();
+		}
+	);
+
+	it.each([
+		{ scenario: 'missing body', body: undefined },
+		{ scenario: 'missing collection', body: {} },
+		{ scenario: 'non-array collection', body: { value: {} } },
+		{ scenario: 'invalid assignment', body: { value: [null] } }
+	])('refuses replacement ($scenario) but accepts an empty list', async ({ body }) => {
+		const posted: string[] = [];
+		globalThis.fetch = async (_url, init) => {
+			const { requests } = JSON.parse(String(init?.body)) as { requests: BatchRequestItem[] };
+			if (requests[0].method === 'GET') {
+				return jsonResponse({
+					responses: [
+						{ id: APP_ID, status: 200, body },
+						{ id: PROFILE_ID, status: 200, body: { value: [] } }
+					]
+				});
+			}
+			posted.push(...requests.map((r) => r.id));
+			return jsonResponse({ responses: requests.map(({ id }) => ({ id, status: 204 })) });
+		};
+		const result = await executeBulkAssignment({
+			client: createGraphClient(async () => 'token'),
+			items: [
+				{ kind: 'app', id: APP_ID, displayName: 'Invalid' },
+				{ kind: 'profile', id: PROFILE_ID, displayName: 'Empty' }
+			],
+			groups: [{ type: 'group', groupId: GROUP_NEW, displayName: 'New' }],
+			exclusionGroups: [],
+			intent: 'required',
+			filter: null,
+			conflicts: [],
+			replaceMode: false,
+			replaceConfig: { appIntents: [], policyInclusions: false, policyExclusions: false }
+		});
+		expect(posted).toEqual([PROFILE_ID]);
+		expect(result.results).toContainEqual(
+			expect.objectContaining({ itemId: APP_ID, status: 'error' })
+		);
+		expect(result.totalSuccess).toBe(1);
 	});
 
 	it('never POSTs /assign when Phase A fetch fails or is omitted from batch response', async () => {
@@ -384,8 +482,9 @@ describe('executeBulkAssignment contract', () => {
 		]);
 	});
 
-	it('retries Phase C 5xx errors with exponential backoff and fails permanent 4xx immediately', async () => {
+	it('retries Phase C 5xx with backoff but never repeats a 4xx or an unconfirmed write', async () => {
 		let applyAttempt = 0;
+		const posted: string[] = [];
 
 		const fetchSpy = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
 			const payload = JSON.parse(String(init?.body)) as { requests: BatchRequestItem[] };
@@ -393,23 +492,27 @@ describe('executeBulkAssignment contract', () => {
 				return jsonResponse({
 					responses: [
 						{ id: APP_ID, status: 200, body: fixtures.appAssignments },
-						{ id: PROFILE_ID, status: 200, body: fixtures.profileAssignments }
+						{ id: PROFILE_ID, status: 200, body: fixtures.profileAssignments },
+						{ id: SCRIPT_ID, status: 200, body: fixtures.scriptAssignments }
 					]
 				});
 			}
 
+			posted.push(...payload.requests.map((r) => r.id));
 			applyAttempt++;
 			return jsonResponse({
-				responses: payload.requests.map((req) => {
-					if (req.id === PROFILE_ID) {
-						return { id: req.id, status: 400, body: fixtures.errors.badRequest };
-					}
-					// Fail first two attempts with 503, succeed on third (attempt === 2)
-					if (applyAttempt < 3) {
-						return { id: req.id, status: 503, body: fixtures.errors.serverError };
-					}
-					return { id: req.id, status: 204, body: null };
-				})
+				responses: payload.requests
+					.filter((req) => req.id !== SCRIPT_ID)
+					.map((req) => {
+						if (req.id === PROFILE_ID) {
+							return { id: req.id, status: 400, body: fixtures.errors.badRequest };
+						}
+						// Fail first two attempts with 503, succeed on third (attempt === 2)
+						if (applyAttempt < 3) {
+							return { id: req.id, status: 503, body: fixtures.errors.serverError };
+						}
+						return { id: req.id, status: 204, body: null };
+					})
 			});
 		});
 		globalThis.fetch = fetchSpy as unknown as typeof fetch;
@@ -419,7 +522,8 @@ describe('executeBulkAssignment contract', () => {
 			client,
 			items: [
 				{ kind: 'app', id: APP_ID, displayName: 'Retry App' },
-				{ kind: 'profile', id: PROFILE_ID, displayName: 'Bad Profile' }
+				{ kind: 'profile', id: PROFILE_ID, displayName: 'Bad Profile' },
+				{ kind: 'script', id: SCRIPT_ID, displayName: 'Missing response' }
 			],
 			groups: [{ type: 'group', groupId: GROUP_NEW, displayName: 'New Group' }],
 			exclusionGroups: [],
@@ -436,8 +540,12 @@ describe('executeBulkAssignment contract', () => {
 		const result = await promise;
 
 		expect(applyAttempt).toBe(3);
+		expect(posted.filter((id) => id === SCRIPT_ID)).toEqual([SCRIPT_ID]);
+		expect(result.results.filter((r) => r.itemId === SCRIPT_ID)).toMatchObject([
+			{ status: 'error', error: expect.stringMatching(/unknown outcome/i) }
+		]);
 		expect(result.totalSuccess).toBe(1);
-		expect(result.totalError).toBe(1);
+		expect(result.totalError).toBe(2);
 		expect(result.results.find((r) => r.itemId === APP_ID)?.status).toBe('success');
 		expect(result.results.find((r) => r.itemId === PROFILE_ID)).toMatchObject({
 			status: 'error',
