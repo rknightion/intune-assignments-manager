@@ -155,7 +155,8 @@ export function createGraphClient(getAccessToken: () => Promise<string>): GraphC
 	async function request<T>(
 		path: string,
 		options?: RequestOptions,
-		onDispatch?: () => void
+		onDispatch?: () => void,
+		onRejection?: (error: GraphApiError) => void
 	): Promise<T> {
 		const { method = 'GET', body, headers: extraHeaders, params, version } = options ?? {};
 		let lastError: GraphApiError | null = null;
@@ -192,6 +193,11 @@ export function createGraphClient(getAccessToken: () => Promise<string>): GraphC
 
 			const requestId = response.headers.get('x-ms-request-id') ?? undefined;
 			const error = await parseGraphError(response, requestId);
+			// Only explicit request rejections establish that no batch item ran.
+			// In particular, a timeout or server error is not safe to replay.
+			if ([400, 401, 403, 404, 405, 413, 415, 422, 429].includes(error.status)) {
+				onRejection?.(error);
+			}
 
 			if (error instanceof RateLimitError && attempt < MAX_RETRIES - 1) {
 				await sleep(error.retryAfterSeconds * 1000, options?.signal);
@@ -246,12 +252,12 @@ export function createGraphClient(getAccessToken: () => Promise<string>): GraphC
 		batchOptions?: BatchOptions
 	): Promise<BatchResponseItem[]> {
 		const allResponses: BatchResponseItem[] = [];
-		// A throttled write is a confirmed rejection until its retry actually leaves the client.
-		const throttled = new Map<string, BatchResponseItem>();
+		// A rejection is definitive only until the next dispatch of that item.
+		const rejected = new Map<string, BatchResponseItem>();
 		const unsent = batchOptions?.onUnsent ? new Set(requests.map((r) => r.id)) : undefined;
 		function partialResponses() {
 			if (unsent) batchOptions?.onUnsent?.(unsent);
-			return [...allResponses, ...throttled.values()];
+			return [...allResponses, ...rejected.values()];
 		}
 		const concurrency = requests.every((r) => r.method === 'GET') ? MAX_READ_CHUNKS : 1;
 		let pendingRequests = [...requests];
@@ -283,8 +289,13 @@ export function createGraphClient(getAccessToken: () => Promise<string>): GraphC
 								() => {
 									for (const item of chunk) {
 										unsent?.delete(item.id);
-										throttled.delete(item.id);
+										rejected.delete(item.id);
 									}
+								},
+								({ status, code, message }) => {
+									if (!batchOptions?.returnPartial) return;
+									const body = { error: { code, message } };
+									for (const { id } of chunk) rejected.set(id, { id, status, body });
 								}
 							)
 						)
@@ -302,7 +313,7 @@ export function createGraphClient(getAccessToken: () => Promise<string>): GraphC
 						if (item.status === 429 && !batchOptions?.signal?.aborted) {
 							const original = chunk.find((r) => r.id === item.id);
 							if (original) {
-								throttled.set(item.id, item);
+								rejected.set(item.id, item);
 								retryItems.push(original);
 								const retryAfter = parseInt(
 									new Headers(item.headers).get('Retry-After') ?? '5',
