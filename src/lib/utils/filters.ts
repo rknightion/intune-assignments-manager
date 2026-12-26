@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import type { IconComponent } from '#lib/types/ui';
 import { Monitor, Smartphone, TabletSmartphone, Globe } from 'lucide-svelte';
 import type { MobileApp, ConfigurationPolicy } from '#lib/types/graph';
 import type { DeviceCompliancePolicy } from '#lib/types/compliance';
@@ -16,8 +17,7 @@ export type AssignmentStatus = 'all' | 'assigned' | 'unassigned';
 export interface FilterOption {
 	id: string;
 	label: string;
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	icon?: any;
+	icon?: IconComponent;
 }
 
 // ─── App Platform Filter Options ────────────────────────────────────

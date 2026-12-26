@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <script lang="ts">
 	import Badge from '#lib/components/ui/Badge.svelte';
+	import type { IconComponent } from '#lib/types/ui';
 	import { Monitor, Users, UsersRound, UserMinus, Pencil, Trash2 } from 'lucide-svelte';
 
 	interface Props {
@@ -46,8 +47,11 @@
 		}
 	}
 
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	function getTargetIcon(type: string): { icon: any; bgClass: string; textClass: string } {
+	function getTargetIcon(type: string): {
+		icon: IconComponent;
+		bgClass: string;
+		textClass: string;
+	} {
 		switch (type) {
 			case '#microsoft.graph.allDevicesAssignmentTarget':
 				return { icon: Monitor, bgClass: 'bg-accent-light', textClass: 'text-accent' };

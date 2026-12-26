@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import type { IconComponent } from '#lib/types/ui';
 import { RefreshCw, Star, ShieldCheck, Cpu } from 'lucide-svelte';
 import type { UpdateCategory } from '#lib/types/updates';
 
@@ -8,8 +9,7 @@ import type { UpdateCategory } from '#lib/types/updates';
 export interface UpdateCategoryInfo {
 	label: string;
 	description: string;
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	icon: any;
+	icon: IconComponent;
 }
 
 // ─── Category Info ──────────────────────────────────────────────────
