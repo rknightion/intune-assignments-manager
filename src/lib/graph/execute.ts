@@ -445,7 +445,7 @@ async function applyAssignments(
 
 	for (let attempt = 0; attempt <= MAX_APPLY_RETRIES; attempt++) {
 		const batchRequests = pending.map((p) => p.request);
-		const responses = await client.batch(batchRequests);
+		const responses = await client.batch(batchRequests, { returnPartial: true }).catch(() => []);
 
 		// Index pending items by id
 		const pendingById = new Map(pending.map((p) => [p.item.id, p]));
@@ -501,6 +501,7 @@ async function applyAssignments(
 				itemName: item.displayName,
 				itemKind: item.kind,
 				status: 'error',
+				unconfirmed: true,
 				error: 'Unknown outcome: no apply response received. Check assignments before retrying.'
 			});
 			completed++;
