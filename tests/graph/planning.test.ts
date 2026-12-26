@@ -85,6 +85,51 @@ describe('executeBulkDeviceActions contract', () => {
 		vi.restoreAllMocks();
 	});
 
+	it.each([false, true])(
+		'preserves throttling only until the retry is dispatched (redispatched: %s)',
+		async (redispatched) => {
+			const controller = new AbortController();
+			const send = vi.fn(async () => {
+				if (send.mock.calls.length === 1)
+					return jsonResponse({
+						responses: [
+							{
+								id: 'd',
+								status: 429,
+								headers: { 'Retry-After': '5' },
+								body: { error: { message: 'Slow down' } }
+							}
+						]
+					});
+				controller.abort();
+				throw new Error('Response interrupted');
+			});
+			globalThis.fetch = send;
+			const running = executeBulkDeviceActions(
+				createGraphClient(async () => 'fixture'),
+				[{ id: 'd', deviceName: 'Fixture' }],
+				'syncDevice',
+				undefined,
+				controller.signal
+			);
+			await vi.advanceTimersByTimeAsync(1000);
+			expect(send).toHaveBeenCalledTimes(1);
+			if (redispatched) await vi.advanceTimersByTimeAsync(4000);
+			else controller.abort();
+			const progress = await running;
+			expect(send).toHaveBeenCalledTimes(redispatched ? 2 : 1);
+			const [result] = progress.results;
+			if (redispatched) {
+				expect(result.unconfirmed).toBe(true);
+				expect(progress.failed).toBe(0);
+			} else {
+				expect(result).toMatchObject({ deviceId: 'd', status: 'error', error: 'Slow down' });
+				expect(result.unconfirmed).not.toBe(true);
+				expect(progress.failed).toBe(1);
+			}
+		}
+	);
+
 	it.each([503, 429])('stops after cancellation during a batch with a %i retry', async (status) => {
 		const controller = new AbortController();
 		const devices = Array.from({ length: 21 }, (_, i) => ({

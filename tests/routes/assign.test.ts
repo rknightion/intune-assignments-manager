@@ -16,11 +16,22 @@ function applyButton() {
 	)!;
 }
 
-async function review(batch: (requests: BatchRequestItem[]) => Promise<Response>, replace = false) {
+async function review(
+	batch: (requests: BatchRequestItem[]) => Promise<Response>,
+	replace = false,
+	ringCount = 1
+) {
 	vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
 		const path = new URL(url).pathname;
 		if (path.endsWith('$batch')) return batch(JSON.parse(String(init.body)).requests);
 		if (path.endsWith('/assignmentFilters')) return Response.json({ value: [] });
+		if (ringCount > 1 && path.endsWith('/deviceConfigurations'))
+			return Response.json({
+				value: Array.from({ length: ringCount }, (_, i) => ({
+					id: `u${i}`,
+					displayName: `Fixture ring ${i}`
+				}))
+			});
 		for (const [collection, id, displayName] of [
 			['deviceManagementScripts', 's', 'Fixture script'],
 			['deviceHealthScripts', 'r', 'Fixture remediation'],
@@ -35,8 +46,12 @@ async function review(batch: (requests: BatchRequestItem[]) => Promise<Response>
 	await settleRoute();
 	clickButton('Update Rings');
 	await settleRoute();
-	document.querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
-	await settleRoute();
+	const rings = document.querySelectorAll<HTMLInputElement>('input[type=checkbox]');
+	expect(rings).toHaveLength(ringCount);
+	for (const ring of rings) {
+		ring.click();
+		await settleRoute();
+	}
 	clickButton('Next');
 	await settleRoute();
 	const devices = [...document.querySelectorAll('label')].find((l) =>
@@ -88,6 +103,41 @@ it.each([false, true])(
 		);
 	}
 );
+
+it('retries only the unsent last item when the second of three write chunks disconnects', async () => {
+	const posts: string[][] = [];
+	await review(
+		async (requests) => {
+			if (requests[0].method === 'POST') {
+				posts.push(requests.map((r) => r.id));
+				if (posts.length === 2) throw new Error('Disconnected');
+			}
+			return Response.json({
+				responses: requests.map(({ id, method }) => ({
+					id,
+					status: method === 'GET' ? 200 : 204,
+					body: { value: [] }
+				}))
+			});
+		},
+		false,
+		39
+	);
+	applyButton().click();
+	await settleRoute();
+	const confirm = [...document.querySelectorAll<HTMLButtonElement>('dialog[open] button')].find(
+		(b) => b.textContent.trim() === 'Apply Assignments'
+	)!;
+	confirm.click();
+	await settleRoute();
+	expect(posts.map((chunk) => chunk.length)).toEqual([20, 20]);
+	expect(posts.flat()).not.toContain('s');
+	expect(document.body.textContent).toContain('20 succeeded, 1 failed, 20 unconfirmed');
+	clickButton('Retry Failed');
+	await settleRoute();
+	expect(posts.slice(2)).toEqual([['s']]);
+	expect(document.body.textContent).toContain('21 succeeded, 0 failed, 20 unconfirmed');
+});
 
 it('retries only confirmed failures and keeps successes and unknown outcomes', async () => {
 	const calls: string[][] = [];
