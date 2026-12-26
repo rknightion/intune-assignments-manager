@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <script lang="ts">
 	import { page } from '$app/state';
+	import { untrack } from 'svelte';
 	import AuthGuard from '#lib/components/ui/AuthGuard.svelte';
 	import PermissionGuard from '#lib/components/ui/PermissionGuard.svelte';
 	import Skeleton from '#lib/components/ui/Skeleton.svelte';
@@ -330,8 +331,8 @@
 	}
 
 	$effect(() => {
-		if (activeTab === 'status' && !statusLoaded && !statusLoading) {
-			fetchStatusData();
+		if (activeTab === 'status' && !statusLoaded && !statusLoading && !statusError) {
+			untrack(fetchStatusData);
 		}
 	});
 </script>
@@ -550,7 +551,11 @@
 							{/each}
 						</div>
 					{:else if statusError}
-						<EmptyState icon={FileCode} title="Status unavailable" description={statusError} />
+						<EmptyState icon={FileCode} title="Status unavailable" description={statusError}>
+							{#snippet action()}
+								<Button variant="outline" size="sm" onclick={fetchStatusData}>Try again</Button>
+							{/snippet}
+						</EmptyState>
 					{:else if runSummary}
 						<div class="mb-4">
 							<StatusSummaryCard
@@ -583,7 +588,7 @@
 									<div class="col-span-3">Last Updated</div>
 									<div class="col-span-2">Error</div>
 								</div>
-								{#each filteredDeviceStates as state (state.id)}
+								{#each filteredDeviceStates as state, i (`${state.id}-${i}`)}
 									<DeviceStatusRow
 										deviceName={state.managedDevice?.deviceName ?? 'Unknown'}
 										userName=""

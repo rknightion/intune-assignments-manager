@@ -162,19 +162,19 @@
 					</div>
 				{/each}
 			</div>
-		{:else if filteredApps.length === 0 && (search.trim() !== '' || filtersActive)}
+		{:else if !error && filteredApps.length === 0 && (search.trim() !== '' || filtersActive)}
 			<EmptyState
 				icon={Search}
 				title="No apps match your filters"
 				description="Try adjusting your filters or search term."
 			/>
-		{:else if apps.length === 0}
+		{:else if !error && apps.length === 0}
 			<EmptyState
 				icon={AppWindow}
 				title="No applications found"
 				description="Your Intune tenant doesn't have any mobile apps configured."
 			/>
-		{:else}
+		{:else if !error || filteredApps.length > 0}
 			<div class="panel overflow-clip p-0">
 				<!-- Sticky list header -->
 				<div

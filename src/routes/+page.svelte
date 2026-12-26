@@ -4,6 +4,7 @@
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import StatCard from '#lib/components/ui/StatCard.svelte';
 	import Skeleton from '#lib/components/ui/Skeleton.svelte';
+	import ErrorState from '#lib/components/ui/ErrorState.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import {
 		AppWindow,
@@ -179,8 +180,8 @@
 	{/if}
 
 	{#if dashboardCache.error}
-		<div class="panel border-ember/20 bg-ember-light/50 mb-6">
-			<p class="text-ember text-sm">{dashboardCache.error}</p>
+		<div class="mb-6">
+			<ErrorState message={dashboardCache.error} onretry={handleRefresh} />
 		</div>
 	{/if}
 
@@ -204,11 +205,11 @@
 							</div>
 						{/each}
 					</div>
-				{:else if dashboardCache.recentActivity.length === 0}
+				{:else if !dashboardCache.error && dashboardCache.recentActivity.length === 0}
 					<div class="panel p-6 text-center">
 						<p class="text-ink-faint text-sm">No recent activity</p>
 					</div>
-				{:else}
+				{:else if dashboardCache.recentActivity.length > 0}
 					<div class="panel overflow-hidden p-0">
 						{#each dashboardCache.recentActivity as evt (evt.id)}
 							<div class="border-border flex items-center gap-3 border-b px-4 py-3 last:border-b-0">

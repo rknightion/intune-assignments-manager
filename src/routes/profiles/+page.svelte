@@ -108,6 +108,7 @@
 	async function loadMore(): Promise<void> {
 		if (!nextLink || loadingMore) return;
 		loadingMore = true;
+		error = null;
 		try {
 			const client = getGraphClient();
 			const response = await client.request<GraphPagedResponse<ConfigurationPolicy>>(nextLink);
@@ -197,19 +198,19 @@
 					</div>
 				{/each}
 			</div>
-		{:else if filteredProfiles.length === 0 && (search.trim() !== '' || filtersActive)}
+		{:else if !error && filteredProfiles.length === 0 && (search.trim() !== '' || filtersActive)}
 			<EmptyState
 				icon={Search}
 				title="No profiles match your filters"
 				description="Try adjusting your filters or search term."
 			/>
-		{:else if profiles.length === 0}
+		{:else if !error && profiles.length === 0}
 			<EmptyState
 				icon={Settings}
 				title="No configuration profiles found"
 				description="Your Intune tenant doesn't have any configuration policies configured."
 			/>
-		{:else}
+		{:else if !error || filteredProfiles.length > 0}
 			<div class="panel overflow-clip p-0">
 				<div
 					class="border-border bg-surface/95 sticky top-12 z-10 border-b px-4 py-2.5 backdrop-blur-sm"

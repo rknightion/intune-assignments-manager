@@ -166,19 +166,19 @@
 					</div>
 				{/each}
 			</div>
-		{:else if filteredPolicies.length === 0 && (search.trim() !== '' || filtersActive)}
+		{:else if !error && filteredPolicies.length === 0 && (search.trim() !== '' || filtersActive)}
 			<EmptyState
 				icon={Search}
 				title="No policies match your filters"
 				description="Try adjusting your filters or search term."
 			/>
-		{:else if policies.length === 0}
+		{:else if !error && policies.length === 0}
 			<EmptyState
 				icon={Swords}
 				title="No endpoint security policies found"
 				description="Your Intune tenant doesn't have any endpoint security policies configured."
 			/>
-		{:else}
+		{:else if !error || filteredPolicies.length > 0}
 			<div class="panel overflow-clip p-0">
 				<div
 					class="border-border bg-surface/95 sticky top-12 z-10 border-b px-4 py-2.5 backdrop-blur-sm"

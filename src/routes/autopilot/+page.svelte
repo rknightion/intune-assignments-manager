@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { fly } from 'svelte/transition';
 	import AuthGuard from '#lib/components/ui/AuthGuard.svelte';
 	import PermissionGuard from '#lib/components/ui/PermissionGuard.svelte';
@@ -141,20 +142,15 @@
 	}
 
 	$effect(() => {
-		if (activeTab === 'devices' && !devicesLoaded && !devicesLoading) {
-			fetchDevices();
+		if (activeTab === 'devices' && !devicesLoaded && !devicesLoading && !devicesError) {
+			untrack(fetchDevices);
 		}
 	});
 
 	$effect(() => {
-		if (activeTab === 'profiles' && !profilesLoaded && !profilesLoading) {
-			fetchProfiles();
+		if (activeTab === 'profiles' && !profilesLoaded && !profilesLoading && !profilesError) {
+			untrack(fetchProfiles);
 		}
-	});
-
-	// Auto-load devices on first mount
-	$effect(() => {
-		fetchDevices();
 	});
 </script>
 
@@ -209,19 +205,19 @@
 							</div>
 						{/each}
 					</div>
-				{:else if filteredDevices.length === 0 && deviceSearch.trim() !== ''}
+				{:else if !devicesError && filteredDevices.length === 0 && deviceSearch.trim() !== ''}
 					<EmptyState
 						icon={Search}
 						title="No devices match your search"
 						description="Try adjusting your search term."
 					/>
-				{:else if devices.length === 0}
+				{:else if !devicesError && devices.length === 0}
 					<EmptyState
 						icon={Laptop}
 						title="No Autopilot devices found"
 						description="Your tenant doesn't have any Windows Autopilot device identities registered."
 					/>
-				{:else}
+				{:else if !devicesError || filteredDevices.length > 0}
 					<div class="panel overflow-clip p-0">
 						<div
 							class="border-border bg-surface/95 sticky top-12 z-10 border-b px-4 py-2.5 backdrop-blur-sm"
@@ -350,19 +346,19 @@
 							</div>
 						{/each}
 					</div>
-				{:else if filteredProfiles.length === 0 && profileSearch.trim() !== ''}
+				{:else if !profilesError && filteredProfiles.length === 0 && profileSearch.trim() !== ''}
 					<EmptyState
 						icon={Search}
 						title="No profiles match your search"
 						description="Try adjusting your search term."
 					/>
-				{:else if profiles.length === 0}
+				{:else if !profilesError && profiles.length === 0}
 					<EmptyState
 						icon={FileStack}
 						title="No deployment profiles found"
 						description="Your tenant doesn't have any Autopilot deployment profiles configured."
 					/>
-				{:else}
+				{:else if !profilesError || filteredProfiles.length > 0}
 					<div class="panel overflow-clip p-0">
 						<div
 							class="border-border bg-surface/95 sticky top-12 z-10 border-b px-4 py-2.5 backdrop-blur-sm"
