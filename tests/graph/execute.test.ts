@@ -146,16 +146,17 @@ describe('executeBulkAssignment contract', () => {
 			`/deviceManagement/deviceConfigurations/${UPDATE_RING_ID}/assign`
 		);
 
-		// Remediation: deviceHealthScriptAssignments with runRemediationScript: true
+		// Only new targets opt into remediation by default.
 		const remediationPost = applyById.get(REMEDIATION_ID);
 		expect(remediationPost?.url).toBe(
 			`/deviceManagement/deviceHealthScripts/${REMEDIATION_ID}/assign`
 		);
 		const remBody = remediationPost?.body as {
-			deviceHealthScriptAssignments: Array<{ runRemediationScript: boolean }>;
+			deviceHealthScriptAssignments: Array<{ runRemediationScript?: boolean }>;
 		};
 		expect(remBody.deviceHealthScriptAssignments).toHaveLength(2);
-		expect(remBody.deviceHealthScriptAssignments.every((a) => a.runRemediationScript)).toBe(true);
+		expect(remBody.deviceHealthScriptAssignments[0]).not.toHaveProperty('runRemediationScript');
+		expect(remBody.deviceHealthScriptAssignments[1].runRemediationScript).toBe(true);
 
 		// Script: deviceManagementScriptAssignments
 		const scriptPost = applyById.get(SCRIPT_ID);
@@ -169,6 +170,62 @@ describe('executeBulkAssignment contract', () => {
 		expect(progressEvents.map((p) => p.phase)).toContain('merging');
 		expect(progressEvents.map((p) => p.phase)).toContain('applying');
 	});
+
+	it.each([
+		['app', 'mobileApps', 'mobileAppAssignments'],
+		['profile', 'configurationPolicies', 'assignments'],
+		['security', 'configurationPolicies', 'assignments'],
+		['compliance', 'deviceCompliancePolicies', 'assignments'],
+		['updateRing', 'deviceConfigurations', 'assignments'],
+		['remediation', 'deviceHealthScripts', 'deviceHealthScriptAssignments'],
+		['script', 'deviceManagementScripts', 'deviceManagementScriptAssignments']
+	] as const)(
+		'resubmits both pages for %s and preserves target metadata',
+		async (kind, collection, field) => {
+			const settings = { notifications: 'showAll' };
+			const runSchedule = { interval: 3, useUtc: true };
+			const metadata =
+				kind === 'app'
+					? { settings }
+					: kind === 'remediation'
+						? { runRemediationScript: false, runSchedule }
+						: {};
+			const first = { ...fixtures.appAssignments.value[0], ...metadata };
+			const second = fixtures.appAssignments.value[1];
+			const link = 'https://graph.microsoft.com/beta/next';
+			const page = { value: [first], '@odata.nextLink': link };
+			let posted: unknown;
+			let capped = false;
+			globalThis.fetch = async (url, init) => {
+				if (String(url) === link) return jsonResponse(capped ? page : { value: [second] });
+				if (String(url).endsWith(`/${collection}/item/assignments`)) return jsonResponse(page);
+				if (!String(url).endsWith('/$batch')) return jsonResponse({}, 404);
+				const [req] = (JSON.parse(String(init?.body)) as { requests: BatchRequestItem[] }).requests;
+				if (req.method === 'POST') posted = req.body;
+				return jsonResponse({ responses: [{ id: req.id, status: 200, body: page }] });
+			};
+			const run = () =>
+				executeBulkAssignment({
+					client: createGraphClient(async () => 'token'),
+					items: [{ kind, id: 'item', displayName: kind }],
+					groups: [{ type: 'group', groupId: GROUP_EXISTING, displayName: 'Existing' }],
+					exclusionGroups: [],
+					intent: 'required',
+					filter: null,
+					conflicts: [],
+					replaceMode: false,
+					replaceConfig: { appIntents: [], policyInclusions: false, policyExclusions: false }
+				});
+			expect((await run()).totalSuccess).toBe(1);
+			expect(posted).toMatchObject({
+				[field]: [{ target: first.target, ...metadata }, { target: second.target }]
+			});
+			posted = undefined;
+			capped = true;
+			expect((await run()).totalError).toBe(1);
+			expect(posted).toBeUndefined();
+		}
+	);
 
 	it('never POSTs /assign when Phase A fetch fails or is omitted from batch response', async () => {
 		const postedUrls: string[] = [];
