@@ -92,6 +92,10 @@ it('reviews both targets for every imported resource and offers a choice for eac
 	await settleRoute();
 	expect(document.body.textContent).toContain('1 skipped');
 	expect(document.body.textContent).toContain('2 updates');
+	clickButton('Change Preview');
+	await settleRoute();
+	expect(document.body.textContent).toContain('~2 changed');
+	expect(document.body.textContent).toContain('=1 unchanged');
 });
 
 it('keeps Apply unavailable while imported assignments load and if a read fails', async () => {
