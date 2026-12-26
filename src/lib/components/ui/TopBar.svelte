@@ -65,7 +65,7 @@
 
 		<!-- Right side actions -->
 		<div class="flex items-center gap-2">
-			<Tooltip text="Theme">
+			<Tooltip text="Theme" position="bottom">
 				{#snippet children(descriptionId)}
 					<ThemeToggle describedBy={descriptionId} />
 				{/snippet}
