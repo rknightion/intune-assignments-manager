@@ -89,6 +89,23 @@ jobs:
       contents: read
     uses: rknightion/.github/.github/workflows/privacy-sweep.yml@565a17310d5329160c7fcedacd5c4e1006db71b3 # v1.67.1
 
+  dependency-review:
+    if: github.event_name == 'pull_request' && github.event.pull_request.draft
+    needs: dependency-review-check
+    permissions: {}
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - name: Exercise the aggregate result on a draft
+        run: exit 1
+
+  dependency-review-check:
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read # compares dependency changes in the pull request
+      pull-requests: write # posts the dependency review summary
+    uses: rknightion/.github/.github/workflows/dependency-review.yml@565a17310d5329160c7fcedacd5c4e1006db71b3 # v1.67.1
+
   # zizmor fails a pull request on any finding (enforce); push runs upload SARIF instead.
   zizmor:
     permissions:
@@ -106,7 +123,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     if: always()
-    needs: [validate, privacy-sweep, zizmor]
+    needs: [validate, privacy-sweep, dependency-review, zizmor]
     # contents/pull-requests read: the folded backlog freeze step below lists the pull request's files.
     permissions:
       contents: read
@@ -127,9 +144,10 @@ jobs:
         if: ${{ github.event_name == 'pull_request' }}
         env:
           PRIVACY_SWEEP: ${{ needs.privacy-sweep.result }}
+          DEPENDENCY_REVIEW: ${{ needs.dependency-review.result }}
         run: |
-          if [[ "$PRIVACY_SWEEP" != "success" ]]; then
-            echo "privacy-sweep: ${PRIVACY_SWEEP}; all must pass on a pull request"
+          if [[ "$PRIVACY_SWEEP" != "success" || "$DEPENDENCY_REVIEW" != "success" ]]; then
+            echo "privacy-sweep: ${PRIVACY_SWEEP}, dependency-review: ${DEPENDENCY_REVIEW}; all must pass on a pull request"
             exit 1
           fi
       # The Backlog.md board is retired: issues are the queue. A pull request may delete files under
