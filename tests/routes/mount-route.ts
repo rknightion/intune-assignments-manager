@@ -10,6 +10,7 @@ vi.mock('#lib/stores/auth.svelte', () => ({
 		isAuthenticated: true,
 		isInitializing: false,
 		grantedScopes: [
+			'DeviceManagementConfiguration.Read.All',
 			'DeviceManagementManagedDevices.Read.All',
 			'DeviceManagementServiceConfig.Read.All'
 		]

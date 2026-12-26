@@ -54,13 +54,39 @@ function detailResponse(endpoint: string | undefined): Response {
 
 describe('tab loader errors', () => {
 	it.each([
-		{ name: 'Profiles', route: Profiles, endpoint: 'deviceStatuses' },
-		{ name: 'Compliance', route: Compliance, endpoint: 'deviceStatuses' },
-		{ name: 'Remediations', route: Remediations, endpoint: 'deviceRunStates' },
-		{ name: 'Scripts', route: Scripts, endpoint: 'deviceRunStates' },
-		{ name: 'Security', route: Security, endpoint: 'settings' },
-		{ name: 'Update Rings', route: UpdateRing, endpoint: 'deviceStatuses' }
-	])('$name stops after the first failure until Retry is clicked', async ({ route, endpoint }) => {
+		{
+			name: 'Profiles',
+			route: Profiles,
+			endpoint: 'deviceStatuses',
+			message: 'Device status is not available for Settings Catalog profiles.'
+		},
+		{
+			name: 'Compliance',
+			route: Compliance,
+			endpoint: 'deviceStatuses',
+			message: 'Device status data is not available for this compliance policy.'
+		},
+		{
+			name: 'Remediations',
+			route: Remediations,
+			endpoint: 'deviceRunStates',
+			message: 'Device status data is not available for this remediation script.'
+		},
+		{
+			name: 'Scripts',
+			route: Scripts,
+			endpoint: 'deviceRunStates',
+			message: 'Device status data is not available for this script.'
+		},
+		{ name: 'Security', route: Security, endpoint: 'settings', message: graphFailure },
+		{
+			name: 'Update Rings',
+			route: UpdateRing,
+			endpoint: 'deviceStatuses',
+			message: 'Device status data is not available for this update ring.'
+		}
+	])('$name stops after the first failure until Retry is clicked', async (scenario) => {
+		const { route, endpoint, message } = scenario;
 		let calls = 0;
 		let failing = true;
 		graphFetch((url) => {
@@ -78,13 +104,13 @@ describe('tab loader errors', () => {
 		clickButton(endpoint === 'settings' ? 'Settings' : 'Device Status');
 		await settleRoute();
 		expect(calls, 'Tab fetched again without a Retry click').toBe(1);
-		expect(document.body.textContent).toContain(graphFailure);
+		expect(document.body.textContent).toContain(message);
 
 		failing = false;
 		clickButton('Try again');
 		await settleRoute();
 		expect(calls).toBe(2);
-		expect(document.body.textContent).not.toContain(graphFailure);
+		expect(document.body.textContent).not.toContain(message);
 		if (endpoint !== 'settings') {
 			// Both records have the same Graph ID, but both must be displayed.
 			for (const name of devices) expect(document.body.textContent).toContain(name);
