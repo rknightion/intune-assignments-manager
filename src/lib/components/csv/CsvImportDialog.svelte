@@ -85,7 +85,7 @@
 					return;
 				}
 
-				if (rows.length === 0 && parseErrors.length > 0) {
+				if (parseErrors.length > 0) {
 					errorRows = parseErrors;
 					validRows = [];
 					dialogState = 'preview';
@@ -206,7 +206,7 @@
 									<td class="text-ink px-3 py-2">{row.intent}</td>
 								</tr>
 							{/each}
-							{#each errorRows as err (err.rowIndex)}
+							{#each errorRows as err, i (`${err.rowIndex}-${i}`)}
 								<tr class="border-border bg-ember-light/30 border-b">
 									<td class="text-ember px-3 py-2"><XCircle size={14} /></td>
 									<td class="text-muted px-3 py-2" colspan="3">

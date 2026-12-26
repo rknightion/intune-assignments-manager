@@ -231,7 +231,7 @@
 	function exportCsv(): string {
 		if (!ring) return '';
 		const exportable: ExportableAssignment[] = assignments.map((a) => ({
-			itemType: 'profile' as ExportableAssignment['itemType'],
+			itemType: 'updateRing' as const,
 			itemName: ring!.displayName,
 			itemId: ring!.id,
 			target: a.target,
