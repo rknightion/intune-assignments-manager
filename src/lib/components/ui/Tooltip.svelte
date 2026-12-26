@@ -22,7 +22,8 @@
 		right: 'left-full top-1/2 -translate-y-1/2 pl-2'
 	};
 
-	function leaveHover() {
+	function leaveHover(event: PointerEvent) {
+		if (event.pointerType === 'touch') return;
 		hovered = false;
 		if (!focused) dismissed = false;
 	}
@@ -46,9 +47,12 @@
 <svelte:window onkeydowncapture={dismiss} />
 
 <div
+	role="presentation"
 	class="relative inline-flex"
-	onmouseenter={() => (hovered = true)}
-	onmouseleave={leaveHover}
+	onpointerenter={(event) => {
+		if (event.pointerType !== 'touch') hovered = true;
+	}}
+	onpointerleave={leaveHover}
 	onfocusin={() => (focused = true)}
 	onfocusout={leaveFocus}
 >
