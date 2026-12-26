@@ -262,16 +262,6 @@
 			}
 		},
 		{
-			"includes": ["src/routes/devices/+page.svelte"],
-			"linter": {
-				"rules": {
-					"a11y": {
-						"noLabelWithoutControl": "off"
-					}
-				}
-			}
-		},
-		{
 			"includes": ["tests/**", "*.config.*", "eslint.config.js"],
 			"linter": {
 				"rules": {

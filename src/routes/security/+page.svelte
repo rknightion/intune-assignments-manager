@@ -125,7 +125,11 @@
 		<!-- Filter bar -->
 		<div class="mb-4 flex flex-wrap items-center gap-3">
 			<div class="min-w-0 flex-1">
-				<SearchInput placeholder="Filter policies by name..." bind:value={search} />
+				<SearchInput
+					label="Filter security policies by name"
+					placeholder="Filter policies by name..."
+					bind:value={search}
+				/>
 			</div>
 			<AssignmentStatusFilter options={statusOptions} bind:value={assignmentStatus} />
 			<DropdownMenu

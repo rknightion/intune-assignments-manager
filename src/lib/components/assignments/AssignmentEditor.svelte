@@ -404,7 +404,7 @@
 									selectedGroupName = '';
 								}}
 								class="hover:bg-canvas-deep ml-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full"
-								aria-label="Remove {selectedGroupName}"
+								aria-label="Remove {selectedGroupName || 'group'}"
 							>
 								<X size={14} />
 							</button>
@@ -412,7 +412,12 @@
 					{/if}
 
 					<!-- Group search -->
-					<SearchInput placeholder="Search groups..." bind:value={groupQuery} debounceMs={300} />
+					<SearchInput
+						label="Search groups"
+						placeholder="Search groups..."
+						bind:value={groupQuery}
+						debounceMs={300}
+					/>
 
 					{#if groupLoading}
 						<div class="flex justify-center py-4">
@@ -469,7 +474,7 @@
 					{#each intentOptions as option (option.value)}
 						{@const isSelected = intent === option.value}
 						<label
-							class="flex cursor-pointer items-start gap-3 rounded-lg border px-4 py-3 transition-colors {isSelected
+							class="focus-within:outline-accent flex cursor-pointer items-start gap-3 rounded-lg border px-4 py-3 transition-colors focus-within:outline-2 focus-within:outline-offset-2 {isSelected
 								? 'border-accent bg-accent-light ring-accent ring-1'
 								: 'border-border bg-surface hover:bg-canvas'}"
 						>
@@ -520,6 +525,7 @@
 						</div>
 					{:else}
 						<select
+							aria-label="Assignment filter"
 							value={selectedFilterId}
 							onchange={(e) => (selectedFilterId = e.currentTarget.value)}
 							class="border-border-control hover:border-border-control-hover bg-surface text-ink w-full rounded-lg border px-3 py-2 text-sm"

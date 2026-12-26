@@ -181,6 +181,7 @@
 					<!-- Devices tab -->
 					<div class="mb-4">
 						<SearchInput
+							label="Search Autopilot devices by serial number, model, or group tag"
 							placeholder="Search by serial number, model, or group tag..."
 							bind:value={deviceSearch}
 						/>
@@ -323,7 +324,11 @@
 				{:else if activeTab === 'profiles'}
 					<!-- Profiles tab -->
 					<div class="mb-4">
-						<SearchInput placeholder="Search profiles by name..." bind:value={profileSearch} />
+						<SearchInput
+							label="Search Autopilot profiles by name"
+							placeholder="Search profiles by name..."
+							bind:value={profileSearch}
+						/>
 					</div>
 
 					{#if profilesError}

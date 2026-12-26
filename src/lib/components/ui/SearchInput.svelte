@@ -4,12 +4,22 @@
 	import { untrack } from 'svelte';
 
 	interface Props {
+		label?: string;
 		placeholder?: string;
 		value?: string;
 		debounceMs?: number;
 	}
 
-	let { placeholder = 'Search...', value = $bindable(''), debounceMs = 300 }: Props = $props();
+	let {
+		label,
+		placeholder = 'Search...',
+		value = $bindable(''),
+		debounceMs = 300
+	}: Props = $props();
+
+	const accessibleLabel = $derived(
+		label?.trim() || placeholder.replace(/(\.\.\.|…)+$/u, '').trim() || 'Search'
+	);
 
 	let internal = $state(value);
 
@@ -38,6 +48,7 @@
 	/>
 	<input
 		type="text"
+		aria-label={accessibleLabel}
 		{placeholder}
 		bind:value={internal}
 		data-search-input

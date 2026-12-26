@@ -712,7 +712,11 @@
 <div {...tabPanel(tabsId, activeTab)}>
 	{#if activeTab === 'apps'}
 		<div class="mb-3">
-			<SearchInput placeholder="Search apps by name..." bind:value={appSearch} />
+			<SearchInput
+				label="Search apps by name"
+				placeholder="Search apps by name..."
+				bind:value={appSearch}
+			/>
 		</div>
 		<div class="mb-3 flex flex-wrap items-center gap-2">
 			<MultiSelectFilter
@@ -787,7 +791,11 @@
 		{/if}
 	{:else if activeTab === 'profiles'}
 		<div class="mb-3">
-			<SearchInput placeholder="Search profiles by name..." bind:value={profileSearch} />
+			<SearchInput
+				label="Search configuration profiles by name"
+				placeholder="Search profiles by name..."
+				bind:value={profileSearch}
+			/>
 		</div>
 		<div class="mb-3 flex flex-wrap items-center gap-2">
 			<MultiSelectFilter
@@ -869,6 +877,7 @@
 	{:else if activeTab === 'compliance'}
 		<div class="mb-3">
 			<SearchInput
+				label="Search compliance policies by name"
 				placeholder="Search compliance policies by name..."
 				bind:value={complianceSearch}
 			/>
@@ -948,6 +957,7 @@
 	{:else if activeTab === 'security'}
 		<div class="mb-3">
 			<SearchInput
+				label="Search endpoint security policies by name"
 				placeholder="Search endpoint security policies by name..."
 				bind:value={securitySearch}
 			/>
@@ -1027,7 +1037,11 @@
 		{/if}
 	{:else if activeTab === 'updateRings'}
 		<div class="mb-3">
-			<SearchInput placeholder="Search update rings by name..." bind:value={updateRingSearch} />
+			<SearchInput
+				label="Search update rings by name"
+				placeholder="Search update rings by name..."
+				bind:value={updateRingSearch}
+			/>
 		</div>
 
 		{#if updateRingsError}
@@ -1091,6 +1105,7 @@
 	{:else if activeTab === 'remediations'}
 		<div class="mb-3">
 			<SearchInput
+				label="Search remediation scripts by name"
 				placeholder="Search remediation scripts by name..."
 				bind:value={remediationSearch}
 			/>
@@ -1159,7 +1174,11 @@
 		{/if}
 	{:else if activeTab === 'scripts'}
 		<div class="mb-3">
-			<SearchInput placeholder="Search platform scripts by name..." bind:value={scriptSearch} />
+			<SearchInput
+				label="Search platform scripts by name"
+				placeholder="Search platform scripts by name..."
+				bind:value={scriptSearch}
+			/>
 		</div>
 
 		{#if scriptsError}

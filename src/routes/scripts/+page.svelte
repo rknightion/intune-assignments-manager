@@ -88,7 +88,11 @@
 			<!-- Filter bar -->
 			<div class="mb-4 flex flex-wrap items-center gap-3">
 				<div class="min-w-0 flex-1">
-					<SearchInput placeholder="Filter scripts by name..." bind:value={search} />
+					<SearchInput
+						label="Filter platform scripts by name"
+						placeholder="Filter scripts by name..."
+						bind:value={search}
+					/>
 				</div>
 				<DropdownMenu
 					items={sortOptions}

@@ -519,7 +519,11 @@
 						</EmptyState>
 					{:else if deviceStatuses.length > 0}
 						<div class="mb-3">
-							<SearchInput placeholder="Filter by device or user..." bind:value={statusSearch} />
+							<SearchInput
+								label="Filter update ring status by device or user"
+								placeholder="Filter by device or user..."
+								bind:value={statusSearch}
+							/>
 						</div>
 						<div class="panel overflow-clip p-0">
 							<div
