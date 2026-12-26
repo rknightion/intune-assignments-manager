@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { fetchAssignments, type GraphClient } from '#lib/graph/client';
-import type { IntuneReportResponse } from '#lib/types/status';
+import { fetchAllReportRows, parseReportRows } from '#lib/graph/report-helpers';
 import type {
 	AppDeploymentReportItem,
 	UnassignedItem,
@@ -63,46 +63,6 @@ export const REPORT_CONFIGS: ReportConfig[] = [
 		icon: 'ShieldCheck'
 	}
 ];
-
-// ─── Report Helpers ─────────────────────────────────────────────────
-
-function parseReportRows<T>(response: IntuneReportResponse, mapper: Record<string, keyof T>): T[] {
-	const columns = response.Schema.map((s) => s.Column);
-	return response.Values.map((row) => {
-		const obj: Record<string, unknown> = {};
-		for (const [reportCol, typedKey] of Object.entries(mapper)) {
-			const idx = columns.indexOf(reportCol);
-			if (idx >= 0) obj[typedKey as string] = row[idx];
-		}
-		return obj as T;
-	});
-}
-
-async function fetchAllReportRows(
-	client: GraphClient,
-	endpoint: string,
-	body: Record<string, unknown>,
-	pageSize = 500
-): Promise<IntuneReportResponse> {
-	const firstPage = await client.request<IntuneReportResponse>(endpoint, {
-		method: 'POST',
-		body: { ...body, skip: 0, top: pageSize }
-	});
-
-	if (firstPage.TotalRowCount <= pageSize) return firstPage;
-
-	const allValues = [...firstPage.Values];
-	let skip = pageSize;
-	while (skip < firstPage.TotalRowCount) {
-		const page = await client.request<IntuneReportResponse>(endpoint, {
-			method: 'POST',
-			body: { ...body, skip, top: pageSize }
-		});
-		allValues.push(...page.Values);
-		skip += pageSize;
-	}
-	return { ...firstPage, Values: allValues };
-}
 
 // ─── Report Generators ──────────────────────────────────────────────
 

@@ -16,52 +16,10 @@ import {
 	deviceComplianceDeviceStatusSchema
 } from '#lib/types/status-schemas';
 import { odataString } from './query';
+import { fetchAllReportRows, parseReportRows } from './report-helpers';
 
 // Config/compliance status endpoints use v1.0
 const V1 = { version: 'v1.0' as const };
-
-// ─── Report Helpers ─────────────────────────────────────────────────
-
-function parseReportRows<T>(response: IntuneReportResponse, mapper: Record<string, keyof T>): T[] {
-	const columns = response.Schema.map((s) => s.Column);
-	return response.Values.map((row) => {
-		const obj: Record<string, unknown> = {};
-		for (const [reportCol, typedKey] of Object.entries(mapper)) {
-			const idx = columns.indexOf(reportCol);
-			if (idx >= 0) obj[typedKey as string] = row[idx];
-		}
-		return obj as T;
-	});
-}
-
-async function fetchAllReportRows(
-	client: GraphClient,
-	endpoint: string,
-	body: Record<string, unknown>,
-	pageSize = 500,
-	version?: 'beta' | 'v1.0'
-): Promise<IntuneReportResponse> {
-	const opts = version ? { method: 'POST' as const, version } : { method: 'POST' as const };
-	const firstPage = await client.request<IntuneReportResponse>(endpoint, {
-		...opts,
-		body: { ...body, skip: 0, top: pageSize }
-	});
-
-	if (firstPage.TotalRowCount <= pageSize) return firstPage;
-
-	// Paginate through remaining rows
-	const allValues = [...firstPage.Values];
-	let skip = pageSize;
-	while (skip < firstPage.TotalRowCount) {
-		const page = await client.request<IntuneReportResponse>(endpoint, {
-			...opts,
-			body: { ...body, skip, top: pageSize }
-		});
-		allValues.push(...page.Values);
-		skip += pageSize;
-	}
-	return { ...firstPage, Values: allValues };
-}
 
 // ─── App Install Status (Reports API) ──────────────────────────────
 
@@ -168,8 +126,8 @@ export async function getAppDeviceInstallStatuses(
 			filter: `(ApplicationId eq '${odataString(appId)}')`,
 			orderBy: []
 		},
-		50,
-		'v1.0'
+		// retrieveDeviceAppInstallationStatusReport (v1.0) caps page size at 50 rows.
+		{ pageSize: 50, version: 'v1.0' }
 	);
 
 	return parseReportRows<AppDeviceInstallStatusRow>(response, {
