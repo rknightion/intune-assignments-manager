@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <script lang="ts">
+	import { itemLabels } from '#lib/types/diff';
 	import { CheckCircle, XCircle, AlertTriangle, RotateCcw, Plus } from 'lucide-svelte';
 	import Spinner from '#lib/components/ui/Spinner.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
@@ -130,7 +131,7 @@
 								{result.itemName}
 							</p>
 							<span class="bg-canvas-deep text-muted shrink-0 rounded px-1.5 py-0.5 text-xs">
-								{result.itemKind === 'app' ? 'App' : 'Profile'}
+								{itemLabels[result.itemKind]}
 							</span>
 						</div>
 						{#if result.status === 'error' && result.error}

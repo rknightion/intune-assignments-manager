@@ -18,8 +18,8 @@
 	import { listCompliancePolicies, getCompliancePolicy } from '#lib/graph/compliance';
 	import { listSecurityPolicies } from '#lib/graph/security';
 	import { listUpdateRings } from '#lib/graph/updates';
-	import { listRemediationScripts } from '#lib/graph/remediations';
-	import { listScripts } from '#lib/graph/scripts';
+	import { getRemediationScript, listRemediationScripts } from '#lib/graph/remediations';
+	import { getScript, listScripts } from '#lib/graph/scripts';
 	import { toFriendlyMessage } from '#lib/graph/errors';
 	import type { MobileApp, ConfigurationPolicy } from '#lib/types/graph';
 	import type { DeviceCompliancePolicy } from '#lib/types/compliance';
@@ -48,6 +48,8 @@
 		selectedUpdateRings: WindowsUpdateForBusinessConfiguration[];
 		selectedRemediations: DeviceHealthScript[];
 		selectedScripts: DeviceManagementScript[];
+		preselectedScriptId?: string | null;
+		preselectedRemediationId?: string | null;
 		preselectedAppId: string | null;
 		preselectedProfileId: string | null;
 		preselectedCompliancePolicyId: string | null;
@@ -83,6 +85,8 @@
 		selectedUpdateRings,
 		selectedRemediations,
 		selectedScripts,
+		preselectedRemediationId,
+		preselectedScriptId,
 		preselectedAppId,
 		preselectedProfileId,
 		preselectedCompliancePolicyId,
@@ -579,6 +583,29 @@
 				}
 			}
 		}
+
+		if (preselectedRemediationId) {
+			activeTab = 'remediations';
+			try {
+				const item =
+					remediations.find((r) => r.id === preselectedRemediationId) ??
+					(await getRemediationScript(client, preselectedRemediationId));
+				if (!isRemediationSelected(item.id)) onUpdateRemediations([...selectedRemediations, item]);
+			} catch (err) {
+				remediationsError = toFriendlyMessage(err);
+			}
+		}
+		if (preselectedScriptId) {
+			activeTab = 'scripts';
+			try {
+				const item =
+					scripts.find((r) => r.id === preselectedScriptId) ??
+					(await getScript(client, preselectedScriptId));
+				if (!isScriptSelected(item.id)) onUpdateScripts([...selectedScripts, item]);
+			} catch (err) {
+				scriptsError = toFriendlyMessage(err);
+			}
+		}
 	}
 
 	// ─── Effects ─────────────────────────────────────────────────────
@@ -629,7 +656,9 @@
 			(preselectedAppId ||
 				preselectedProfileId ||
 				preselectedCompliancePolicyId ||
-				preselectedSecurityPolicyId) &&
+				preselectedSecurityPolicyId ||
+				preselectedScriptId ||
+				preselectedRemediationId) &&
 			!hasPreselected &&
 			(apps.length > 0 ||
 				profiles.length > 0 ||
