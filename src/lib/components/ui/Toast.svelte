@@ -45,8 +45,9 @@
 			{/if}
 		</div>
 		<button
+			type="button"
 			onclick={handleDismiss}
-			class="text-muted hover:text-ink shrink-0 rounded-md p-0.5 transition-colors"
+			class="text-muted hover:text-ink inline-flex size-6 shrink-0 items-center justify-center rounded-md transition-colors"
 			aria-label="Dismiss notification"
 		>
 			<X size={16} />

@@ -48,6 +48,7 @@ fmt-check:
 [no-exit-message]
 lint:
     pnpm exec eslint .
+    # Biome exceptions are file scoped: device interactions #386, radios #394, select-all label #395.
     pnpm exec biome lint --error-on-warnings .
 
 # type-check (strict tsc + svelte-check via svelte-kit sync)
@@ -56,7 +57,8 @@ lint:
 typecheck:
     pnpm exec svelte-kit sync
     pnpm exec tsc --noEmit
-    pnpm exec svelte-check --tsconfig ./tsconfig.json
+    # Keep legacy template syntax migration separate from making accessibility warnings fatal.
+    pnpm exec svelte-check --tsconfig ./tsconfig.json --fail-on-warnings --compiler-warnings const_tag_deprecated:ignore
 
 # dead-export and unused-file detection (knip v6)
 [group('check')]

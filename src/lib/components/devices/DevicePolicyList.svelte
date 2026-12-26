@@ -67,6 +67,7 @@
 
 			<!-- Policy row -->
 			<button
+				type="button"
 				class="border-border hover:bg-accent-subtle grid w-full grid-cols-12 items-center gap-2 border-b px-4 py-3 text-left transition-colors {hasSettings
 					? 'cursor-pointer'
 					: 'cursor-default'}"

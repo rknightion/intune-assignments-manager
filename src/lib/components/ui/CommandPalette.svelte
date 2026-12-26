@@ -169,6 +169,7 @@
 {#if commandPalette.isOpen}
 	<!-- Backdrop -->
 	<button
+		type="button"
 		class="fixed inset-0 z-[200] bg-black/50 backdrop-blur-sm"
 		onclick={() => {
 			commandPalette.close();
@@ -211,6 +212,7 @@
 								{@const idx = flatIndex.current++}
 								{@const Icon = item.icon}
 								<button
+									type="button"
 									onclick={() => executeItem(item)}
 									class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors {idx ===
 									selectedIndex

@@ -653,12 +653,12 @@
 	<div class="mb-3 flex flex-wrap gap-2">
 		{#each allSelected as chip (chip.type + chip.id)}
 			<span
-				class="bg-accent-light text-accent inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium"
+				class="bg-accent-light text-accent inline-flex items-center gap-1 rounded-full py-1 pr-1 pl-3 text-xs font-medium"
 			>
 				{chip.name}
 				<button
 					type="button"
-					class="hover:bg-accent/10 ml-0.5 rounded-full p-0.5 transition-colors"
+					class="hover:bg-accent/10 ml-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full transition-colors"
 					aria-label="Remove {chip.name}"
 					onclick={() => {
 						if (chip.type === 'app') removeApp(chip.id);
