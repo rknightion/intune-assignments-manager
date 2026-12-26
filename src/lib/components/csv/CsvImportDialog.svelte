@@ -27,6 +27,9 @@
 	let validRows: ValidatedImportRow[] = $state([]);
 	let errorRows: ImportRowError[] = $state([]);
 	let fatalError: string | null = $state(null);
+	const canImport = $derived.by(
+		() => dialogState === 'preview' && validRows.length > 0 && errorRows.length === 0
+	);
 
 	$effect(() => {
 		if (!dialogEl) return;
@@ -118,7 +121,7 @@
 	}
 
 	function handleImport() {
-		if (validRows.length === 0) return;
+		if (!canImport) return;
 		onImport(validRows);
 	}
 </script>
@@ -224,7 +227,7 @@
 
 	<div class="border-border flex justify-end gap-3 border-t px-6 py-4">
 		<Button variant="ghost" onclick={handleClose}>Cancel</Button>
-		{#if dialogState === 'preview' && validRows.length > 0}
+		{#if canImport}
 			<Button variant="primary" icon={Upload} onclick={handleImport}>
 				Import {validRows.length} valid row{validRows.length !== 1 ? 's' : ''}
 			</Button>

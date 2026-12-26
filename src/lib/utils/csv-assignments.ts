@@ -471,7 +471,8 @@ export async function validateImportRows(
 		});
 	}
 
-	if (errors.length || !valid.length) return { valid: [], errors };
+	// Keep individually valid rows for the preview. Never compare incomplete target sets.
+	if (errors.length || !valid.length) return { valid, errors };
 	const first = valid[0];
 	const targets = new Map<string, Set<string>>();
 	for (const row of valid) {
