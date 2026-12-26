@@ -3,6 +3,8 @@
 	import { Sun, Moon, Monitor } from 'lucide-svelte';
 	import { theme, setTheme } from '#lib/stores/theme.svelte';
 
+	const { describedBy }: { describedBy?: string } = $props();
+
 	const modes = [
 		{ value: 'light' as const, icon: Sun, label: 'Light' },
 		{ value: 'dark' as const, icon: Moon, label: 'Dark' },
@@ -23,6 +25,7 @@
 	onclick={cycle}
 	class="text-muted hover:bg-canvas-deep hover:text-ink flex h-8 w-8 items-center justify-center rounded-lg transition-colors"
 	aria-label="Toggle theme: currently {current.label}"
+	aria-describedby={describedBy}
 >
 	<current.icon size={16} />
 </button>

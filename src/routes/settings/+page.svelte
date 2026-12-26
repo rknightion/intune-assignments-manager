@@ -6,6 +6,7 @@
 	import Button from '#lib/components/ui/Button.svelte';
 	import { ShieldCheck, Check, Lock } from 'lucide-svelte';
 	import { PERMISSION_TIERS, SCOPE_DESCRIPTIONS } from '#lib/auth/permissions';
+	import { shortcuts } from '#lib/stores/shortcuts.svelte';
 	import {
 		hasAllPermissions,
 		ensurePermissions,
@@ -98,6 +99,24 @@
 				</div>
 			{/each}
 		</div>
+
+		<section class="panel mt-4" aria-labelledby="keyboard-shortcuts">
+			<h2 class="text-ink text-base font-semibold" id="keyboard-shortcuts">Keyboard shortcuts</h2>
+			<label class="text-ink mt-3 flex w-fit cursor-pointer items-center gap-2 text-sm">
+				<input
+					type="checkbox"
+					class="accent-accent size-4"
+					checked={shortcuts.singleKeyEnabled}
+					onchange={(event) => (shortcuts.singleKeyEnabled = event.currentTarget.checked)}
+					aria-describedby="single-key-shortcuts-help"
+				/>
+				Enable single-character shortcuts
+			</label>
+			<p id="single-key-shortcuts-help" class="text-ink-faint mt-1 text-sm">
+				Turn off shortcuts such as ?, / and G followed by another letter. Ctrl+K and ⌘K still open
+				the command palette.
+			</p>
+		</section>
 
 		{#if permissions.consentError}
 			<div class="border-ember/20 bg-ember-light/50 mt-4 rounded-lg border px-4 py-3">

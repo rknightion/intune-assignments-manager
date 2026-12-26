@@ -5,27 +5,61 @@
 	interface Props {
 		text: string;
 		position?: 'top' | 'bottom' | 'left' | 'right';
-		children: Snippet;
+		children: Snippet<[descriptionId: string]>;
 	}
 
 	const { text, position = 'top', children }: Props = $props();
+	const id = $props.id();
+	let hovered = $state(false);
+	let focused = $state(false);
+	let dismissed = $state(false);
+	const visible = $derived((hovered || focused) && !dismissed);
 
 	const positionClasses: Record<string, string> = {
-		top: 'bottom-full left-1/2 -translate-x-1/2 mb-2',
-		bottom: 'top-full left-1/2 -translate-x-1/2 mt-2',
-		left: 'right-full top-1/2 -translate-y-1/2 mr-2',
-		right: 'left-full top-1/2 -translate-y-1/2 ml-2'
+		top: 'bottom-full left-1/2 -translate-x-1/2 pb-2',
+		bottom: 'top-full left-1/2 -translate-x-1/2 pt-2',
+		left: 'right-full top-1/2 -translate-y-1/2 pr-2',
+		right: 'left-full top-1/2 -translate-y-1/2 pl-2'
 	};
+
+	function leaveHover() {
+		hovered = false;
+		if (!focused) dismissed = false;
+	}
+
+	function leaveFocus(event: FocusEvent) {
+		if ((event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) return;
+		focused = false;
+		if (!hovered) dismissed = false;
+	}
+
+	function dismiss(event: KeyboardEvent) {
+		if (event.key !== 'Escape' || !visible) return;
+		dismissed = true;
+		if (focused) {
+			event.preventDefault();
+			event.stopPropagation();
+		}
+	}
 </script>
 
-<div class="group relative inline-flex">
-	{@render children()}
-	<div
-		role="tooltip"
-		class="bg-ink text-surface pointer-events-none absolute z-50 rounded-lg px-2.5 py-1.5 text-xs font-medium whitespace-nowrap opacity-0 shadow-md transition-opacity group-hover:opacity-100 {positionClasses[
-			position
-		]}"
-	>
-		{text}
+<svelte:window onkeydowncapture={dismiss} />
+
+<div
+	class="relative inline-flex"
+	onmouseenter={() => (hovered = true)}
+	onmouseleave={leaveHover}
+	onfocusin={() => (focused = true)}
+	onfocusout={leaveFocus}
+>
+	{@render children(id)}
+	<div hidden={!visible} class="absolute z-50 {positionClasses[position]}">
+		<div
+			{id}
+			role="tooltip"
+			class="bg-ink text-surface rounded-lg px-2.5 py-1.5 text-xs font-medium whitespace-nowrap shadow-md"
+		>
+			{text}
+		</div>
 	</div>
 </div>
