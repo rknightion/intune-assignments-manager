@@ -27,6 +27,7 @@
 	} from '#lib/utils/filters';
 
 	let apps = $state<MobileApp[]>([]);
+	let partial = $state(false);
 	let search = $state('');
 	let loading = $state(false);
 	let error = $state<string | null>(null);
@@ -83,6 +84,7 @@
 				orderBy: 'displayName',
 				onTruncated: () => (truncated = true)
 			});
+			partial = truncated;
 			if (auth.account?.homeAccountId === accountId) {
 				dashboardCache.updateAppCount(apps.length, truncated);
 			}
@@ -132,6 +134,12 @@
 			</div>
 		{/if}
 
+		{#if partial && !loading}
+			<p role="status" class="text-muted mb-4 text-sm">
+				This list is partial. The page limit was reached, so filters only apply to loaded apps.
+			</p>
+		{/if}
+
 		{#if loading}
 			<div class="panel overflow-clip p-0">
 				<div class="border-border border-b px-4 py-2.5">
@@ -154,7 +162,7 @@
 				title="No apps match your filters"
 				description="Try adjusting your filters or search term."
 			/>
-		{:else if !error && apps.length === 0}
+		{:else if !error && !partial && apps.length === 0}
 			<EmptyState
 				icon={AppWindow}
 				title="No applications found"

@@ -85,8 +85,8 @@ export async function signOut(): Promise<void> {
  * Acquire an access token for the default (Tier 1) scopes.
  * Returns just the token string for backward compatibility with the graph client factory.
  */
-export async function getAccessToken(): Promise<string> {
-	const result = await acquireToken([...graphScopes]);
+export async function getAccessToken(forceRefresh = false): Promise<string> {
+	const result = await acquireToken([...graphScopes], forceRefresh);
 	return result.accessToken;
 }
 
@@ -94,7 +94,7 @@ export async function getAccessToken(): Promise<string> {
  * Acquire an access token with specific scopes, handling incremental
  * consent via popup if needed.
  */
-export async function acquireToken(scopes: string[]): Promise<TokenResult> {
+export async function acquireToken(scopes: string[], forceRefresh = false): Promise<TokenResult> {
 	const instance = await getOrCreateMsalInstance();
 	const account = instance.getActiveAccount();
 
@@ -105,6 +105,7 @@ export async function acquireToken(scopes: string[]): Promise<TokenResult> {
 	try {
 		const result = await instance.acquireTokenSilent({
 			scopes,
+			forceRefresh,
 			account
 		});
 		return {

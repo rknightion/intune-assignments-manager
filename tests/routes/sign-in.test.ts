@@ -11,7 +11,9 @@ const msal = vi.hoisted(() => ({
 	getActiveAccount: vi.fn(),
 	getAllAccounts: () => [],
 	setActiveAccount: vi.fn(),
-	acquireTokenSilent: async () => ({ accessToken: 'fixture-token' })
+	acquireTokenSilent: async ({ forceRefresh }: { forceRefresh?: boolean }) => ({
+		accessToken: forceRefresh ? 'fixture-refreshed' : 'fixture-token'
+	})
 }));
 
 vi.mock('@azure/msal-browser', async (importOriginal) => ({
@@ -63,6 +65,21 @@ function button(name: string): HTMLButtonElement {
 	if (!match) throw new Error(`Missing dashboard button: ${name}`);
 	return match;
 }
+
+it.each([200, 401])('uses a fresh token for one retry returning %i', async (status) => {
+	msal.getActiveAccount.mockReturnValue(result.account);
+	const { getGraphClient } = await import('#lib/stores/graph');
+	const requests: string[] = [];
+	vi.stubGlobal('fetch', async (_url: string, options: RequestInit) => {
+		requests.push(new Headers(options.headers).get('Authorization') ?? '');
+		return Response.json({ value: [] }, { status: requests.length === 1 ? 401 : status });
+	});
+
+	const response = getGraphClient().request('/items');
+	if (status === 200) await expect(response).resolves.toEqual({ value: [] });
+	else await expect(response).rejects.toMatchObject({ status: 401 });
+	expect(requests).toEqual(['Bearer fixture-token', 'Bearer fixture-refreshed']);
+});
 
 describe('dashboard sign-in', () => {
 	beforeEach(openDashboard);
