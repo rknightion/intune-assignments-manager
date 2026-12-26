@@ -38,6 +38,24 @@ export interface GraphClient {
 	batch: (requests: BatchRequestItem[], options?: BatchOptions) => Promise<BatchResponseItem[]>;
 }
 
+/** Assignment lists must be complete: /assign replaces the whole list. */
+export async function fetchAssignments<T>(
+	client: GraphClient,
+	source: string | GraphPagedResponse<T>
+): Promise<T[]> {
+	const first = typeof source === 'string' ? [] : source.value;
+	const path = typeof source === 'string' ? source : source['@odata.nextLink'];
+	if (!path) return first;
+	if (typeof source !== 'string') assertGraphUrl(path);
+	const rest = await client.fetchAll<T>(path, {
+		maxPages: typeof source === 'string' ? DEFAULT_MAX_PAGES : DEFAULT_MAX_PAGES - 1,
+		onTruncated() {
+			throw new Error('Assignment page limit reached before all assignments were read');
+		}
+	});
+	return first.concat(rest);
+}
+
 // ─── Helpers ────────────────────────────────────────────────────────
 
 function sleep(ms: number): Promise<void> {

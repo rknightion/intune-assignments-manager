@@ -27,6 +27,7 @@ import { getAppAssignments } from '#lib/graph/apps';
 import { getConfigAssignments } from '#lib/graph/configurations';
 import { getCompliancePolicyAssignments } from '#lib/graph/compliance';
 import { getRemediationAssignments } from '#lib/graph/remediations';
+import { getUpdateRingAssignments } from '#lib/graph/updates';
 import { getScriptAssignments } from '#lib/graph/scripts';
 
 // ─── Constants ─────────────────────────────────────────────────────
@@ -193,8 +194,8 @@ async function fetchCurrentAssignments(
 					fullAssignments = await getAppAssignments(client, item.id);
 				} else if (item.kind === 'compliance') {
 					fullAssignments = await getCompliancePolicyAssignments(client, item.id);
-				} else if (item.kind === 'security') {
-					fullAssignments = await getConfigAssignments(client, item.id);
+				} else if (item.kind === 'updateRing') {
+					fullAssignments = await getUpdateRingAssignments(client, item.id);
 				} else if (item.kind === 'remediation') {
 					fullAssignments = await getRemediationAssignments(client, item.id);
 				} else if (item.kind === 'script') {
@@ -327,6 +328,7 @@ function mergeAssignments(fetched: FetchedItem[], params: BulkAssignmentParams):
 			});
 		} else if (item.kind === 'remediation') {
 			const mergedList = mergeProfileAssignments({
+				remediation: true,
 				current: assignments as ConfigurationPolicyAssignment[],
 				groups,
 				exclusionGroups,
@@ -340,10 +342,7 @@ function mergeAssignments(fetched: FetchedItem[], params: BulkAssignmentParams):
 			merged.push({
 				item,
 				body: {
-					deviceHealthScriptAssignments: mergedList.map((a) => ({
-						...a,
-						runRemediationScript: true
-					}))
+					deviceHealthScriptAssignments: mergedList
 				}
 			});
 		} else if (item.kind === 'script') {

@@ -29,6 +29,7 @@ export interface MergeAppParams {
 
 export interface MergeProfileParams {
 	current: ConfigurationPolicyAssignment[];
+	remediation?: boolean;
 	groups: GroupTarget[];
 	exclusionGroups: GroupTarget[];
 	filter: FilterConfig | null;
@@ -156,7 +157,7 @@ export function mergeAppAssignments(params: MergeAppParams): MobileAppAssignment
 			id: '',
 			intent,
 			target,
-			settings: null
+			settings: existing ? existing.settings : null
 		});
 	}
 
@@ -176,7 +177,7 @@ export function mergeAppAssignments(params: MergeAppParams): MobileAppAssignment
 			id: '',
 			intent,
 			target,
-			settings: null
+			settings: existing ? existing.settings : null
 		});
 	}
 
@@ -225,6 +226,7 @@ export function mergeProfileAssignments(
 			}
 		}
 		existingByKey.set(key, {
+			...(existing ?? (params.remediation ? { runRemediationScript: true } : {})),
 			id: '',
 			intent: null,
 			target
@@ -244,6 +246,7 @@ export function mergeProfileAssignments(
 			}
 		}
 		existingByKey.set(key, {
+			...(existing ?? (params.remediation ? { runRemediationScript: true } : {})),
 			id: '',
 			intent: null,
 			target
