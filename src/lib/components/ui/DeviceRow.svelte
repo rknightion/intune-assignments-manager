@@ -18,6 +18,7 @@
 	}
 
 	const { device, selectable = false, selected = false, onToggle }: Props = $props();
+	const selectionLabel = $derived(`Select ${device.deviceName}`);
 	const typeInfo = $derived(getDeviceTypeInfo(device.operatingSystem));
 	const Icon = $derived(typeInfo.icon);
 	const complianceInfo = $derived(getComplianceInfo(device.complianceState));
@@ -32,11 +33,12 @@
 >
 	{#if selectable}
 		<label class="ml-3 flex size-6 shrink-0 cursor-pointer items-center justify-center">
+			<span class="sr-only">{selectionLabel}</span>
 			<input
 				type="checkbox"
 				checked={selected}
 				onchange={() => onToggle?.(device.id)}
-				aria-label="Select {device.deviceName}"
+				aria-label={selectionLabel}
 				class="accent-accent size-4 cursor-pointer rounded"
 			/>
 		</label>

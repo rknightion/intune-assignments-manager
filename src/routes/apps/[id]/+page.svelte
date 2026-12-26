@@ -571,6 +571,7 @@
 								</div>
 								<div class="border-border flex overflow-hidden rounded-lg border text-sm">
 									<button
+										type="button"
 										class="px-3 py-2 transition-colors {statusFilter === 'all'
 											? 'bg-accent text-white'
 											: 'bg-surface text-ink hover:bg-canvas-deep'}"
@@ -579,6 +580,7 @@
 										All
 									</button>
 									<button
+										type="button"
 										class="border-border border-l px-3 py-2 transition-colors {statusFilter ===
 										'failed'
 											? 'bg-ember text-white'

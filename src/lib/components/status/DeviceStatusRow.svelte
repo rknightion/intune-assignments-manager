@@ -40,12 +40,12 @@
 <div>
 	<button
 		type="button"
-		class="hover:bg-canvas-deep border-border grid w-full grid-cols-12 items-center gap-2 border-b px-4 py-3 text-left transition-colors"
+		class="hover:bg-canvas-deep border-border grid w-full grid-cols-12 items-center gap-2 border-b px-4 py-3 text-left transition-colors {hasError
+			? 'cursor-pointer'
+			: 'cursor-default'}"
 		onclick={() => {
 			if (hasError) expanded = !expanded;
 		}}
-		class:cursor-pointer={hasError}
-		class:cursor-default={!hasError}
 	>
 		<div class="col-span-4 min-w-0">
 			<p class="text-ink truncate text-sm font-medium">{deviceName}</p>

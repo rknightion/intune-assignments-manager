@@ -22,6 +22,7 @@
 </script>
 
 <button
+	type="button"
 	onclick={cycle}
 	class="text-muted hover:bg-canvas-deep hover:text-ink flex h-8 w-8 items-center justify-center rounded-lg transition-colors"
 	aria-label="Toggle theme: currently {current.label}"

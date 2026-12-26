@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import type { GraphClient } from './client';
-import type { GraphPagedResponse } from '#lib/types/graph';
+import { fetchAssignments, type GraphClient } from './client';
 import type {
 	AutopilotDevice,
 	AutopilotDeploymentProfile,
@@ -61,11 +60,12 @@ export async function getDeploymentProfileAssignments(
 	client: GraphClient,
 	profileId: string
 ): Promise<AutopilotDeploymentProfileAssignment[]> {
-	const response = await client.request<GraphPagedResponse<AutopilotDeploymentProfileAssignment>>(
+	const response = await fetchAssignments<AutopilotDeploymentProfileAssignment>(
+		client,
 		`/deviceManagement/windowsAutopilotDeploymentProfiles/${profileId}/assignments`
 	);
 
-	return response.value.map(
+	return response.map(
 		(item) =>
 			autopilotDeploymentProfileAssignmentSchema.parse(item) as AutopilotDeploymentProfileAssignment
 	);
