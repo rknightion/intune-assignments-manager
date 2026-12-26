@@ -132,14 +132,17 @@ async function parseGraphError(
 
 // ─── Factory ────────────────────────────────────────────────────────
 
-export function createGraphClient(getAccessToken: () => Promise<string>): GraphClient {
+export function createGraphClient(
+	getAccessToken: (forceRefresh?: boolean) => Promise<string>
+): GraphClient {
 	async function request<T>(path: string, options?: RequestOptions): Promise<T> {
 		const { method = 'GET', body, headers: extraHeaders, params, version } = options ?? {};
-		let lastError: GraphApiError | null = null;
-		let authRetried = false;
+		let authRetry: 'initial' | 'refresh' | 'retried' = 'initial';
+		let attempt = 1;
 
-		for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
-			const token = await getAccessToken();
+		while (true) {
+			const token = await getAccessToken(authRetry === 'refresh');
+			if (authRetry === 'refresh') authRetry = 'retried';
 			const url = buildUrl(path, params, version);
 
 			const headers: Record<string, string> = {
@@ -166,29 +169,19 @@ export function createGraphClient(getAccessToken: () => Promise<string>): GraphC
 			const requestId = response.headers.get('x-ms-request-id') ?? undefined;
 			const error = await parseGraphError(response, requestId);
 
-			if (error instanceof RateLimitError && attempt < MAX_RETRIES - 1) {
+			if (error instanceof RateLimitError && attempt < MAX_RETRIES) {
 				await sleep(error.retryAfterSeconds * 1000);
-				lastError = error;
+				attempt++;
 				continue;
 			}
 
-			if (error instanceof AuthenticationError && !authRetried) {
-				authRetried = true;
-				lastError = error;
+			if (error instanceof AuthenticationError && authRetry === 'initial') {
+				authRetry = 'refresh';
 				continue;
 			}
 
 			throw error;
 		}
-
-		throw (
-			lastError ??
-			new GraphApiError({
-				message: 'Request failed after maximum retries',
-				status: 0,
-				code: 'MaxRetriesExceeded'
-			})
-		);
 	}
 
 	async function fetchAll<T>(path: string, options?: FetchAllOptions): Promise<T[]> {

@@ -200,11 +200,11 @@ export async function logout(): Promise<void> {
  * Get an access token for the default Tier 1 scopes.
  * Used by the graph client factory.
  */
-export async function getToken(): Promise<string> {
+export async function getToken(forceRefresh = false): Promise<string> {
 	if (!browser) throw new Error('Cannot acquire tokens during SSR');
 
 	const { getAccessToken } = await import('#lib/auth/msal');
-	return getAccessToken();
+	return getAccessToken(forceRefresh);
 }
 
 /**
