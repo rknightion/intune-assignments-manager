@@ -160,4 +160,53 @@ describe('toast live-region semantics and dismissal controls', () => {
 		await vi.advanceTimersByTimeAsync(200);
 		expect(notifications.items).toHaveLength(0);
 	});
+
+	it('keeps a toast paused when resuming auto-dismiss while focused or hovered until interaction ends', async () => {
+		notifySuccess('Unpin pause toast', 'Stays paused while active');
+		await tick();
+
+		const toast = toastElement('Unpin pause toast');
+		const keepOpenButton = toast.querySelector<HTMLButtonElement>('button[aria-pressed]');
+		expect(keepOpenButton).not.toBeNull();
+
+		// Focus and hover, pin the toast, then unpin while still focused and hovered.
+		keepOpenButton!.focus();
+		toast.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+		toast.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+		await tick();
+
+		keepOpenButton!.click();
+		await tick();
+		expect(keepOpenButton?.getAttribute('aria-pressed')).toBe('true');
+
+		// Unpin while still hovered and focused.
+		keepOpenButton!.click();
+		await tick();
+		expect(keepOpenButton?.getAttribute('aria-pressed')).toBe('false');
+
+		const countdownBar = toast.querySelector<HTMLElement>('[style*="countdownShrink"]');
+		expect(countdownBar).not.toBeNull();
+		expect(countdownBar?.style.animationPlayState).toBe('paused');
+
+		await vi.advanceTimersByTimeAsync(6000);
+		expect(notifications.items).toHaveLength(1);
+
+		// Leaving hover alone still keeps it paused while focused.
+		toast.dispatchEvent(new MouseEvent('mouseleave', { bubbles: true }));
+		await tick();
+		await vi.advanceTimersByTimeAsync(6000);
+		expect(notifications.items).toHaveLength(1);
+
+		// Leaving focus as well resumes the 5000ms timer and dismisses the toast.
+		toast.dispatchEvent(
+			new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body })
+		);
+		await tick();
+		expect(countdownBar?.style.animationPlayState).toBe('running');
+
+		await vi.advanceTimersByTimeAsync(4900);
+		expect(notifications.items).toHaveLength(1);
+		await vi.advanceTimersByTimeAsync(200);
+		expect(notifications.items).toHaveLength(0);
+	});
 });

@@ -48,7 +48,11 @@
 	}
 
 	function handleTogglePin() {
-		setToastPersistent(notification.id, !notification.persistent);
+		const nextPersistent = !notification.persistent;
+		setToastPersistent(notification.id, nextPersistent);
+		if (!nextPersistent) {
+			syncPause();
+		}
 	}
 
 	function handleControlKeydown(event: KeyboardEvent) {
