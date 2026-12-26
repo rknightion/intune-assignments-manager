@@ -56,14 +56,14 @@
 	let removalCount = $state(0);
 	let reviewedItems = $state.raw<typeof items | null>(null);
 
-	// Lifted data caches (survive back-navigation)
-	let cachedApps: MobileApp[] = $state([]);
-	let cachedProfiles: ConfigurationPolicy[] = $state([]);
-	let cachedCompliancePolicies: DeviceCompliancePolicy[] = $state([]);
-	let cachedSecurityPolicies: ConfigurationPolicy[] = $state([]);
-	let cachedUpdateRings: WindowsUpdateForBusinessConfiguration[] = $state([]);
-	let cachedRemediations: DeviceHealthScript[] = $state([]);
-	let cachedScripts: DeviceManagementScript[] = $state([]);
+	// Lifted data caches (survive back-navigation; null means not yet loaded in this session)
+	let cachedApps: MobileApp[] | null = $state(null);
+	let cachedProfiles: ConfigurationPolicy[] | null = $state(null);
+	let cachedCompliancePolicies: DeviceCompliancePolicy[] | null = $state(null);
+	let cachedSecurityPolicies: ConfigurationPolicy[] | null = $state(null);
+	let cachedUpdateRings: WindowsUpdateForBusinessConfiguration[] | null = $state(null);
+	let cachedRemediations: DeviceHealthScript[] | null = $state(null);
+	let cachedScripts: DeviceManagementScript[] | null = $state(null);
 
 	// ─── URL Param Pre-selection ───────────────────────────────────
 	const preselectedScriptId = graphIdParam(page.url.searchParams, 'scriptId');
@@ -72,6 +72,22 @@
 	const preselectedProfileId = graphIdParam(page.url.searchParams, 'profileId');
 	const preselectedCompliancePolicyId = graphIdParam(page.url.searchParams, 'compliancePolicyId');
 	const preselectedSecurityPolicyId = graphIdParam(page.url.searchParams, 'securityPolicyId');
+
+	let activeCategoryTab = $state(
+		preselectedScriptId
+			? 'scripts'
+			: preselectedRemediationId
+				? 'remediations'
+				: preselectedAppId
+					? 'apps'
+					: preselectedProfileId
+						? 'profiles'
+						: preselectedCompliancePolicyId
+							? 'compliance'
+							: preselectedSecurityPolicyId
+								? 'security'
+								: 'apps'
+	);
 
 	// ─── Step Validation ───────────────────────────────────────────
 	const canProceed = $derived.by(() => {
@@ -146,6 +162,7 @@
 	function resetWizard(): void {
 		wizard = createDefaultWizardState();
 		currentStepIndex = 0;
+		activeCategoryTab = 'apps';
 		conflicts = [];
 		executionProgress = null;
 		executionResults = [];
@@ -392,6 +409,8 @@
 			<div class="panel mb-6" in:fly={{ x: direction === 'forward' ? 30 : -30, duration: 200 }}>
 				{#if currentStepIndex === 0}
 					<StepSelectItems
+						activeTab={activeCategoryTab}
+						onTabChange={(tab) => (activeCategoryTab = tab)}
 						selectedApps={wizard.selectedApps}
 						selectedProfiles={wizard.selectedProfiles}
 						selectedCompliancePolicies={wizard.selectedCompliancePolicies}

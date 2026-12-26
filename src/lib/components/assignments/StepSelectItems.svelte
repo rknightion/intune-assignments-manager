@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { X, Package, Search } from 'lucide-svelte';
 	import SearchInput from '#lib/components/ui/SearchInput.svelte';
 	import MultiSelectFilter from '#lib/components/ui/MultiSelectFilter.svelte';
@@ -21,6 +22,7 @@
 	import { getRemediationScript, listRemediationScripts } from '#lib/graph/remediations';
 	import { getScript, listScripts } from '#lib/graph/scripts';
 	import { toFriendlyMessage } from '#lib/graph/errors';
+	import { mapWithConcurrency } from '#lib/utils/concurrency';
 	import type { MobileApp, ConfigurationPolicy } from '#lib/types/graph';
 	import type { DeviceCompliancePolicy } from '#lib/types/compliance';
 	import type { WindowsUpdateForBusinessConfiguration } from '#lib/types/updates';
@@ -41,6 +43,8 @@
 	} from '#lib/utils/filters';
 
 	interface Props {
+		activeTab?: string;
+		onTabChange?: (tab: string) => void;
 		selectedApps: MobileApp[];
 		selectedProfiles: ConfigurationPolicy[];
 		selectedCompliancePolicies: DeviceCompliancePolicy[];
@@ -54,13 +58,13 @@
 		preselectedProfileId: string | null;
 		preselectedCompliancePolicyId: string | null;
 		preselectedSecurityPolicyId: string | null;
-		apps: MobileApp[];
-		profiles: ConfigurationPolicy[];
-		compliancePolicies: DeviceCompliancePolicy[];
-		securityPolicies: ConfigurationPolicy[];
-		updateRings: WindowsUpdateForBusinessConfiguration[];
-		remediations: DeviceHealthScript[];
-		scripts: DeviceManagementScript[];
+		apps: MobileApp[] | null;
+		profiles: ConfigurationPolicy[] | null;
+		compliancePolicies: DeviceCompliancePolicy[] | null;
+		securityPolicies: ConfigurationPolicy[] | null;
+		updateRings: WindowsUpdateForBusinessConfiguration[] | null;
+		remediations: DeviceHealthScript[] | null;
+		scripts: DeviceManagementScript[] | null;
 		onUpdateApps: (apps: MobileApp[]) => void;
 		onUpdateProfiles: (profiles: ConfigurationPolicy[]) => void;
 		onUpdateCompliancePolicies: (policies: DeviceCompliancePolicy[]) => void;
@@ -78,6 +82,8 @@
 	}
 
 	const {
+		activeTab: controlledTab,
+		onTabChange,
 		selectedApps,
 		selectedProfiles,
 		selectedCompliancePolicies,
@@ -116,7 +122,13 @@
 
 	// ─── Internal State ──────────────────────────────────────────────
 	const tabsId = $props.id();
-	let activeTab = $state<string>('apps');
+	let internalTab = $state<string>('apps');
+	const activeTab = $derived(controlledTab ?? internalTab);
+
+	function setActiveTab(tab: string): void {
+		if (onTabChange) onTabChange(tab);
+		else internalTab = tab;
+	}
 	let appSearch = $state('');
 	let profileSearch = $state('');
 	let appPlatformFilter = $state<string[]>([]);
@@ -161,10 +173,18 @@
 	];
 
 	// ─── Derived State ───────────────────────────────────────────────
-	const appTypeOptions = $derived(deriveAppTypeOptions(apps));
+	const appList = $derived(apps ?? []);
+	const profileList = $derived(profiles ?? []);
+	const complianceList = $derived(compliancePolicies ?? []);
+	const securityList = $derived(securityPolicies ?? []);
+	const updateRingList = $derived(updateRings ?? []);
+	const remediationList = $derived(remediations ?? []);
+	const scriptList = $derived(scripts ?? []);
+
+	const appTypeOptions = $derived(deriveAppTypeOptions(appList));
 
 	const filteredApps = $derived(
-		filterApps(apps, {
+		filterApps(appList, {
 			search: appSearch,
 			platforms: appPlatformFilter,
 			appTypes: appTypeFilter,
@@ -173,7 +193,7 @@
 	);
 
 	const filteredProfiles = $derived(
-		filterProfiles(profiles, {
+		filterProfiles(profileList, {
 			search: profileSearch,
 			platforms: profilePlatformFilter,
 			technologies: profileTechnologyFilter,
@@ -182,7 +202,7 @@
 	);
 
 	const filteredCompliance = $derived(
-		filterCompliancePolicies(compliancePolicies, {
+		filterCompliancePolicies(complianceList, {
 			search: complianceSearch,
 			platforms: compliancePlatformFilter,
 			assignmentStatus: complianceAssignmentStatus
@@ -190,7 +210,7 @@
 	);
 
 	const filteredSecurity = $derived(
-		filterSecurityPolicies(securityPolicies, {
+		filterSecurityPolicies(securityList, {
 			search: securitySearch,
 			categories: securityCategoryFilter,
 			assignmentStatus: securityAssignmentStatus
@@ -198,7 +218,7 @@
 	);
 
 	const filteredUpdateRings = $derived(
-		updateRings.filter((r) => {
+		updateRingList.filter((r) => {
 			if (!updateRingSearch) return true;
 			const q = updateRingSearch.toLowerCase();
 			return r.displayName.toLowerCase().includes(q) || r.description?.toLowerCase().includes(q);
@@ -206,7 +226,7 @@
 	);
 
 	const filteredRemediations = $derived(
-		remediations.filter((s) => {
+		remediationList.filter((s) => {
 			if (!remediationSearch) return true;
 			const q = remediationSearch.toLowerCase();
 			return (
@@ -218,7 +238,7 @@
 	);
 
 	const filteredScripts = $derived(
-		scripts.filter((s) => {
+		scriptList.filter((s) => {
 			if (!scriptSearch) return true;
 			const q = scriptSearch.toLowerCase();
 			return (
@@ -505,149 +525,150 @@
 		hasPreselected = true;
 
 		const client = getGraphClient();
+		const tasks: Array<() => Promise<void>> = [];
 
 		if (preselectedAppId) {
-			activeTab = 'apps';
-			const existing = apps.find((a) => a.id === preselectedAppId);
-			if (existing) {
-				if (!isAppSelected(existing.id)) {
+			const id = preselectedAppId;
+			tasks.push(async () => {
+				if (isAppSelected(id)) return;
+				const existing = appList.find((a) => a.id === id);
+				if (existing) {
 					onUpdateApps([...selectedApps, existing]);
+					return;
 				}
-			} else {
 				try {
-					const app = await getApp(client, preselectedAppId);
-					if (!isAppSelected(app.id)) {
-						onUpdateApps([...selectedApps, app]);
-					}
+					const app = await getApp(client, id);
+					if (!isAppSelected(app.id)) onUpdateApps([...selectedApps, app]);
 				} catch {
 					// Pre-selection failed silently
 				}
-			}
+			});
 		}
 
 		if (preselectedProfileId) {
-			if (!preselectedAppId) activeTab = 'profiles';
-			const existing = profiles.find((p) => p.id === preselectedProfileId);
-			if (existing) {
-				if (!isProfileSelected(existing.id)) {
+			const id = preselectedProfileId;
+			tasks.push(async () => {
+				if (isProfileSelected(id)) return;
+				const existing = profileList.find((p) => p.id === id);
+				if (existing) {
 					onUpdateProfiles([...selectedProfiles, existing]);
+					return;
 				}
-			} else {
 				try {
-					const profile = await getConfigPolicy(client, preselectedProfileId);
-					if (!isProfileSelected(profile.id)) {
-						onUpdateProfiles([...selectedProfiles, profile]);
-					}
+					const profile = await getConfigPolicy(client, id);
+					if (!isProfileSelected(profile.id)) onUpdateProfiles([...selectedProfiles, profile]);
 				} catch {
 					// Pre-selection failed silently
 				}
-			}
+			});
 		}
 
 		if (preselectedCompliancePolicyId) {
-			if (!preselectedAppId && !preselectedProfileId) activeTab = 'compliance';
-			const existing = compliancePolicies.find((p) => p.id === preselectedCompliancePolicyId);
-			if (existing) {
-				if (!isComplianceSelected(existing.id)) {
+			const id = preselectedCompliancePolicyId;
+			tasks.push(async () => {
+				if (isComplianceSelected(id)) return;
+				const existing = complianceList.find((p) => p.id === id);
+				if (existing) {
 					onUpdateCompliancePolicies([...selectedCompliancePolicies, existing]);
+					return;
 				}
-			} else {
 				try {
-					const policy = await getCompliancePolicy(client, preselectedCompliancePolicyId);
-					if (!isComplianceSelected(policy.id)) {
+					const policy = await getCompliancePolicy(client, id);
+					if (!isComplianceSelected(policy.id))
 						onUpdateCompliancePolicies([...selectedCompliancePolicies, policy]);
-					}
 				} catch {
 					// Pre-selection failed silently
 				}
-			}
+			});
 		}
 
 		if (preselectedSecurityPolicyId) {
-			if (!preselectedAppId && !preselectedProfileId && !preselectedCompliancePolicyId)
-				activeTab = 'security';
-			const existing = securityPolicies.find((p) => p.id === preselectedSecurityPolicyId);
-			if (existing) {
-				if (!isSecuritySelected(existing.id)) {
+			const id = preselectedSecurityPolicyId;
+			tasks.push(async () => {
+				if (isSecuritySelected(id)) return;
+				const existing = securityList.find((p) => p.id === id);
+				if (existing) {
 					onUpdateSecurityPolicies([...selectedSecurityPolicies, existing]);
+					return;
 				}
-			} else {
 				try {
-					const { getConfigPolicy } = await import('#lib/graph/configurations');
-					const policy = await getConfigPolicy(client, preselectedSecurityPolicyId);
-					if (!isSecuritySelected(policy.id)) {
+					const policy = await getConfigPolicy(client, id);
+					if (!isSecuritySelected(policy.id))
 						onUpdateSecurityPolicies([...selectedSecurityPolicies, policy]);
-					}
 				} catch {
 					// Pre-selection failed silently
 				}
-			}
+			});
 		}
 
 		if (preselectedRemediationId) {
-			activeTab = 'remediations';
-			try {
-				const item =
-					remediations.find((r) => r.id === preselectedRemediationId) ??
-					(await getRemediationScript(client, preselectedRemediationId));
-				if (!isRemediationSelected(item.id)) onUpdateRemediations([...selectedRemediations, item]);
-			} catch (err) {
-				remediationsError = toFriendlyMessage(err);
-			}
+			const id = preselectedRemediationId;
+			tasks.push(async () => {
+				if (isRemediationSelected(id)) return;
+				try {
+					const item =
+						remediationList.find((r) => r.id === id) ?? (await getRemediationScript(client, id));
+					if (!isRemediationSelected(item.id))
+						onUpdateRemediations([...selectedRemediations, item]);
+				} catch (err) {
+					remediationsError = toFriendlyMessage(err);
+				}
+			});
 		}
+
 		if (preselectedScriptId) {
-			activeTab = 'scripts';
-			try {
-				const item =
-					scripts.find((r) => r.id === preselectedScriptId) ??
-					(await getScript(client, preselectedScriptId));
-				if (!isScriptSelected(item.id)) onUpdateScripts([...selectedScripts, item]);
-			} catch (err) {
-				scriptsError = toFriendlyMessage(err);
-			}
+			const id = preselectedScriptId;
+			tasks.push(async () => {
+				if (isScriptSelected(id)) return;
+				try {
+					const item = scriptList.find((r) => r.id === id) ?? (await getScript(client, id));
+					if (!isScriptSelected(item.id)) onUpdateScripts([...selectedScripts, item]);
+				} catch (err) {
+					scriptsError = toFriendlyMessage(err);
+				}
+			});
 		}
+
+		await mapWithConcurrency(tasks, (task) => task());
 	}
 
 	// ─── Effects ─────────────────────────────────────────────────────
 	$effect(() => {
-		if (apps.length === 0) {
-			fetchApps();
-		}
-	});
-
-	$effect(() => {
-		if (profiles.length === 0) {
-			fetchProfiles();
-		}
-	});
-
-	$effect(() => {
-		if (compliancePolicies.length === 0) {
-			fetchCompliancePolicies();
-		}
-	});
-
-	$effect(() => {
-		if (securityPolicies.length === 0) {
-			fetchSecurityPolicies();
-		}
-	});
-
-	$effect(() => {
-		if (updateRings.length === 0) {
-			fetchUpdateRings();
-		}
-	});
-
-	$effect(() => {
-		if (remediations.length === 0) {
-			fetchRemediations();
-		}
-	});
-
-	$effect(() => {
-		if (scripts.length === 0) {
-			fetchScripts();
+		const tab = activeTab;
+		if (tab === 'apps' && apps === null && !loadingApps && !appsError) {
+			untrack(fetchApps);
+		} else if (tab === 'profiles' && profiles === null && !loadingProfiles && !profilesError) {
+			untrack(fetchProfiles);
+		} else if (
+			tab === 'compliance' &&
+			compliancePolicies === null &&
+			!loadingCompliance &&
+			!complianceError
+		) {
+			untrack(fetchCompliancePolicies);
+		} else if (
+			tab === 'security' &&
+			securityPolicies === null &&
+			!loadingSecurity &&
+			!securityError
+		) {
+			untrack(fetchSecurityPolicies);
+		} else if (
+			tab === 'updateRings' &&
+			updateRings === null &&
+			!loadingUpdateRings &&
+			!updateRingsError
+		) {
+			untrack(fetchUpdateRings);
+		} else if (
+			tab === 'remediations' &&
+			remediations === null &&
+			!loadingRemediations &&
+			!remediationsError
+		) {
+			untrack(fetchRemediations);
+		} else if (tab === 'scripts' && scripts === null && !loadingScripts && !scriptsError) {
+			untrack(fetchScripts);
 		}
 	});
 
@@ -659,24 +680,16 @@
 				preselectedSecurityPolicyId ||
 				preselectedScriptId ||
 				preselectedRemediationId) &&
-			!hasPreselected &&
-			(apps.length > 0 ||
-				profiles.length > 0 ||
-				compliancePolicies.length > 0 ||
-				securityPolicies.length > 0 ||
-				!loadingApps ||
-				!loadingProfiles ||
-				!loadingCompliance ||
-				!loadingSecurity)
+			!hasPreselected
 		) {
-			handlePreselection();
+			untrack(handlePreselection);
 		}
 	});
 </script>
 
 <!-- Tabs with animated underline -->
 <div class="mb-4">
-	<Tabs id={tabsId} {tabs} active={activeTab} onchange={(id) => (activeTab = id)} />
+	<Tabs id={tabsId} {tabs} active={activeTab} onchange={setActiveTab} />
 </div>
 
 <!-- Selected Items Chips -->
@@ -734,7 +747,7 @@
 			</div>
 		{/if}
 
-		{#if loadingApps}
+		{#if loadingApps || (apps === null && !appsError)}
 			<div class="border-border space-y-2 rounded-lg border p-2">
 				{#each Array(6) as _, i (i)}
 					<div class="flex items-center gap-3 px-2 py-2">
@@ -753,7 +766,7 @@
 				title="No apps match your search"
 				description="Try a different search term or clear your filter."
 			/>
-		{:else if apps.length === 0 && !appsError}
+		{:else if appList.length === 0 && !appsError}
 			<EmptyState
 				icon={Package}
 				title="No applications found"
@@ -821,7 +834,7 @@
 			</div>
 		{/if}
 
-		{#if loadingProfiles}
+		{#if loadingProfiles || (profiles === null && !profilesError)}
 			<div class="border-border space-y-2 rounded-lg border p-2">
 				{#each Array(6) as _, i (i)}
 					<div class="flex items-center gap-3 px-2 py-2">
@@ -840,7 +853,7 @@
 				title="No profiles match your search"
 				description="Try a different search term or clear your filter."
 			/>
-		{:else if profiles.length === 0 && !profilesError}
+		{:else if profileList.length === 0 && !profilesError}
 			<EmptyState
 				icon={Package}
 				title="No configuration profiles found"
@@ -901,7 +914,7 @@
 			</div>
 		{/if}
 
-		{#if loadingCompliance}
+		{#if loadingCompliance || (compliancePolicies === null && !complianceError)}
 			<div class="border-border space-y-2 rounded-lg border p-2">
 				{#each Array(6) as _, i (i)}
 					<div class="flex items-center gap-3 px-2 py-2">
@@ -920,7 +933,7 @@
 				title="No policies match your search"
 				description="Try a different search term or clear your filter."
 			/>
-		{:else if compliancePolicies.length === 0 && !complianceError}
+		{:else if complianceList.length === 0 && !complianceError}
 			<EmptyState
 				icon={Package}
 				title="No compliance policies found"
@@ -981,7 +994,7 @@
 			</div>
 		{/if}
 
-		{#if loadingSecurity}
+		{#if loadingSecurity || (securityPolicies === null && !securityError)}
 			<div class="border-border space-y-2 rounded-lg border p-2">
 				{#each Array(6) as _, i (i)}
 					<div class="flex items-center gap-3 px-2 py-2">
@@ -1000,7 +1013,7 @@
 				title="No policies match your search"
 				description="Try a different search term or clear your filter."
 			/>
-		{:else if securityPolicies.length === 0 && !securityError}
+		{:else if securityList.length === 0 && !securityError}
 			<EmptyState
 				icon={Package}
 				title="No endpoint security policies found"
@@ -1050,7 +1063,7 @@
 			</div>
 		{/if}
 
-		{#if loadingUpdateRings}
+		{#if loadingUpdateRings || (updateRings === null && !updateRingsError)}
 			<div class="border-border space-y-2 rounded-lg border p-2">
 				{#each Array(6) as _, i (i)}
 					<div class="flex items-center gap-3 px-2 py-2">
@@ -1068,7 +1081,7 @@
 				title="No update rings match your search"
 				description="Try a different search term."
 			/>
-		{:else if updateRings.length === 0 && !updateRingsError}
+		{:else if updateRingList.length === 0 && !updateRingsError}
 			<EmptyState
 				icon={Package}
 				title="No update rings found"
@@ -1117,7 +1130,7 @@
 			</div>
 		{/if}
 
-		{#if loadingRemediations}
+		{#if loadingRemediations || (remediations === null && !remediationsError)}
 			<div class="border-border space-y-2 rounded-lg border p-2">
 				{#each Array(6) as _, i (i)}
 					<div class="flex items-center gap-3 px-2 py-2">
@@ -1135,7 +1148,7 @@
 				title="No scripts match your search"
 				description="Try a different search term."
 			/>
-		{:else if remediations.length === 0 && !remediationsError}
+		{:else if remediationList.length === 0 && !remediationsError}
 			<EmptyState
 				icon={Package}
 				title="No remediation scripts found"
@@ -1187,7 +1200,7 @@
 			</div>
 		{/if}
 
-		{#if loadingScripts}
+		{#if loadingScripts || (scripts === null && !scriptsError)}
 			<div class="border-border space-y-2 rounded-lg border p-2">
 				{#each Array(6) as _, i (i)}
 					<div class="flex items-center gap-3 px-2 py-2">
@@ -1205,7 +1218,7 @@
 				title="No scripts match your search"
 				description="Try a different search term."
 			/>
-		{:else if scripts.length === 0 && !scriptsError}
+		{:else if scriptList.length === 0 && !scriptsError}
 			<EmptyState
 				icon={Package}
 				title="No platform scripts found"
