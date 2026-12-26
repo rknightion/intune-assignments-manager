@@ -134,6 +134,30 @@ describe('resource list read errors', () => {
 		expect(document.body.textContent).toContain('Load more events');
 	});
 
+	it.each([true, false])(
+		'reports whether the Apps list is partial (capped: %s)',
+		async (capped) => {
+			const app = {
+				id: 'fixture-app',
+				displayName: 'Fixture application',
+				'@odata.type': '#microsoft.graph.win32LobApp'
+			};
+			let page = 0;
+			graphFetch((url) => {
+				page++;
+				url.searchParams.set('$skiptoken', String(page));
+				return Response.json({
+					value: page === 1 ? [app] : [],
+					'@odata.nextLink': capped && page < 500 ? url.href : undefined
+				});
+			});
+			mountRoute(Apps);
+			await settleRoute();
+			expect(document.body.textContent).toContain(app.displayName);
+			expect(/partial/i.test(document.body.textContent)).toBe(capped);
+		}
+	);
+
 	it('lets the dashboard retry a failed load from its error banner', async () => {
 		let failing = true;
 		graphFetch(() => {
