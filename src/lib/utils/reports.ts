@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { fetchAssignments, type GraphClient } from '#lib/graph/client';
+import { AuthenticationError } from '#lib/graph/errors';
 import { fetchAllReportRows, parseReportRows } from '#lib/graph/report-helpers';
 import type {
 	AppDeploymentReportItem,
@@ -218,6 +219,79 @@ export async function generateFailedDeploymentsReport(
 	});
 }
 
+function isCoveragePage(body: unknown): body is CoveragePage {
+	return (
+		typeof body === 'object' &&
+		body !== null &&
+		Array.isArray((body as Partial<CoveragePage>).value)
+	);
+}
+
+function unavailableCoverageItem(item: {
+	id: string;
+	displayName: string;
+	itemType: string;
+}): AssignmentCoverageItem {
+	return {
+		id: item.id,
+		displayName: item.displayName,
+		itemType: item.itemType,
+		assignmentCount: null,
+		hasAllDevices: null,
+		hasAllUsers: null
+	};
+}
+
+async function resolveCoverageItems(
+	client: GraphClient,
+	items: { id: string; displayName: string; itemType: string; assignmentUrl: string }[]
+): Promise<AssignmentCoverageItem[]> {
+	const batchRequests: BatchRequestItem[] = items.map((item, idx) => ({
+		id: String(idx),
+		method: 'GET' as const,
+		url: item.assignmentUrl
+	}));
+
+	const responses = batchRequests.length > 0 ? await client.batch(batchRequests) : [];
+	const responseById = new Map(responses.map((r) => [r.id, r]));
+
+	const results: AssignmentCoverageItem[] = [];
+	for (let idx = 0; idx < items.length; idx++) {
+		const item = items[idx];
+		const resp = responseById.get(String(idx));
+
+		if (!resp || resp.status < 200 || resp.status >= 300 || !isCoveragePage(resp.body)) {
+			results.push(unavailableCoverageItem(item));
+			continue;
+		}
+
+		try {
+			const assignments = await fetchAssignments(client, resp.body);
+			let hasAllDevices = false;
+			let hasAllUsers = false;
+			for (const assignment of assignments) {
+				const targetType = assignment.target?.['@odata.type'] ?? '';
+				if (targetType.includes('allDevicesAssignmentTarget')) hasAllDevices = true;
+				if (targetType.includes('allLicensedUsersAssignmentTarget')) hasAllUsers = true;
+			}
+
+			results.push({
+				id: item.id,
+				displayName: item.displayName,
+				itemType: item.itemType,
+				assignmentCount: assignments.length,
+				hasAllDevices,
+				hasAllUsers
+			});
+		} catch (err) {
+			if (err instanceof AuthenticationError) throw err;
+			results.push(unavailableCoverageItem(item));
+		}
+	}
+
+	return results;
+}
+
 export async function generateAssignmentCoverageReport(
 	client: GraphClient
 ): Promise<AssignmentCoverageItem[]> {
@@ -256,44 +330,7 @@ export async function generateAssignmentCoverageReport(
 		});
 	}
 
-	// Batch-fetch assignments for all items
-	const batchRequests: BatchRequestItem[] = items.map((item, idx) => ({
-		id: String(idx),
-		method: 'GET' as const,
-		url: item.assignmentUrl
-	}));
-
-	const responses = await client.batch(batchRequests);
-
-	const results: AssignmentCoverageItem[] = [];
-	for (const item of items) {
-		const idx = items.indexOf(item);
-		const resp = responses.find((r) => r.id === String(idx));
-		let assignmentCount = 0;
-		let hasAllDevices = false;
-		let hasAllUsers = false;
-
-		if (resp && resp.status < 400) {
-			const assignments = await fetchAssignments(client, resp.body as CoveragePage);
-			assignmentCount = assignments.length;
-			for (const assignment of assignments) {
-				const targetType = assignment.target?.['@odata.type'] ?? '';
-				if (targetType.includes('allDevicesAssignmentTarget')) hasAllDevices = true;
-				if (targetType.includes('allLicensedUsersAssignmentTarget')) hasAllUsers = true;
-			}
-		}
-
-		results.push({
-			id: item.id,
-			displayName: item.displayName,
-			itemType: item.itemType,
-			assignmentCount,
-			hasAllDevices,
-			hasAllUsers
-		});
-	}
-
-	return results;
+	return resolveCoverageItems(client, items);
 }
 
 export async function generateComplianceSummaryReport(
@@ -301,41 +338,13 @@ export async function generateComplianceSummaryReport(
 ): Promise<AssignmentCoverageItem[]> {
 	const policies = await listCompliancePolicies(client);
 
-	const batchRequests: BatchRequestItem[] = policies.map((policy, idx) => ({
-		id: String(idx),
-		method: 'GET' as const,
-		url: `/deviceManagement/deviceCompliancePolicies/${policy.id}/assignments`
-	}));
-
-	const responses = await client.batch(batchRequests);
-
-	const results: AssignmentCoverageItem[] = [];
-	for (let i = 0; i < policies.length; i++) {
-		const policy = policies[i];
-		const resp = responses.find((r) => r.id === String(i));
-		let assignmentCount = 0;
-		let hasAllDevices = false;
-		let hasAllUsers = false;
-
-		if (resp && resp.status < 400) {
-			const assignments = await fetchAssignments(client, resp.body as CoveragePage);
-			assignmentCount = assignments.length;
-			for (const assignment of assignments) {
-				const targetType = assignment.target?.['@odata.type'] ?? '';
-				if (targetType.includes('allDevicesAssignmentTarget')) hasAllDevices = true;
-				if (targetType.includes('allLicensedUsersAssignmentTarget')) hasAllUsers = true;
-			}
-		}
-
-		results.push({
+	return resolveCoverageItems(
+		client,
+		policies.map((policy) => ({
 			id: policy.id,
 			displayName: policy.displayName,
 			itemType: 'Compliance',
-			assignmentCount,
-			hasAllDevices,
-			hasAllUsers
-		});
-	}
-
-	return results;
+			assignmentUrl: `/deviceManagement/deviceCompliancePolicies/${policy.id}/assignments`
+		}))
+	);
 }
