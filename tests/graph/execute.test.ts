@@ -227,6 +227,47 @@ describe('executeBulkAssignment contract', () => {
 		}
 	);
 
+	it.each([
+		{ scenario: 'missing body', body: undefined },
+		{ scenario: 'missing collection', body: {} },
+		{ scenario: 'non-array collection', body: { value: {} } },
+		{ scenario: 'invalid assignment', body: { value: [null] } }
+	])('refuses replacement ($scenario) but accepts an empty list', async ({ body }) => {
+		const posted: string[] = [];
+		globalThis.fetch = async (_url, init) => {
+			const { requests } = JSON.parse(String(init?.body)) as { requests: BatchRequestItem[] };
+			if (requests[0].method === 'GET') {
+				return jsonResponse({
+					responses: [
+						{ id: APP_ID, status: 200, body },
+						{ id: PROFILE_ID, status: 200, body: { value: [] } }
+					]
+				});
+			}
+			posted.push(...requests.map((r) => r.id));
+			return jsonResponse({ responses: requests.map(({ id }) => ({ id, status: 204 })) });
+		};
+		const result = await executeBulkAssignment({
+			client: createGraphClient(async () => 'token'),
+			items: [
+				{ kind: 'app', id: APP_ID, displayName: 'Invalid' },
+				{ kind: 'profile', id: PROFILE_ID, displayName: 'Empty' }
+			],
+			groups: [{ type: 'group', groupId: GROUP_NEW, displayName: 'New' }],
+			exclusionGroups: [],
+			intent: 'required',
+			filter: null,
+			conflicts: [],
+			replaceMode: false,
+			replaceConfig: { appIntents: [], policyInclusions: false, policyExclusions: false }
+		});
+		expect(posted).toEqual([PROFILE_ID]);
+		expect(result.results).toContainEqual(
+			expect.objectContaining({ itemId: APP_ID, status: 'error' })
+		);
+		expect(result.totalSuccess).toBe(1);
+	});
+
 	it('never POSTs /assign when Phase A fetch fails or is omitted from batch response', async () => {
 		const postedUrls: string[] = [];
 
@@ -441,8 +482,9 @@ describe('executeBulkAssignment contract', () => {
 		]);
 	});
 
-	it('retries Phase C 5xx errors with exponential backoff and fails permanent 4xx immediately', async () => {
+	it('retries Phase C 5xx with backoff but never repeats a 4xx or an unconfirmed write', async () => {
 		let applyAttempt = 0;
+		const posted: string[] = [];
 
 		const fetchSpy = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
 			const payload = JSON.parse(String(init?.body)) as { requests: BatchRequestItem[] };
@@ -450,23 +492,27 @@ describe('executeBulkAssignment contract', () => {
 				return jsonResponse({
 					responses: [
 						{ id: APP_ID, status: 200, body: fixtures.appAssignments },
-						{ id: PROFILE_ID, status: 200, body: fixtures.profileAssignments }
+						{ id: PROFILE_ID, status: 200, body: fixtures.profileAssignments },
+						{ id: SCRIPT_ID, status: 200, body: fixtures.scriptAssignments }
 					]
 				});
 			}
 
+			posted.push(...payload.requests.map((r) => r.id));
 			applyAttempt++;
 			return jsonResponse({
-				responses: payload.requests.map((req) => {
-					if (req.id === PROFILE_ID) {
-						return { id: req.id, status: 400, body: fixtures.errors.badRequest };
-					}
-					// Fail first two attempts with 503, succeed on third (attempt === 2)
-					if (applyAttempt < 3) {
-						return { id: req.id, status: 503, body: fixtures.errors.serverError };
-					}
-					return { id: req.id, status: 204, body: null };
-				})
+				responses: payload.requests
+					.filter((req) => req.id !== SCRIPT_ID)
+					.map((req) => {
+						if (req.id === PROFILE_ID) {
+							return { id: req.id, status: 400, body: fixtures.errors.badRequest };
+						}
+						// Fail first two attempts with 503, succeed on third (attempt === 2)
+						if (applyAttempt < 3) {
+							return { id: req.id, status: 503, body: fixtures.errors.serverError };
+						}
+						return { id: req.id, status: 204, body: null };
+					})
 			});
 		});
 		globalThis.fetch = fetchSpy as unknown as typeof fetch;
@@ -476,7 +522,8 @@ describe('executeBulkAssignment contract', () => {
 			client,
 			items: [
 				{ kind: 'app', id: APP_ID, displayName: 'Retry App' },
-				{ kind: 'profile', id: PROFILE_ID, displayName: 'Bad Profile' }
+				{ kind: 'profile', id: PROFILE_ID, displayName: 'Bad Profile' },
+				{ kind: 'script', id: SCRIPT_ID, displayName: 'Missing response' }
 			],
 			groups: [{ type: 'group', groupId: GROUP_NEW, displayName: 'New Group' }],
 			exclusionGroups: [],
@@ -493,8 +540,12 @@ describe('executeBulkAssignment contract', () => {
 		const result = await promise;
 
 		expect(applyAttempt).toBe(3);
+		expect(posted.filter((id) => id === SCRIPT_ID)).toEqual([SCRIPT_ID]);
+		expect(result.results.filter((r) => r.itemId === SCRIPT_ID)).toMatchObject([
+			{ status: 'error', error: expect.stringMatching(/unknown outcome/i) }
+		]);
 		expect(result.totalSuccess).toBe(1);
-		expect(result.totalError).toBe(1);
+		expect(result.totalError).toBe(2);
 		expect(result.results.find((r) => r.itemId === APP_ID)?.status).toBe('success');
 		expect(result.results.find((r) => r.itemId === PROFILE_ID)).toMatchObject({
 			status: 'error',
