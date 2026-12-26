@@ -89,6 +89,34 @@ it.each([false, true])(
 	}
 );
 
+it('retries only confirmed failures and keeps successes and unknown outcomes', async () => {
+	const calls: string[][] = [];
+	await review(async (requests) => {
+		calls.push(requests.map((r) => `${r.method}:${r.id}`));
+		return Response.json({
+			responses: requests
+				.filter((r) => r.method === 'GET' || r.id !== 'u')
+				.map(({ id, method }) => ({
+					id,
+					status: method === 'GET' ? 200 : id === 's' && calls.length === 3 ? 400 : 204,
+					body: { value: [] }
+				}))
+		});
+	});
+	applyButton().click();
+	await settleRoute();
+	const confirm = [...document.querySelectorAll('dialog[open] button')].find(
+		(b) => b.textContent.trim() === 'Apply Assignments'
+	) as HTMLButtonElement;
+	confirm.click();
+	await settleRoute();
+	clickButton('Retry Failed');
+	await settleRoute();
+	expect(calls.slice(3)).toEqual([['GET:s'], ['POST:s']]);
+	expect(document.body.textContent).toContain('Fixture remediation');
+	expect(document.body.textContent).toMatch(/unknown outcome/i);
+});
+
 it('identifies the resource kind for each confirmed result', async () => {
 	await review(async (requests) =>
 		Response.json({

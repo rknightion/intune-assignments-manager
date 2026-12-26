@@ -85,6 +85,37 @@ describe('executeBulkDeviceActions contract', () => {
 		vi.restoreAllMocks();
 	});
 
+	it.each([503, 429])('stops after cancellation during a batch with a %i retry', async (status) => {
+		const controller = new AbortController();
+		const devices = Array.from({ length: 21 }, (_, i) => ({
+			id: `d${i}`,
+			deviceName: `Fixture ${i}`
+		}));
+		const send = vi.fn(async () => {
+			controller.abort();
+			return jsonResponse({
+				responses: [
+					{ id: 'd0', status: 204 },
+					{ id: 'd1', status, headers: { 'Retry-After': '0' } }
+				]
+			});
+		});
+		globalThis.fetch = send;
+		const running = executeBulkDeviceActions(
+			createGraphClient(async () => 'token'),
+			devices,
+			'syncDevice',
+			undefined,
+			controller.signal
+		);
+		await vi.runAllTimersAsync();
+		const result = await running;
+		expect(send).toHaveBeenCalledTimes(1);
+		expect(result.results.find((r) => r.deviceId === 'd0')?.status).toBe('success');
+		expect(result.results.find((r) => r.deviceId === 'd2')?.error).toMatch(/unconfirmed/i);
+		expect(result.results.some((r) => r.deviceId === 'd20')).toBe(false);
+	});
+
 	it('chunks device actions into batches of 20, retries 5xx, and records 4xx errors', async () => {
 		const devices = Array.from({ length: 22 }, (_, i) => ({
 			id: `00000000-0000-4000-8000-0000000009${String(i).padStart(2, '0')}`,
