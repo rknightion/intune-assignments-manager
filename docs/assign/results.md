@@ -65,8 +65,8 @@ Below the summary, each item is listed with its status:
 
 When failures occur:
 
-- **Retry Failed** fetches current assignments again, merges and applies changes only for confirmed failures. It keeps previous successes and unconfirmed results.
-- **Unconfirmed** means a reply was missing or a batch was interrupted. Check the item's current assignments before starting another operation. Retry Failed never repeats these writes.
+- **Retry Failed** fetches current assignments again, merges and applies changes only for confirmed failures and items marked **Not sent**. If a batch stops early, items in later requests that never went out are safe to retry.
+- **Unconfirmed** means a write went out but no reply confirmed its outcome. Check the item's current assignments before starting another operation. Retry Failed never repeats these writes or previous successes.
 - **Start New Assignment** resets the wizard to Step 1 with a clean state.
 
 ## After Success

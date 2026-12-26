@@ -32,8 +32,10 @@ export interface FetchAllOptions extends RequestOptions {
 
 export interface BatchOptions {
 	signal?: AbortSignal;
-	/** For writes whose caller treats every missing reply as unconfirmed. */
+	/** Keep known write outcomes if a later chunk fails. */
 	returnPartial?: boolean;
+	/** On a partial return, identify requests that never reached fetch. */
+	onUnsent?: (ids: ReadonlySet<string>) => void;
 	version?: GraphApiVersion;
 }
 
@@ -246,7 +248,9 @@ export function createGraphClient(getAccessToken: () => Promise<string>): GraphC
 		const allResponses: BatchResponseItem[] = [];
 		// A throttled write is a confirmed rejection until its retry actually leaves the client.
 		const throttled = new Map<string, BatchResponseItem>();
+		const unsent = batchOptions?.onUnsent ? new Set(requests.map((r) => r.id)) : undefined;
 		function partialResponses() {
+			if (unsent) batchOptions?.onUnsent?.(unsent);
 			return [...allResponses, ...throttled.values()];
 		}
 		const concurrency = requests.every((r) => r.method === 'GET') ? MAX_READ_CHUNKS : 1;
@@ -277,7 +281,10 @@ export function createGraphClient(getAccessToken: () => Promise<string>): GraphC
 									signal: batchOptions?.signal
 								},
 								() => {
-									for (const item of chunk) throttled.delete(item.id);
+									for (const item of chunk) {
+										unsent?.delete(item.id);
+										throttled.delete(item.id);
+									}
 								}
 							)
 						)

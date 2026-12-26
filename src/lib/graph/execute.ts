@@ -445,7 +445,15 @@ async function applyAssignments(
 
 	for (let attempt = 0; attempt <= MAX_APPLY_RETRIES; attempt++) {
 		const batchRequests = pending.map((p) => p.request);
-		const responses = await client.batch(batchRequests, { returnPartial: true }).catch(() => []);
+		let unsent: ReadonlySet<string> | undefined;
+		const responses = await client
+			.batch(batchRequests, {
+				returnPartial: true,
+				onUnsent: (ids) => {
+					unsent = ids;
+				}
+			})
+			.catch(() => []);
 
 		// Index pending items by id
 		const pendingById = new Map(pending.map((p) => [p.item.id, p]));
@@ -494,15 +502,18 @@ async function applyAssignments(
 			}
 		}
 
-		// Graph may already have applied an unacknowledged write. Never replay it.
+		// Only an explicitly unsent write is safe to offer for retry without a reply.
 		for (const { item } of pendingById.values()) {
+			const notSent = unsent?.has(item.id) === true;
 			results.push({
 				itemId: item.id,
 				itemName: item.displayName,
 				itemKind: item.kind,
 				status: 'error',
-				unconfirmed: true,
-				error: 'Unknown outcome: no apply response received. Check assignments before retrying.'
+				unconfirmed: !notSent,
+				error: notSent
+					? 'Not sent: the batch stopped before this assignment was submitted.'
+					: 'Unknown outcome: no apply response received. Check assignments before retrying.'
 			});
 			completed++;
 			onProgress?.({
