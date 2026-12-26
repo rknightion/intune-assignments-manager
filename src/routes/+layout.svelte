@@ -3,6 +3,7 @@
 	import { browser } from '$app/env';
 	import { page } from '$app/state';
 	import { onNavigate } from '$app/navigation';
+	import { MediaQuery } from 'svelte/reactivity';
 	import {
 		LayoutDashboard,
 		Grid3x3,
@@ -71,6 +72,7 @@
 	}
 
 	let sidebarOpen = $state(false);
+	const mobile = new MediaQuery('(width < 48rem)');
 
 	// ─── Navigation Items ──────────────────────────────────────────
 	const navSections = [
@@ -171,6 +173,8 @@
 				onclick={() => (sidebarOpen = !sidebarOpen)}
 				class="text-white/80 hover:text-white"
 				aria-label="Toggle menu"
+				aria-expanded={sidebarOpen}
+				aria-controls="sidebar"
 			>
 				{#if sidebarOpen}
 					<X size={24} />
@@ -194,9 +198,11 @@
 
 		<!-- Sidebar -->
 		<aside
+			id="sidebar"
+			inert={mobile.current && !sidebarOpen}
 			class="bg-sidebar fixed top-0 left-0 z-50 flex h-full w-60 flex-col transition-transform duration-200 ease-out md:translate-x-0 {sidebarOpen
 				? 'max-md:translate-x-0'
-				: 'max-md:-translate-x-full'}"
+				: 'max-md:invisible max-md:-translate-x-full'}"
 			style="background-image: linear-gradient(180deg, var(--color-sidebar-top) 0%, var(--color-sidebar) 100%);"
 		>
 			<!-- Logo area -->

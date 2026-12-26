@@ -22,6 +22,7 @@
 
 	type DialogState = 'idle' | 'parsing' | 'validating' | 'preview' | 'error';
 
+	const titleId = $props.id();
 	let dialogEl: HTMLDialogElement;
 	let dialogState: DialogState = $state('idle');
 	let validRows: ValidatedImportRow[] = $state([]);
@@ -126,10 +127,11 @@
 <dialog
 	bind:this={dialogEl}
 	onclose={handleClose}
-	class="border-border bg-surface w-full max-w-2xl rounded-xl border p-0 shadow-lg backdrop:bg-black/50 backdrop:backdrop-blur-sm"
+	aria-labelledby={titleId}
+	class="border-border bg-surface m-auto w-full max-w-2xl rounded-xl border p-0 shadow-lg backdrop:bg-black/50 backdrop:backdrop-blur-sm"
 >
 	<div class="border-border border-b px-6 py-4">
-		<h2 class="text-ink flex items-center gap-2 text-lg font-semibold">
+		<h2 id={titleId} class="text-ink flex items-center gap-2 text-lg font-semibold">
 			<Upload size={20} />
 			Import CSV
 		</h2>
