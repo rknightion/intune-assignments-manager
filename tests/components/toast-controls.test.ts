@@ -43,6 +43,39 @@ function toastElement(title: string): HTMLElement {
 }
 
 describe('toast live-region semantics and dismissal controls', () => {
+	it('keeps a polite live region mounted before status toasts arrive without wrapping alerts', async () => {
+		const region = document.querySelector('section[aria-label="Notifications"]');
+		expect(region).not.toBeNull();
+		expect(region?.hasAttribute('aria-live')).toBe(false);
+
+		const politeRegion = region?.querySelector('[aria-live="polite"]');
+		expect(politeRegion).not.toBeNull();
+		expect(politeRegion?.textContent?.trim()).toBe('');
+
+		notifySuccess('CSV exported', 'Downloaded assignments.csv');
+		notify({ type: 'info', title: 'Sync started', message: 'Fetching updates' });
+		notifyError('Save failed', 'Could not persist assignment');
+		notifyWarning('Partial', 'One item skipped');
+		await tick();
+
+		const successToast = toastElement('CSV exported');
+		const infoToast = toastElement('Sync started');
+		const errorToast = toastElement('Save failed');
+		const warningToast = toastElement('Partial');
+
+		expect(successToast.getAttribute('role')).toBe('status');
+		expect(infoToast.getAttribute('role')).toBe('status');
+		expect(errorToast.getAttribute('role')).toBe('alert');
+		expect(warningToast.getAttribute('role')).toBe('alert');
+
+		expect(politeRegion?.contains(successToast)).toBe(true);
+		expect(politeRegion?.contains(infoToast)).toBe(true);
+		expect(politeRegion?.contains(errorToast)).toBe(false);
+		expect(politeRegion?.contains(warningToast)).toBe(false);
+		expect(errorToast.closest('[aria-live="polite"]')).toBeNull();
+		expect(warningToast.closest('[aria-live="polite"]')).toBeNull();
+	});
+
 	it('renders Notifications landmark without nesting assertive alerts inside aria-live="polite"', async () => {
 		notifyError('Save failed', 'Could not persist assignment');
 		await tick();
