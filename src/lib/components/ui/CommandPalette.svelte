@@ -2,20 +2,11 @@
 <script lang="ts">
 	import type { IconComponent } from '#lib/types/ui';
 	import { goto } from '$app/navigation';
-	import {
-		LayoutDashboard,
-		Grid3x3,
-		Settings,
-		ClipboardList,
-		Layers,
-		Sun,
-		Moon,
-		LogOut,
-		Search
-	} from 'lucide-svelte';
+	import { Sun, Moon, LogOut, Search } from 'lucide-svelte';
 	import { commandPalette } from '#lib/stores/command-palette.svelte';
 	import { setTheme } from '#lib/stores/theme.svelte';
 	import { logout } from '#lib/stores/auth.svelte';
+	import { TOP_LEVEL_ROUTES } from '#lib/utils/route-metadata';
 	import Kbd from './Kbd.svelte';
 
 	let dialogEl = $state<HTMLDialogElement>();
@@ -31,48 +22,14 @@
 		keywords?: string;
 	}
 
-	const navigationItems: CommandItem[] = [
-		{
-			id: 'nav-dashboard',
-			label: 'Dashboard',
-			group: 'Navigation',
-			icon: LayoutDashboard,
-			action: () => goto('/'),
-			keywords: 'home'
-		},
-		{
-			id: 'nav-apps',
-			label: 'Applications',
-			group: 'Navigation',
-			icon: Grid3x3,
-			action: () => goto('/apps'),
-			keywords: 'apps mobile'
-		},
-		{
-			id: 'nav-profiles',
-			label: 'Configuration Profiles',
-			group: 'Navigation',
-			icon: Settings,
-			action: () => goto('/profiles'),
-			keywords: 'config policies'
-		},
-		{
-			id: 'nav-audit',
-			label: 'Audit Log',
-			group: 'Navigation',
-			icon: ClipboardList,
-			action: () => goto('/audit'),
-			keywords: 'events history'
-		},
-		{
-			id: 'nav-assign',
-			label: 'Bulk Assign',
-			group: 'Navigation',
-			icon: Layers,
-			action: () => goto('/assign'),
-			keywords: 'wizard'
-		}
-	];
+	const navigationItems: CommandItem[] = TOP_LEVEL_ROUTES.map((route) => ({
+		id: `nav-${route.id}`,
+		label: route.title,
+		group: 'Navigation',
+		icon: route.icon,
+		action: () => goto(route.href),
+		keywords: route.keywords
+	}));
 
 	const actionItems: CommandItem[] = [
 		{
