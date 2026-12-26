@@ -25,7 +25,9 @@ it('offers retry before dispatch but not after an unanswered device write', asyn
 		}
 	});
 	const button = (pattern: RegExp) =>
-		[...document.querySelectorAll('dialog button')].find((b) => pattern.test(b.textContent));
+		[...document.querySelectorAll<HTMLButtonElement>('dialog button')].find((b) =>
+			pattern.test(b.textContent)
+		);
 	try {
 		await tick();
 		button(/1 Device/)!.click();

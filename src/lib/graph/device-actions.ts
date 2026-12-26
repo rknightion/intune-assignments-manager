@@ -32,8 +32,15 @@ export async function executeBulkDeviceActions(
 				body: {},
 				headers: { 'Content-Type': 'application/json' }
 			}));
+			let unsent: ReadonlySet<string> | undefined;
 			const responses = await client
-				.batch(requests, { signal, returnPartial: true })
+				.batch(requests, {
+					signal,
+					returnPartial: true,
+					onUnsent: (ids) => {
+						unsent = ids;
+					}
+				})
 				.catch(() => []);
 			const byId = new Map(responses.map((response) => [response.id, response]));
 			const retry: typeof pending = [];
@@ -41,11 +48,15 @@ export async function executeBulkDeviceActions(
 				const response = byId.get(device.id);
 				const base = { deviceId: device.id, deviceName: device.deviceName, action };
 				if (!response) {
+					const notSent = unsent?.has(device.id) === true;
+					if (notSent) progress.failed++;
 					progress.results.push({
 						...base,
 						status: 'error',
-						unconfirmed: true,
-						error: 'Unconfirmed: check the device before repeating this action.'
+						unconfirmed: !notSent,
+						error: notSent
+							? 'Not sent: the request stopped before this action was submitted.'
+							: 'Unconfirmed: check the device before repeating this action.'
 					});
 				} else if (response.status >= 200 && response.status < 300) {
 					progress.results.push({ ...base, status: 'success' });
