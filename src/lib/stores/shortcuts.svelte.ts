@@ -57,12 +57,24 @@ const goRoutes: Record<string, string> = {
 
 export function handleGlobalKeydown(e: KeyboardEvent): void {
 	if (e.defaultPrevented || e.isComposing) return;
+	const modalOpen = document.querySelector('dialog[open]') !== null;
 
-	// Cmd+K / Ctrl+K works even when single-character shortcuts are disabled.
-	if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key === 'k') {
+	// Modifier shortcut stays available when single keys are disabled, but never opens over another modal.
+	if (
+		(e.metaKey || e.ctrlKey) &&
+		!e.altKey &&
+		e.key === 'k' &&
+		(!modalOpen || commandPalette.isOpen)
+	) {
 		clearGoShortcut();
 		e.preventDefault();
 		commandPalette.toggle();
+		return;
+	}
+
+	// Leave Escape and other keys to the active dialog, including from its buttons.
+	if (modalOpen) {
+		clearGoShortcut();
 		return;
 	}
 

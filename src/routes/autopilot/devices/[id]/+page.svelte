@@ -289,7 +289,7 @@
 								id="groupTag"
 								type="text"
 								bind:value={editGroupTag}
-								class="border-border bg-surface text-ink focus:border-accent focus:ring-accent/20 w-full rounded-lg border px-3 py-2 text-sm focus:ring-2 focus:outline-none"
+								class="border-border-control hover:border-border-control-hover bg-surface text-ink focus:border-accent focus:ring-accent/20 w-full rounded-lg border px-3 py-2 text-sm focus:ring-2 focus:outline-none"
 								placeholder="Enter group tag..."
 							/>
 						</div>
@@ -301,7 +301,7 @@
 								id="displayName"
 								type="text"
 								bind:value={editDisplayName}
-								class="border-border bg-surface text-ink focus:border-accent focus:ring-accent/20 w-full rounded-lg border px-3 py-2 text-sm focus:ring-2 focus:outline-none"
+								class="border-border-control hover:border-border-control-hover bg-surface text-ink focus:border-accent focus:ring-accent/20 w-full rounded-lg border px-3 py-2 text-sm focus:ring-2 focus:outline-none"
 								placeholder="Enter display name..."
 							/>
 						</div>

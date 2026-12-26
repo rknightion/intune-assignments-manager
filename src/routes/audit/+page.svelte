@@ -181,11 +181,11 @@
 					type="button"
 					aria-pressed={isPresetActive(preset.days)}
 					onclick={() => setPreset(preset.days)}
-					class="border-border hover:border-accent hover:text-accent rounded-full border px-3 py-1 text-xs font-medium transition-colors {isPresetActive(
+					class="border-border hover:border-accent rounded-full border px-3 py-1 text-xs font-medium transition-colors {isPresetActive(
 						preset.days
 					)
-						? 'bg-accent border-accent text-white'
-						: 'text-ink-faint'}"
+						? 'bg-accent border-accent text-on-accent'
+						: 'text-ink-faint hover:text-accent'}"
 				>
 					{preset.label}
 				</button>
@@ -200,7 +200,7 @@
 					id="audit-date-from"
 					type="date"
 					bind:value={dateFrom}
-					class="border-border bg-surface text-ink focus:border-accent focus:ring-accent rounded-lg border px-3 py-1.5 text-sm focus:ring-1"
+					class="border-border-control hover:border-border-control-hover bg-surface text-ink focus:border-accent focus:ring-accent rounded-lg border px-3 py-1.5 text-sm focus:ring-1"
 				/>
 			</div>
 			<div class="flex flex-col gap-1">
@@ -209,7 +209,7 @@
 					id="audit-date-to"
 					type="date"
 					bind:value={dateTo}
-					class="border-border bg-surface text-ink focus:border-accent focus:ring-accent rounded-lg border px-3 py-1.5 text-sm focus:ring-1"
+					class="border-border-control hover:border-border-control-hover bg-surface text-ink focus:border-accent focus:ring-accent rounded-lg border px-3 py-1.5 text-sm focus:ring-1"
 				/>
 			</div>
 
@@ -230,7 +230,7 @@
 				aria-pressed={assignmentOnly}
 				onclick={() => (assignmentOnly = !assignmentOnly)}
 				class="rounded-full border px-3 py-1.5 text-xs font-medium transition-colors {assignmentOnly
-					? 'bg-accent border-accent text-white'
+					? 'bg-accent border-accent text-on-accent'
 					: 'border-border text-ink-faint hover:border-accent hover:text-accent'}"
 			>
 				Assignments only

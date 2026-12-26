@@ -11,14 +11,6 @@
 	}
 
 	const { children }: Props = $props();
-
-	let isSigningIn = $state(false);
-
-	async function handleSignIn() {
-		isSigningIn = true;
-		await login();
-		isSigningIn = false;
-	}
 </script>
 
 {#if auth.isInitializing}
@@ -48,18 +40,17 @@
 			<p class="text-ink-faint mt-1 text-sm">
 				Sign in with your Microsoft account to access Intune management features.
 			</p>
-			{#if auth.error}
-				<p class="text-ember mt-2 text-sm">{auth.error}</p>
-			{/if}
+			<div role="status">
+				{#if auth.popupBlocked}
+					<p class="text-ink mt-2 text-sm">Your browser blocked the sign-in pop-up.</p>
+				{/if}
+				{#if auth.error}
+					<p class="text-ember mt-2 text-sm">{auth.error}</p>
+				{/if}
+			</div>
 			<div class="mt-4">
-				<Button
-					variant="primary"
-					size="lg"
-					icon={LogIn}
-					loading={isSigningIn}
-					onclick={handleSignIn}
-				>
-					{isSigningIn ? 'Signing in...' : 'Sign in with Microsoft'}
+				<Button variant="primary" size="lg" icon={LogIn} loading={auth.isSigningIn} onclick={login}>
+					{auth.popupBlocked ? 'Continue sign-in in this tab' : 'Sign in with Microsoft'}
 				</Button>
 			</div>
 		</div>

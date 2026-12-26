@@ -21,7 +21,7 @@
 				class="peer-focus-visible:outline-accent block rounded-full border text-xs font-medium transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 {compact
 					? 'px-2.5 py-1'
 					: 'px-3 py-1.5'} {value === option.id
-					? 'border-accent bg-accent text-white'
+					? 'border-accent bg-accent text-on-accent'
 					: 'border-border text-ink-faint hover:border-accent hover:text-accent'}"
 			>
 				{option.label}

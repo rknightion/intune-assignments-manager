@@ -38,12 +38,13 @@
 		'inline-flex items-center justify-center gap-2 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50 disabled:cursor-not-allowed';
 
 	const variantClasses: Record<string, string> = {
-		primary: 'bg-accent text-white shadow-sm hover:bg-accent-hover',
+		primary: 'bg-accent text-on-accent shadow-sm hover:bg-accent-hover',
 		secondary:
-			'bg-surface text-ink border border-border shadow-sm hover:bg-canvas hover:border-border-hover',
+			'bg-surface text-ink border border-border-control shadow-sm hover:bg-canvas hover:border-border-control-hover',
 		ghost: 'text-ink hover:bg-canvas-deep',
-		destructive: 'bg-ember text-white shadow-sm hover:bg-ember/90',
-		outline: 'border border-border text-ink hover:bg-canvas hover:border-border-hover'
+		destructive: 'bg-ember text-on-ember shadow-sm hover:bg-ember/90',
+		outline:
+			'border border-border-control text-ink hover:bg-canvas hover:border-border-control-hover'
 	};
 
 	const sizeClasses: Record<string, string> = {

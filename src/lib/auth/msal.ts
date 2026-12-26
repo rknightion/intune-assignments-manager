@@ -37,7 +37,8 @@ export interface TokenResult {
 
 // ─── Sign In / Out ──────────────────────────────────────────────────
 
-export async function signIn(): Promise<TokenResult | null> {
+/** Return a separate outcome when the browser will not open a sign-in pop-up. */
+export async function signIn(): Promise<TokenResult | 'popup-blocked' | null> {
 	const instance = await getOrCreateMsalInstance();
 	try {
 		const result: AuthenticationResult = await instance.loginPopup(loginRequest);
@@ -51,15 +52,23 @@ export async function signIn(): Promise<TokenResult | null> {
 		}
 		return null;
 	} catch (error: unknown) {
-		if (
-			error instanceof Error &&
-			'errorCode' in error &&
-			(error as { errorCode: string }).errorCode === BrowserAuthErrorCodes.userCancelled
-		) {
-			return null;
+		if (error instanceof Error && 'errorCode' in error) {
+			if (error.errorCode === BrowserAuthErrorCodes.userCancelled) return null;
+			if (
+				error.errorCode === BrowserAuthErrorCodes.popupWindowError ||
+				error.errorCode === BrowserAuthErrorCodes.emptyWindowError
+			) {
+				return 'popup-blocked';
+			}
 		}
 		throw error;
 	}
+}
+
+/** Start sign-in in the current tab with the same account permissions as the pop-up. */
+export async function redirectSignIn(): Promise<void> {
+	const instance = await getOrCreateMsalInstance();
+	await instance.loginRedirect(loginRequest);
 }
 
 export async function signOut(): Promise<void> {

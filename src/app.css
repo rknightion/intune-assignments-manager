@@ -26,6 +26,7 @@
 	   accent on its own tint 4.67:1. Lighten it and it fails AA. */
 	--color-accent: oklch(0.49 0.13 165);
 	--color-accent-hover: oklch(0.42 0.13 165);
+	--color-on-accent: oklch(1 0 0);
 	--color-accent-light: oklch(0.93 0.035 165);
 	--color-accent-subtle: oklch(0.965 0.018 165);
 
@@ -37,6 +38,7 @@
 	/* Semantics. Each foreground sits at the lightest value that still
 	   clears 4.5:1 on its own tint — these carry real text. Do not lighten. */
 	--color-ember: oklch(0.52 0.2 25);
+	--color-on-ember: oklch(1 0 0);
 	--color-ember-light: oklch(0.92 0.05 25);
 	--color-success: oklch(0.49 0.15 155);
 	--color-success-light: oklch(0.92 0.04 155);
@@ -55,11 +57,13 @@
 	--color-surface: oklch(1 0 0);
 	--color-surface-raised: oklch(1 0 0);
 	--color-soft: oklch(0.885 0.009 85);
-	--color-muted: oklch(0.55 0.015 260);
+	--color-muted: oklch(0.5 0.015 260);
 
 	/* Borders */
 	--color-border: oklch(0.9 0.007 85);
 	--color-border-hover: oklch(0.8 0.011 85);
+	--color-border-control: oklch(0.62 0.01 85);
+	--color-border-control-hover: oklch(0.52 0.012 85);
 
 	/* Sidebar — own near-black ramp with a subtle 180° gradient */
 	--color-sidebar: oklch(0.18 0.025 260);
@@ -67,6 +71,7 @@
 	--color-sidebar-hover: oklch(0.3 0.02 260);
 	--color-sidebar-active: oklch(0.36 0.06 165);
 	--color-sidebar-border: oklch(0.28 0.02 260);
+	--color-sidebar-cta: oklch(0.93 0.035 165);
 
 	/* Shadows */
 	--shadow-sm: 0 1px 2px 0 oklch(0.2 0.02 260 / 0.04);
@@ -95,14 +100,16 @@
 	--color-canvas-deep: oklch(0.135 0.009 85);
 	--color-ink: oklch(0.92 0.01 90);
 	--color-ink-light: oklch(0.78 0.01 90);
-	--color-ink-faint: oklch(0.58 0.01 90);
+	--color-ink-faint: oklch(0.66 0.01 90);
 	--color-accent: oklch(0.68 0.12 165);
 	--color-accent-hover: oklch(0.74 0.12 165);
+	--color-on-accent: oklch(0.16 0.02 165);
 	--color-accent-light: oklch(0.28 0.05 165);
 	--color-accent-subtle: oklch(0.22 0.03 165);
 	--color-accent-product: oklch(0.7 0.14 300);
 	--color-accent-product-light: oklch(0.28 0.06 300);
 	--color-ember: oklch(0.68 0.18 25);
+	--color-on-ember: oklch(0.16 0.02 25);
 	--color-ember-light: oklch(0.25 0.06 25);
 	--color-success: oklch(0.68 0.14 155);
 	--color-success-light: oklch(0.25 0.05 155);
@@ -111,14 +118,17 @@
 	--color-surface: oklch(0.205 0.009 85);
 	--color-surface-raised: oklch(0.225 0.011 85);
 	--color-soft: oklch(0.3 0.011 85);
-	--color-muted: oklch(0.6 0.015 260);
+	--color-muted: oklch(0.66 0.015 260);
 	--color-border: oklch(0.305 0.009 85);
 	--color-border-hover: oklch(0.4 0.012 85);
+	--color-border-control: oklch(0.53 0.01 85);
+	--color-border-control-hover: oklch(0.63 0.012 85);
 	--color-sidebar: oklch(0.13 0.02 260);
 	--color-sidebar-top: oklch(0.17 0.025 260);
 	--color-sidebar-hover: oklch(0.25 0.02 260);
 	--color-sidebar-active: oklch(0.32 0.06 165);
 	--color-sidebar-border: oklch(0.22 0.015 260);
+	--color-sidebar-cta: oklch(0.82 0.1 165);
 	--shadow-sm: 0 1px 2px 0 oklch(0 0 0 / 0.2);
 	--shadow-md: 0 4px 6px -1px oklch(0 0 0 / 0.3), 0 2px 4px -2px oklch(0 0 0 / 0.2);
 	--shadow-lg: 0 10px 15px -3px oklch(0 0 0 / 0.35), 0 4px 6px -4px oklch(0 0 0 / 0.2);

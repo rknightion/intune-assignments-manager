@@ -9,6 +9,7 @@
 
 	const { open, onclose }: Props = $props();
 
+	const titleId = $props.id();
 	let dialogEl: HTMLDialogElement;
 
 	$effect(() => {
@@ -33,10 +34,11 @@
 <dialog
 	bind:this={dialogEl}
 	{onclose}
-	class="border-border bg-surface animate-scale-in w-full max-w-md rounded-xl border p-0 shadow-lg backdrop:bg-black/50 backdrop:backdrop-blur-sm"
+	aria-labelledby={titleId}
+	class="border-border bg-surface animate-scale-in m-auto w-full max-w-md rounded-xl border p-0 shadow-lg backdrop:bg-black/50 backdrop:backdrop-blur-sm"
 >
 	<div class="border-border border-b px-6 py-4">
-		<h2 class="text-ink text-lg font-semibold">Keyboard Shortcuts</h2>
+		<h2 id={titleId} class="text-ink text-lg font-semibold">Keyboard Shortcuts</h2>
 	</div>
 	<div class="p-4">
 		<div class="space-y-1">

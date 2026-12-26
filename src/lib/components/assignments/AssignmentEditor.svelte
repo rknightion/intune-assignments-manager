@@ -43,6 +43,7 @@
 
 	// ─── Dialog ref ────────────────────────────────────────────────────
 
+	const titleId = $props.id();
 	let dialogEl: HTMLDialogElement;
 
 	$effect(() => {
@@ -297,10 +298,11 @@
 <dialog
 	bind:this={dialogEl}
 	onclose={handleClose}
-	class="border-border bg-surface animate-scale-in w-full max-w-lg rounded-xl border p-0 shadow-lg backdrop:bg-black/50 backdrop:backdrop-blur-sm"
+	aria-labelledby={titleId}
+	class="border-border bg-surface animate-scale-in m-auto w-full max-w-lg rounded-xl border p-0 shadow-lg backdrop:bg-black/50 backdrop:backdrop-blur-sm"
 >
 	<div class="border-border border-b px-6 py-4">
-		<h2 class="text-ink text-lg font-semibold">
+		<h2 id={titleId} class="text-ink text-lg font-semibold">
 			{mode === 'add' ? 'Add Assignment' : 'Edit Assignment'}
 		</h2>
 	</div>
@@ -520,7 +522,7 @@
 						<select
 							value={selectedFilterId}
 							onchange={(e) => (selectedFilterId = e.currentTarget.value)}
-							class="border-border bg-surface text-ink w-full rounded-lg border px-3 py-2 text-sm"
+							class="border-border-control hover:border-border-control-hover bg-surface text-ink w-full rounded-lg border px-3 py-2 text-sm"
 						>
 							<option value="" disabled>Select a filter...</option>
 							{#each filters as filter (filter.id)}

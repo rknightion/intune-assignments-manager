@@ -87,6 +87,7 @@
 		}
 	});
 
+	const titleId = $props.id();
 	let dialogEl: HTMLDialogElement | undefined = $state();
 
 	$effect(() => {
@@ -161,7 +162,8 @@
 <dialog
 	bind:this={dialogEl}
 	onclose={handleDialogClose}
-	class="border-border bg-surface animate-scale-in w-full max-w-lg rounded-xl border p-0 shadow-lg backdrop:bg-black/50 backdrop:backdrop-blur-sm"
+	aria-labelledby={titleId}
+	class="border-border bg-surface animate-scale-in m-auto w-full max-w-lg rounded-xl border p-0 shadow-lg backdrop:bg-black/50 backdrop:backdrop-blur-sm"
 >
 	{#if phase === 'confirm'}
 		<!-- Phase 1: Confirmation -->
@@ -175,7 +177,7 @@
 					<ActionIcon size={20} class={isDestructive ? 'text-ember' : 'text-accent'} />
 				</div>
 				<div>
-					<h2 class="text-ink text-lg font-semibold">
+					<h2 id={titleId} class="text-ink text-lg font-semibold">
 						{actionInfo.label}
 						{devices.length} Device{devices.length !== 1 ? 's' : ''}
 					</h2>
@@ -236,7 +238,7 @@
 					<input
 						id="bulk-confirm-input"
 						type="text"
-						class="border-border bg-canvas focus:border-accent focus:ring-accent/20 w-full rounded-lg border px-3 py-2 text-sm focus:ring-2 focus:outline-none"
+						class="border-border-control hover:border-border-control-hover bg-canvas focus:border-accent focus:ring-accent/20 w-full rounded-lg border px-3 py-2 text-sm focus:ring-2 focus:outline-none"
 						placeholder={actionInfo.label}
 						bind:value={typedActionName}
 					/>
@@ -258,7 +260,7 @@
 	{:else if phase === 'progress'}
 		<!-- Phase 2: Progress -->
 		<div class="p-6">
-			<h2 class="text-ink mb-4 text-lg font-semibold">
+			<h2 id={titleId} class="text-ink mb-4 text-lg font-semibold">
 				Executing {actionInfo.label}...
 			</h2>
 
@@ -317,7 +319,7 @@
 	{:else}
 		<!-- Phase 3: Results -->
 		<div class="p-6">
-			<h2 class="text-ink mb-4 text-lg font-semibold">
+			<h2 id={titleId} class="text-ink mb-4 text-lg font-semibold">
 				{actionInfo.label} Complete
 			</h2>
 

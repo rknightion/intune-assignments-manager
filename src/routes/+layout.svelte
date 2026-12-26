@@ -3,6 +3,7 @@
 	import { browser } from '$app/env';
 	import { page } from '$app/state';
 	import { onNavigate } from '$app/navigation';
+	import { MediaQuery } from 'svelte/reactivity';
 	import {
 		LayoutDashboard,
 		Grid3x3,
@@ -71,6 +72,7 @@
 	}
 
 	let sidebarOpen = $state(false);
+	const mobile = new MediaQuery('(width < 48rem)');
 
 	// ─── Navigation Items ──────────────────────────────────────────
 	const navSections = [
@@ -171,6 +173,8 @@
 				onclick={() => (sidebarOpen = !sidebarOpen)}
 				class="text-white/80 hover:text-white"
 				aria-label="Toggle menu"
+				aria-expanded={sidebarOpen}
+				aria-controls="sidebar"
 			>
 				{#if sidebarOpen}
 					<X size={24} />
@@ -194,15 +198,17 @@
 
 		<!-- Sidebar -->
 		<aside
+			id="sidebar"
+			inert={mobile.current && !sidebarOpen}
 			class="bg-sidebar fixed top-0 left-0 z-50 flex h-full w-60 flex-col transition-transform duration-200 ease-out md:translate-x-0 {sidebarOpen
 				? 'max-md:translate-x-0'
-				: 'max-md:-translate-x-full'}"
+				: 'max-md:invisible max-md:-translate-x-full'}"
 			style="background-image: linear-gradient(180deg, var(--color-sidebar-top) 0%, var(--color-sidebar) 100%);"
 		>
 			<!-- Logo area -->
 			<div class="flex h-14 items-center gap-2 px-5">
 				<div class="bg-accent flex h-8 w-8 items-center justify-center rounded-lg">
-					<Layers size={18} class="text-white" />
+					<Layers size={18} class="text-on-accent" />
 				</div>
 				<span class="text-sm font-semibold text-white">Intune Assignments</span>
 			</div>
@@ -256,7 +262,7 @@
 							bulkAssignItem.href
 						)
 							? 'bg-sidebar-active text-white'
-							: 'border-accent/30 text-accent-light hover:bg-sidebar-hover border hover:text-white'}"
+							: 'border-accent/30 text-sidebar-cta hover:bg-sidebar-hover border hover:text-white'}"
 					>
 						<Layers size={18} />
 						{bulkAssignItem.label}
@@ -289,11 +295,14 @@
 				{:else if !auth.isInitializing}
 					<button
 						type="button"
-						onclick={() => login()}
-						class="hover:bg-sidebar-hover flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-white/70 hover:text-white"
+						onclick={login}
+						disabled={auth.isSigningIn}
+						class="hover:bg-sidebar-hover flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-white/70 hover:text-white"
 					>
-						<LogIn size={18} />
-						<span>Sign in with Microsoft</span>
+						<LogIn size={18} class="shrink-0" />
+						<span>
+							{auth.popupBlocked ? 'Continue sign-in in this tab' : 'Sign in with Microsoft'}
+						</span>
 					</button>
 				{/if}
 			</div>

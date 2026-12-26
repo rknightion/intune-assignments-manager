@@ -14,7 +14,10 @@ beforeEach(() => {
 		getItem: (key: string) => stored.get(key) ?? null,
 		setItem: (key: string, value: string) => void stored.set(key, value)
 	});
-	vi.stubGlobal('document', { querySelector: () => ({ focus: focusSearch }) });
+	vi.stubGlobal('document', {
+		querySelector: (selector: string) =>
+			selector === '[data-search-input]' ? { focus: focusSearch } : null
+	});
 });
 
 afterEach(() => vi.unstubAllGlobals());
