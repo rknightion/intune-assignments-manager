@@ -167,6 +167,7 @@
 		<!-- Mobile top bar -->
 		<div class="bg-sidebar fixed top-0 right-0 left-0 z-40 flex h-14 items-center px-4 md:hidden">
 			<button
+				type="button"
 				onclick={() => (sidebarOpen = !sidebarOpen)}
 				class="text-white/80 hover:text-white"
 				aria-label="Toggle menu"
@@ -183,6 +184,7 @@
 		<!-- Mobile backdrop -->
 		{#if sidebarOpen}
 			<button
+				type="button"
 				class="fixed inset-0 z-40 bg-black/50 md:hidden"
 				onclick={() => (sidebarOpen = false)}
 				aria-label="Close menu"
@@ -277,6 +279,7 @@
 						</div>
 					</div>
 					<button
+						type="button"
 						onclick={() => logout()}
 						class="hover:bg-sidebar-hover flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-white/60 hover:text-white"
 					>
@@ -285,6 +288,7 @@
 					</button>
 				{:else if !auth.isInitializing}
 					<button
+						type="button"
 						onclick={() => login()}
 						class="hover:bg-sidebar-hover flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-white/70 hover:text-white"
 					>

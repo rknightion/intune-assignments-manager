@@ -224,11 +224,49 @@
 			"includes": ["**/*.svelte"],
 			"linter": {
 				"rules": {
-					"a11y": {
-						"recommended": false
-					},
 					"style": {
 						"noRestrictedGlobals": "off"
+					}
+				}
+			}
+		},
+		{
+			"includes": [
+				"src/lib/components/devices/DeviceActionBar.svelte",
+				"src/lib/components/ui/DeviceRow.svelte"
+			],
+			"linter": {
+				"rules": {
+					"a11y": {
+						"noNoninteractiveElementInteractions": "off",
+						"noStaticElementInteractions": "off",
+						"useKeyWithClickEvents": "off"
+					}
+				}
+			}
+		},
+		{
+			"includes": [
+				"src/lib/components/assignments/StepSelectItems.svelte",
+				"src/routes/apps/+page.svelte",
+				"src/routes/compliance/+page.svelte",
+				"src/routes/profiles/+page.svelte",
+				"src/routes/security/+page.svelte"
+			],
+			"linter": {
+				"rules": {
+					"a11y": {
+						"useSemanticElements": "off"
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/routes/devices/+page.svelte"],
+			"linter": {
+				"rules": {
+					"a11y": {
+						"noLabelWithoutControl": "off"
 					}
 				}
 			}

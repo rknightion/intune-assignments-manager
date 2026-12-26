@@ -298,6 +298,7 @@
 	<div class="panel-inset border-ember bg-ember-light mb-4 border-l-2">
 		<p class="text-ember text-sm">{loadError}</p>
 		<button
+			type="button"
 			onclick={() => {
 				hasLoaded = false;
 				detectConflicts();

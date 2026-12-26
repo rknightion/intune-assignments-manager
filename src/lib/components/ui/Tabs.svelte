@@ -33,6 +33,7 @@
 <div role="tablist" class="border-border relative flex gap-4 border-b" bind:this={tabListEl}>
 	{#each tabs as tab (tab.id)}
 		<button
+			type="button"
 			role="tab"
 			data-tab-id={tab.id}
 			aria-selected={active === tab.id}
