@@ -201,10 +201,10 @@
 							onclick={() => executeItem(item)}
 							class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors {idx ===
 							selectedIndex
-								? 'bg-accent text-white'
+								? 'bg-accent text-on-accent'
 								: 'text-ink hover:bg-canvas'}"
 						>
-							<Icon size={16} class={idx === selectedIndex ? 'text-white/80' : 'text-muted'} />
+							<Icon size={16} class={idx === selectedIndex ? 'text-on-accent' : 'text-muted'} />
 							{item.label}
 						</button>
 					{/each}

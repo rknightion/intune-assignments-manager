@@ -699,7 +699,7 @@
 						onclick={() => (appAssignmentStatus = option.id)}
 						class="rounded-full border px-2.5 py-1 text-xs font-medium transition-colors {appAssignmentStatus ===
 						option.id
-							? 'border-accent bg-accent text-white'
+							? 'border-accent bg-accent text-on-accent'
 							: 'border-border text-ink-faint hover:border-accent hover:text-accent'}"
 					>
 						{option.label}
@@ -795,7 +795,7 @@
 						onclick={() => (profileAssignmentStatus = option.id)}
 						class="rounded-full border px-2.5 py-1 text-xs font-medium transition-colors {profileAssignmentStatus ===
 						option.id
-							? 'border-accent bg-accent text-white'
+							? 'border-accent bg-accent text-on-accent'
 							: 'border-border text-ink-faint hover:border-accent hover:text-accent'}"
 					>
 						{option.label}
@@ -887,7 +887,7 @@
 						onclick={() => (complianceAssignmentStatus = option.id)}
 						class="rounded-full border px-2.5 py-1 text-xs font-medium transition-colors {complianceAssignmentStatus ===
 						option.id
-							? 'border-accent bg-accent text-white'
+							? 'border-accent bg-accent text-on-accent'
 							: 'border-border text-ink-faint hover:border-accent hover:text-accent'}"
 					>
 						{option.label}
@@ -979,7 +979,7 @@
 						onclick={() => (securityAssignmentStatus = option.id)}
 						class="rounded-full border px-2.5 py-1 text-xs font-medium transition-colors {securityAssignmentStatus ===
 						option.id
-							? 'border-accent bg-accent text-white'
+							? 'border-accent bg-accent text-on-accent'
 							: 'border-border text-ink-faint hover:border-accent hover:text-accent'}"
 					>
 						{option.label}

@@ -50,15 +50,15 @@
 		onclick={() => (open = !open)}
 		class="bg-surface hover:bg-canvas inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium shadow-sm transition-colors {activeCount >
 		0
-			? 'border-accent/30 text-accent hover:border-accent/50'
-			: 'border-border text-ink hover:border-border-hover'}"
+			? 'border-accent text-accent'
+			: 'border-border-control text-ink hover:border-border-control-hover'}"
 		aria-haspopup="listbox"
 		aria-expanded={open}
 	>
 		{label}
 		{#if activeCount > 0}
 			<span
-				class="bg-accent flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white"
+				class="bg-accent text-on-accent flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold"
 			>
 				{activeCount}
 			</span>

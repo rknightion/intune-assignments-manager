@@ -522,7 +522,7 @@
 						<select
 							value={selectedFilterId}
 							onchange={(e) => (selectedFilterId = e.currentTarget.value)}
-							class="border-border bg-surface text-ink w-full rounded-lg border px-3 py-2 text-sm"
+							class="border-border-control hover:border-border-control-hover bg-surface text-ink w-full rounded-lg border px-3 py-2 text-sm"
 						>
 							<option value="" disabled>Select a filter...</option>
 							{#each filters as filter (filter.id)}

@@ -208,7 +208,7 @@
 			<!-- Logo area -->
 			<div class="flex h-14 items-center gap-2 px-5">
 				<div class="bg-accent flex h-8 w-8 items-center justify-center rounded-lg">
-					<Layers size={18} class="text-white" />
+					<Layers size={18} class="text-on-accent" />
 				</div>
 				<span class="text-sm font-semibold text-white">Intune Assignments</span>
 			</div>
@@ -262,7 +262,7 @@
 							bulkAssignItem.href
 						)
 							? 'bg-sidebar-active text-white'
-							: 'border-accent/30 text-accent-light hover:bg-sidebar-hover border hover:text-white'}"
+							: 'border-accent/30 text-sidebar-cta hover:bg-sidebar-hover border hover:text-white'}"
 					>
 						<Layers size={18} />
 						{bulkAssignItem.label}

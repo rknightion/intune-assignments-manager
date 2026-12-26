@@ -57,7 +57,7 @@
 		type="button"
 		aria-label="{label}: {selectedPolicy?.displayName ?? 'Select a policy'}"
 		onclick={() => (open = !open)}
-		class="border-border bg-surface hover:border-border-hover flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left text-sm transition-colors"
+		class="border-border-control bg-surface hover:border-border-control-hover flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left text-sm transition-colors"
 	>
 		<span class={selectedPolicy ? 'text-ink' : 'text-muted'}>
 			{selectedPolicy?.displayName ?? 'Select a policy...'}
@@ -82,7 +82,7 @@
 						type="text"
 						placeholder="Search policies..."
 						bind:value={search}
-						class="border-border bg-canvas text-ink placeholder:text-muted w-full rounded-lg border py-1.5 pr-3 pl-8 text-sm focus:outline-none"
+						class="border-border-control hover:border-border-control-hover bg-canvas text-ink placeholder:text-muted w-full rounded-lg border py-1.5 pr-3 pl-8 text-sm focus:outline-none"
 					/>
 				</div>
 			</div>

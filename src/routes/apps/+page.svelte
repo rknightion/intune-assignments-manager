@@ -125,7 +125,7 @@
 						onclick={() => (assignmentStatus = option.id)}
 						class="rounded-full border px-3 py-1.5 text-xs font-medium transition-colors {assignmentStatus ===
 						option.id
-							? 'border-accent bg-accent text-white'
+							? 'border-accent bg-accent text-on-accent'
 							: 'border-border text-ink-faint hover:border-accent hover:text-accent'}"
 					>
 						{option.label}

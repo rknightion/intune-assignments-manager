@@ -238,7 +238,7 @@
 					<input
 						id="bulk-confirm-input"
 						type="text"
-						class="border-border bg-canvas focus:border-accent focus:ring-accent/20 w-full rounded-lg border px-3 py-2 text-sm focus:ring-2 focus:outline-none"
+						class="border-border-control hover:border-border-control-hover bg-canvas focus:border-accent focus:ring-accent/20 w-full rounded-lg border px-3 py-2 text-sm focus:ring-2 focus:outline-none"
 						placeholder={actionInfo.label}
 						bind:value={typedActionName}
 					/>

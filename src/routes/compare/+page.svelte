@@ -324,7 +324,7 @@
 				<select
 					id="policy-type"
 					bind:value={selectedType}
-					class="border-border bg-surface text-ink focus:border-accent focus:ring-accent w-full max-w-xs rounded-xl border px-3 py-2.5 text-sm transition-colors focus:ring-1"
+					class="border-border-control hover:border-border-control-hover bg-surface text-ink focus:border-accent focus:ring-accent w-full max-w-xs rounded-xl border px-3 py-2.5 text-sm transition-colors focus:ring-1"
 				>
 					{#each policyTypes as pt (pt.id)}
 						<option value={pt.id}>{pt.label}</option>
