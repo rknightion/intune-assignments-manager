@@ -16,6 +16,9 @@ vi.mock('#lib/auth/msal', () => ({
 		setActiveAccount: () => {}
 	}),
 	signIn: async () => ({ account: msal.active, scopes: msal.scopes, accessToken: 'token' }),
+	redirectSignIn: async () => {
+		throw new Error('Unexpected redirect during a session-cache test');
+	},
 	signOut: async () => {}
 }));
 

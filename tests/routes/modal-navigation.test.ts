@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+// @vitest-environment-options {"width":390,"height":844}
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { createRawSnippet, mount, tick, unmount } from 'svelte';
@@ -16,7 +17,6 @@ vi.mock('#lib/stores/auth.svelte', () => ({
 let layout: ReturnType<typeof mount>;
 
 beforeEach(async () => {
-	vi.stubGlobal('innerWidth', 390);
 	const children = createRawSnippet(() => ({ render: () => '<p>Dashboard content</p>' }));
 	layout = mount(Layout, { target: document.body, props: { children }, intro: false });
 	await tick();
@@ -26,7 +26,6 @@ afterEach(async () => {
 	commandPalette.close();
 	await tick();
 	await unmount(layout);
-	vi.unstubAllGlobals();
 });
 
 describe('modal navigation', () => {
