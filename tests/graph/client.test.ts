@@ -112,6 +112,21 @@ describe('createGraphClient contract', () => {
 		expect(fetchSpy).toHaveBeenCalledTimes(2);
 	});
 
+	it.each([429, 401])('retries a %i on page two without repeating page one', async (status) => {
+		const link = 'https://graph.microsoft.com/beta/items?$skiptoken=next';
+		let attempts = 0;
+		globalThis.fetch = async (input) => {
+			if (String(input) !== link) return jsonResponse({ value: [1], '@odata.nextLink': link });
+			if (++attempts === 1) return jsonResponse({}, status, { 'Retry-After': '1' });
+			return jsonResponse({ value: [2] });
+		};
+		const client = createGraphClient(async () => 'token-page');
+		const result = client.fetchAll('/items', { maxPages: 2 }).catch((error: unknown) => error);
+		await vi.advanceTimersByTimeAsync(1000);
+		expect(await result).toEqual([1, 2]);
+		expect(attempts).toBe(2);
+	});
+
 	it('throws GraphApiError if a subsequent @odata.nextLink page fails', async () => {
 		const fetchSpy = vi.fn(async (input: RequestInfo | URL) => {
 			const url = String(input);
@@ -210,6 +225,37 @@ describe('createGraphClient contract', () => {
 		expect(fetchSpy).toHaveBeenCalledTimes(1);
 	});
 
+	it.each([
+		['GET', 3],
+		['POST', 1]
+	] as const)(
+		'limits in-flight chunks to the expected peak when the final item is %s',
+		async (method, expectedPeak) => {
+			const requests: BatchRequestItem[] = Array.from({ length: 100 }, (_, i) => ({
+				id: String(i),
+				method: i === 99 ? method : 'GET',
+				url: `/items/${i}`
+			}));
+			let active = 0;
+			let peak = 0;
+			globalThis.fetch = async (_url, init) => {
+				const chunk = (JSON.parse(String(init?.body)) as { requests: BatchRequestItem[] }).requests;
+				expect(chunk.length).toBeLessThanOrEqual(20);
+				peak = Math.max(peak, ++active);
+				await new Promise((resolve) => setTimeout(resolve, 1));
+				active--;
+				return jsonResponse({ responses: chunk.map(({ id }) => ({ id, status: 200 })) });
+			};
+			const client = createGraphClient(async () => 'token-batch');
+			const result = client.batch(requests);
+			await vi.runAllTimersAsync();
+			expect((await result).map(({ id }) => id).sort()).toEqual(
+				requests.map(({ id }) => id).sort()
+			);
+			expect(peak).toBe(expectedPeak);
+		}
+	);
+
 	it('auto-chunks batch requests at 20 items and retries per-item 429 responses', async () => {
 		const requests: BatchRequestItem[] = Array.from({ length: 25 }, (_, i) => ({
 			id: `item-${i}`,
@@ -253,6 +299,23 @@ describe('createGraphClient contract', () => {
 		expect(batchChunks).toEqual([20, 5, 1]);
 		expect(responses).toHaveLength(25);
 		expect(responses.every((r) => r.status === 200)).toBe(true);
+	});
+
+	it('honours lower-case retry-after on a batch item', async () => {
+		const times: number[] = [];
+		globalThis.fetch = async () => {
+			times.push(Date.now());
+			return jsonResponse({
+				responses: [
+					{ id: 'item', status: times.length === 1 ? 429 : 200, headers: { 'retry-after': '7' } }
+				]
+			});
+		};
+		const client = createGraphClient(async () => 'token-batch');
+		const result = client.batch([{ id: 'item', method: 'GET', url: '/items' }]);
+		await vi.advanceTimersByTimeAsync(7000);
+		expect(await result).toMatchObject([{ id: 'item', status: 200 }]);
+		expect(times[1] - times[0]).toBe(7000);
 	});
 
 	it('returns synthetic 429 responses when batch item retries are exhausted', async () => {
