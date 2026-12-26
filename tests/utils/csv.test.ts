@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { GraphClient } from '#lib/graph/client';
 import {
 	exportAssignmentsCsv,
+	loadImportWizard,
 	parseAssignmentRows,
 	validateImportRows
 } from '#lib/utils/csv-assignments';
@@ -49,6 +50,62 @@ describe('assignment import by group name', () => {
 			['GroupName', expect.stringContaining('GroupId')]
 		]);
 	});
+});
+
+describe('wizard import', () => {
+	it('round-trips built-in targets and loads scripts and rings from their own collections', async () => {
+		const csv = exportAssignmentsCsv(
+			['script', 'updateRing'].flatMap((kind) =>
+				(
+					[
+						'#microsoft.graph.allDevicesAssignmentTarget',
+						'#microsoft.graph.allLicensedUsersAssignmentTarget'
+					] as const
+				).map((type) => ({
+					itemType: kind as 'script' | 'updateRing',
+					itemId: kind,
+					itemName: kind,
+					intent: null,
+					target: {
+						'@odata.type': type,
+						deviceAndAppManagementAssignmentFilterId: null,
+						deviceAndAppManagementAssignmentFilterType: 'none' as const
+					}
+				}))
+			),
+			new Map(),
+			new Map()
+		);
+		const parsed = parseAssignmentRows(parseCsv(csv.replace('allUsers', 'ALLUSERS')));
+		expect(parsed.errors).toEqual([]);
+		const client = {
+			request: async (path: string) => ({ id: path.split('/').at(-1), displayName: path })
+		} as unknown as GraphClient;
+		const wizard = await loadImportWizard(
+			client,
+			(await validateImportRows(client, parsed.rows)).valid
+		);
+		expect(wizard.selectedGroups.map((g) => g.type)).toEqual(['allDevices', 'allUsers']);
+		expect(wizard.selectedScripts[0].displayName).toBe(
+			'/deviceManagement/deviceManagementScripts/script'
+		);
+		expect(wizard.selectedUpdateRings[0].displayName).toBe(
+			'/deviceManagement/deviceConfigurations/updateRing'
+		);
+	});
+
+	it.each(['other,required,,', 'one,available,,', 'one,required,group-0,exclude'])(
+		'refuses a different target, intent or filter: %s',
+		async (second) => {
+			const csv = `ItemType,ItemName,ItemId,TargetType,GroupId,Intent,FilterId,FilterMode\napp,A,a,group,one,required,,\napp,B,b,group,${second}`;
+			const result = await validateImportRows(
+				withGroups('Filter'),
+				parseAssignmentRows(parseCsv(csv)).rows
+			);
+			expect(result.errors[0]?.message).toMatch(/same/i);
+			expect(result.valid).toEqual([]);
+		}
+	);
 });
 
 describe('spreadsheet export', () => {
