@@ -31,10 +31,17 @@
 
 	// ─── Result Summaries ───────────────────────────────────────────
 	const successCount = $derived(results.filter((r) => r.status === 'success').length);
-	const errorCount = $derived(results.filter((r) => r.status === 'error').length);
+	const errorCount = $derived(results.filter((r) => r.status === 'error' && !r.unconfirmed).length);
+	const unknownCount = $derived(results.filter((r) => r.unconfirmed).length);
 
 	const summaryKind = $derived<'allSuccess' | 'allError' | 'mixed'>(
-		errorCount === 0 ? 'allSuccess' : successCount === 0 ? 'allError' : 'mixed'
+		unknownCount
+			? 'mixed'
+			: errorCount === 0
+				? 'allSuccess'
+				: successCount === 0
+					? 'allError'
+					: 'mixed'
 	);
 </script>
 
@@ -109,7 +116,7 @@
 				<div class="flex items-center gap-3">
 					<AlertTriangle size={20} class="text-warn shrink-0" />
 					<p class="text-ink text-sm font-medium">
-						{successCount} succeeded, {errorCount} failed
+						{successCount} succeeded, {errorCount} failed{#if unknownCount}, {unknownCount} unconfirmed{/if}
 					</p>
 				</div>
 			</div>

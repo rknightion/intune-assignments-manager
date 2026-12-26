@@ -51,10 +51,11 @@ After execution completes, a summary banner shows the outcome:
 
 Below the summary, each item is listed with its status:
 
-| Status      | Shown as                                                              |
-| ----------- | --------------------------------------------------------------------- |
-| **Success** | Green check icon, item name and type                                  |
-| **Error**   | Red X icon, item name, type, and the error message from the Graph API |
+| Status          | Shown as                                                              |
+| --------------- | --------------------------------------------------------------------- |
+| **Success**     | Green check icon, item name and type                                  |
+| **Error**       | Red X icon, item name, type, and the error message from the Graph API |
+| **Unconfirmed** | Unknown outcome. Graph did not confirm whether the write succeeded.   |
 
 ## Handling Failures
 
@@ -64,8 +65,9 @@ Below the summary, each item is listed with its status:
 
 When failures occur:
 
-- **Retry Failed** -- re-runs the entire wizard execution. All items (including previously successful ones) are re-processed, since the `assign` endpoint replaces the full assignment list.
-- **Start New Assignment** -- resets the wizard to Step 1 with a clean state.
+- **Retry Failed** fetches current assignments again, merges and applies changes only for confirmed failures and items marked **Not sent**. If a batch stops early, items in later requests that never went out are safe to retry.
+- **Unconfirmed** means a write went out but no reply confirmed its outcome. Check the item's current assignments before starting another operation. Retry Failed never repeats these writes or previous successes.
+- **Start New Assignment** resets the wizard to Step 1 with a clean state.
 
 ## After Success
 

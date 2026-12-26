@@ -137,7 +137,10 @@
 
 	function handleConfirmApply() {
 		confirmDialogOpen = false;
-		if (currentStepIndex === 3 && reviewReady) executeAssignments();
+		if (currentStepIndex === 3 && reviewReady && !executing) {
+			executionResults = [];
+			executeAssignments();
+		}
 	}
 
 	function resetWizard(): void {
@@ -249,12 +252,12 @@
 
 	const reviewReady = $derived(reviewedItems === items);
 
-	async function executeAssignments(): Promise<void> {
+	async function executeAssignments(selection = items): Promise<void> {
+		if (executing || !selection.length) return;
 		reviewedItems = null;
 		currentStepIndex = 4;
 		executing = true;
 		executionError = null;
-		executionResults = [];
 		executionProgress = null;
 
 		const conflictChoices: ConflictChoice[] = conflicts.map((c) => ({
@@ -266,7 +269,7 @@
 		try {
 			const result = await executeBulkAssignment({
 				client: getGraphClient(),
-				items,
+				items: selection,
 				groups: wizard.selectedGroups,
 				exclusionGroups: wizard.exclusionGroups,
 				intent: wizard.intent,
@@ -278,10 +281,22 @@
 					executionProgress = p;
 				}
 			});
-			executionResults = result.results;
-
-			const successCount = result.results.filter((r) => r.status === 'success').length;
-			const errorCount = result.results.filter((r) => r.status === 'error').length;
+			executionResults = [
+				...executionResults.filter((r) => r.status === 'success' || r.unconfirmed),
+				...result.results
+			];
+			const successCount = executionResults.filter((r) => r.status === 'success').length;
+			const errorCount = executionResults.filter(
+				(r) => r.status === 'error' && !r.unconfirmed
+			).length;
+			const unknownCount = executionResults.length - successCount - errorCount;
+			if (unknownCount) {
+				notifyWarning(
+					'Check assignment results',
+					`${successCount} succeeded, ${errorCount} failed, ${unknownCount} unconfirmed`
+				);
+				return;
+			}
 
 			if (errorCount === 0) {
 				notifySuccess(
@@ -302,7 +317,14 @@
 	}
 
 	function retryFailed(): void {
-		executeAssignments();
+		const failed = executionResults.filter((r) => r.status === 'error' && !r.unconfirmed);
+		executeAssignments(
+			executionResults.length
+				? items.filter((item) =>
+						failed.some((r) => r.itemId === item.id && r.itemKind === item.kind)
+					)
+				: items
+		);
 	}
 
 	// ─── CSV Import Handler ───────────────────────────────────────
@@ -311,7 +333,9 @@
 		const client = getGraphClient();
 
 		try {
-			wizard = await loadImportWizard(client, rows);
+			const imported = await loadImportWizard(client, rows);
+			if (executing) return;
+			wizard = imported;
 			reviewedItems = null;
 
 			currentStepIndex = 3;
@@ -332,7 +356,12 @@
 				title="Bulk Assign"
 				description="Assign multiple apps and profiles to groups simultaneously."
 			/>
-			<Button variant="secondary" icon={Upload} onclick={() => (importDialogOpen = true)}>
+			<Button
+				variant="secondary"
+				disabled={executing}
+				icon={Upload}
+				onclick={() => (importDialogOpen = true)}
+			>
 				Import CSV
 			</Button>
 		</div>
