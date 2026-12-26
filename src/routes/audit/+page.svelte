@@ -242,6 +242,7 @@
 		<!-- Search -->
 		<div class="mb-4">
 			<SearchInput
+				label="Filter audit events by activity, user, or resource"
 				placeholder="Filter events by activity, user, or resource..."
 				bind:value={search}
 			/>

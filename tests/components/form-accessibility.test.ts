@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
 
-import { createRawSnippet, mount, tick, unmount, type ComponentProps } from 'svelte';
+import { createRawSnippet, mount, tick, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import AssignmentEditor from '#lib/components/assignments/AssignmentEditor.svelte';
 import StepConfigure from '#lib/components/assignments/StepConfigure.svelte';
@@ -44,7 +44,7 @@ describe('form control accessible names and focus rings', () => {
 			props: {
 				label: 'Filter devices by name',
 				placeholder: 'Search...'
-			} as Record<string, unknown>
+			}
 		});
 		await tick();
 
@@ -59,7 +59,7 @@ describe('form control accessible names and focus rings', () => {
 			props: {
 				ariaLabel: 'Grant Tier 2: Device Management',
 				children
-			} as Record<string, unknown> as ComponentProps<typeof Button>
+			}
 		});
 		await tick();
 
@@ -126,7 +126,7 @@ describe('form control accessible names and focus rings', () => {
 			props: {
 				intent: 'required',
 				filterConfig: null,
-				items: [{ kind: 'app', id: 'app-1', name: 'Fixture App' }],
+				items: [{ kind: 'app', id: 'app-1', displayName: 'Fixture App' }],
 				selectedGroups: [{ type: 'group', groupId: 'group-1', displayName: 'Fixture Group' }],
 				onUpdateIntent: () => {},
 				onUpdateFilter: () => {},

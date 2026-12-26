@@ -67,6 +67,9 @@
 								size="sm"
 								icon={Lock}
 								loading={grantingTierId === tier.id}
+								ariaLabel={grantingTierId === tier.id
+									? `Requesting Tier ${tier.id}: ${tier.name}`
+									: `Grant Tier ${tier.id}: ${tier.name}`}
 								onclick={() => handleGrant(tier.id, tier.scopes)}
 							>
 								{grantingTierId === tier.id ? 'Requesting...' : 'Grant'}

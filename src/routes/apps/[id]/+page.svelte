@@ -565,6 +565,7 @@
 							<div class="mb-3 flex items-center gap-3">
 								<div class="flex-1">
 									<SearchInput
+										label="Filter app install status by device or user"
 										placeholder="Filter by device or user..."
 										bind:value={statusSearch}
 									/>

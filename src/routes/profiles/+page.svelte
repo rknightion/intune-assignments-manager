@@ -141,7 +141,11 @@
 		<!-- Filter bar -->
 		<div class="mb-4 flex flex-wrap items-center gap-3">
 			<div class="min-w-0 flex-1">
-				<SearchInput placeholder="Filter profiles by name..." bind:value={search} />
+				<SearchInput
+					label="Filter configuration profiles by name"
+					placeholder="Filter profiles by name..."
+					bind:value={search}
+				/>
 			</div>
 			<MultiSelectFilter
 				label="Platform"

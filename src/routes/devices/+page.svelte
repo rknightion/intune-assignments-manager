@@ -80,6 +80,7 @@
 	let ownershipFilter = $state<string[]>([]);
 
 	// ─── Multi-select state ────────────────────────────────────────
+	const selectAllStatusId = $props.id();
 	const selectedDeviceIds = new SvelteSet<string>();
 	let bulkActionOpen = $state(false);
 	let bulkAction = $state<DeviceAction>('syncDevice');
@@ -96,6 +97,11 @@
 	const allOnPageSelected = $derived.by(() => {
 		if (filteredDevices.length === 0) return false;
 		return filteredDevices.every((d) => selectedDeviceIds.has(d.id));
+	});
+
+	const someOnPageSelected = $derived.by(() => {
+		if (filteredDevices.length === 0 || allOnPageSelected) return false;
+		return filteredDevices.some((d) => selectedDeviceIds.has(d.id));
 	});
 
 	function toggleDevice(id: string) {
@@ -236,7 +242,11 @@
 			<!-- Filter bar -->
 			<div class="mb-4 flex flex-wrap items-center gap-3">
 				<div class="min-w-0 flex-1">
-					<SearchInput placeholder="Filter by name, user, serial number..." bind:value={search} />
+					<SearchInput
+						label="Filter devices by name, user, or serial number"
+						placeholder="Filter by name, user, serial number..."
+						bind:value={search}
+					/>
 				</div>
 				<MultiSelectFilter
 					label="Platform"
@@ -303,11 +313,19 @@
 							<label class="flex cursor-pointer items-center gap-2">
 								<input
 									type="checkbox"
+									aria-label="Select all devices"
+									aria-describedby={selectAllStatusId}
 									checked={allOnPageSelected}
+									indeterminate={someOnPageSelected}
 									onchange={toggleSelectAll}
 									class="accent-accent h-3.5 w-3.5 rounded"
 								/>
-								<span class="text-muted text-xs font-medium tracking-wide uppercase">
+								<span class="sr-only">Select all devices</span>
+								<span
+									id={selectAllStatusId}
+									aria-hidden="true"
+									class="text-muted text-xs font-medium tracking-wide uppercase"
+								>
 									{#if hasSelection}
 										{selectedCount} selected
 									{:else}

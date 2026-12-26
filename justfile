@@ -48,7 +48,7 @@ fmt-check:
 [no-exit-message]
 lint:
     pnpm exec eslint .
-    # Biome exceptions are file scoped: device interactions #386, radios #394, select-all label #395.
+    # Biome exceptions are file scoped: device interactions #386, radios #394.
     pnpm exec biome lint --error-on-warnings .
 
 # type-check (strict tsc + svelte-check via svelte-kit sync)

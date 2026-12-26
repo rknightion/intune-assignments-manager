@@ -262,7 +262,12 @@
 <!-- ─── Inclusion Group Search ─────────────────────────────────────── -->
 
 <div class="mb-4">
-	<SearchInput placeholder="Search groups..." bind:value={inclusionQuery} debounceMs={300} />
+	<SearchInput
+		label="Search groups to include"
+		placeholder="Search groups..."
+		bind:value={inclusionQuery}
+		debounceMs={300}
+	/>
 </div>
 
 {#if inclusionLoading}
@@ -352,6 +357,7 @@
 
 			<!-- Exclusion Search -->
 			<SearchInput
+				label="Search groups to exclude"
 				placeholder="Search groups to exclude..."
 				bind:value={exclusionQuery}
 				debounceMs={300}
