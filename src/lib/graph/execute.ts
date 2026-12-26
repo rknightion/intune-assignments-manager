@@ -9,6 +9,11 @@ import type {
 	MobileAppAssignment
 } from '#lib/types/graph';
 import type { DeviceCompliancePolicyAssignment } from '#lib/types/compliance';
+import { configurationPolicyAssignmentSchema, mobileAppAssignmentSchema } from '#lib/types/schemas';
+import { deviceCompliancePolicyAssignmentSchema } from '#lib/types/compliance-schemas';
+import { deviceHealthScriptAssignmentSchema } from '#lib/types/remediation-schemas';
+import { deviceManagementScriptAssignmentSchema } from '#lib/types/script-schemas';
+import { updateAssignmentSchema } from '#lib/types/update-schemas';
 import type {
 	AssignableItem,
 	AssignmentResult,
@@ -34,6 +39,16 @@ import { getScriptAssignments } from '#lib/graph/scripts';
 
 const MAX_APPLY_RETRIES = 2;
 const RETRY_BACKOFF_MS = 2000;
+
+const assignmentLists = {
+	app: mobileAppAssignmentSchema.array(),
+	profile: configurationPolicyAssignmentSchema.array(),
+	security: configurationPolicyAssignmentSchema.array(),
+	compliance: deviceCompliancePolicyAssignmentSchema.array(),
+	remediation: deviceHealthScriptAssignmentSchema.array(),
+	script: deviceManagementScriptAssignmentSchema.array(),
+	updateRing: updateAssignmentSchema.array()
+};
 
 // ─── Types ─────────────────────────────────────────────────────────
 
@@ -186,8 +201,16 @@ async function fetchCurrentAssignments(
 			MobileAppAssignment | ConfigurationPolicyAssignment
 		>;
 
-		// If paginated, fall back to individual fetch
-		if (body['@odata.nextLink']) {
+		// An explicit empty collection is safe to merge. Missing or invalid data is not.
+		if (!assignmentLists[item.kind].safeParse(body?.value).success) {
+			errors.push({
+				itemId: item.id,
+				itemName: item.displayName,
+				itemKind: item.kind,
+				status: 'error',
+				error: 'Fetch failed: missing or invalid assignment collection'
+			});
+		} else if (body['@odata.nextLink']) {
 			try {
 				let fullAssignments: FetchedItem['assignments'];
 				if (item.kind === 'app') {
@@ -214,7 +237,7 @@ async function fetchCurrentAssignments(
 				});
 			}
 		} else {
-			fetched.push({ item, assignments: body.value ?? [] });
+			fetched.push({ item, assignments: body.value });
 		}
 
 		onProgress?.({
@@ -431,6 +454,7 @@ async function applyAssignments(
 		for (const response of responses) {
 			const entry = pendingById.get(response.id);
 			if (!entry) continue;
+			pendingById.delete(response.id);
 
 			if (response.status >= 200 && response.status < 300) {
 				// Success
@@ -467,6 +491,24 @@ async function applyAssignments(
 					currentItem: entry.item.displayName
 				});
 			}
+		}
+
+		// Graph may already have applied an unacknowledged write. Never replay it.
+		for (const { item } of pendingById.values()) {
+			results.push({
+				itemId: item.id,
+				itemName: item.displayName,
+				itemKind: item.kind,
+				status: 'error',
+				error: 'Unknown outcome: no apply response received. Check assignments before retrying.'
+			});
+			completed++;
+			onProgress?.({
+				phase: 'applying',
+				completed,
+				total: merged.length,
+				currentItem: item.displayName
+			});
 		}
 
 		if (retryItems.length === 0) break;
