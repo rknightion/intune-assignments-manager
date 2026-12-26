@@ -41,8 +41,8 @@ and flags conflicts (same group, different intent or filter) before anything is 
 see [Bulk Assignment Wizard](assign/index.md).
 
 **You need a repeatable or auditable record of an assignment change.** CSV export gives you
-a file you can diff, store, or re-import later -- useful for cloning assignments or as a
-rollback point before a bulk change (see [CSV - Common Workflows](csv.md#common-workflows)).
+a file you can store and compare before and after a bulk change. An export is not a rollback
+file. To reuse compatible rows, [prepare a CSV file](csv.md#prepare-a-file) for Bulk Assign.
 
 **You want assignment auditing and deployment-failure visibility without building tooling
 yourself.** The Audit Log and Deployment Status pages wrap Intune's audit events and the
