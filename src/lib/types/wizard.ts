@@ -128,6 +128,8 @@ export interface ConflictChoice {
 }
 
 export interface AssignmentResult {
+	/** No definitive reply: never replay this assignment automatically. */
+	unconfirmed?: boolean;
 	itemId: string;
 	itemName: string;
 	itemKind: 'app' | 'profile' | 'compliance' | 'security' | 'updateRing' | 'remediation' | 'script';

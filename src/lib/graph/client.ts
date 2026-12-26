@@ -16,6 +16,7 @@ const DEFAULT_MAX_PAGES = 50;
 export type GraphApiVersion = 'beta' | 'v1.0';
 
 export interface RequestOptions {
+	signal?: AbortSignal;
 	method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 	body?: unknown;
 	headers?: Record<string, string>;
@@ -30,6 +31,11 @@ export interface FetchAllOptions extends RequestOptions {
 }
 
 export interface BatchOptions {
+	signal?: AbortSignal;
+	/** Keep known write outcomes if a later chunk fails. */
+	returnPartial?: boolean;
+	/** On a partial return, identify requests that never reached fetch. */
+	onUnsent?: (ids: ReadonlySet<string>) => void;
 	version?: GraphApiVersion;
 }
 
@@ -59,8 +65,21 @@ export async function fetchAssignments<T>(
 
 // ─── Helpers ────────────────────────────────────────────────────────
 
-function sleep(ms: number): Promise<void> {
-	return new Promise((resolve) => setTimeout(resolve, ms));
+/** End the backoff immediately on cancellation so the caller can stop before dispatch. */
+export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+	return new Promise((resolve) => {
+		if (signal?.aborted) {
+			resolve();
+			return;
+		}
+		const timer = setTimeout(done, ms);
+		function done() {
+			clearTimeout(timer);
+			signal?.removeEventListener('abort', done);
+			resolve();
+		}
+		signal?.addEventListener('abort', done, { once: true });
+	});
 }
 
 function buildUrl(
@@ -133,13 +152,20 @@ async function parseGraphError(
 // ─── Factory ────────────────────────────────────────────────────────
 
 export function createGraphClient(getAccessToken: () => Promise<string>): GraphClient {
-	async function request<T>(path: string, options?: RequestOptions): Promise<T> {
+	async function request<T>(
+		path: string,
+		options?: RequestOptions,
+		onDispatch?: () => void,
+		onRejection?: (error: GraphApiError) => void
+	): Promise<T> {
 		const { method = 'GET', body, headers: extraHeaders, params, version } = options ?? {};
 		let lastError: GraphApiError | null = null;
 		let authRetried = false;
 
 		for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
+			options?.signal?.throwIfAborted();
 			const token = await getAccessToken();
+			options?.signal?.throwIfAborted();
 			const url = buildUrl(path, params, version);
 
 			const headers: Record<string, string> = {
@@ -149,11 +175,13 @@ export function createGraphClient(getAccessToken: () => Promise<string>): GraphC
 				...extraHeaders
 			};
 
+			onDispatch?.();
 			const response = await fetch(url, {
 				method,
 				headers,
 				body: body !== undefined ? JSON.stringify(body) : undefined,
-				redirect: 'error'
+				redirect: 'error',
+				signal: options?.signal
 			});
 
 			if (response.ok) {
@@ -165,9 +193,14 @@ export function createGraphClient(getAccessToken: () => Promise<string>): GraphC
 
 			const requestId = response.headers.get('x-ms-request-id') ?? undefined;
 			const error = await parseGraphError(response, requestId);
+			// Only explicit request rejections establish that no batch item ran.
+			// In particular, a timeout or server error is not safe to replay.
+			if ([400, 401, 403, 404, 405, 413, 415, 422, 429].includes(error.status)) {
+				onRejection?.(error);
+			}
 
 			if (error instanceof RateLimitError && attempt < MAX_RETRIES - 1) {
-				await sleep(error.retryAfterSeconds * 1000);
+				await sleep(error.retryAfterSeconds * 1000, options?.signal);
 				lastError = error;
 				continue;
 			}
@@ -219,6 +252,13 @@ export function createGraphClient(getAccessToken: () => Promise<string>): GraphC
 		batchOptions?: BatchOptions
 	): Promise<BatchResponseItem[]> {
 		const allResponses: BatchResponseItem[] = [];
+		// A rejection is definitive only until the next dispatch of that item.
+		const rejected = new Map<string, BatchResponseItem>();
+		const unsent = batchOptions?.onUnsent ? new Set(requests.map((r) => r.id)) : undefined;
+		function partialResponses() {
+			if (unsent) batchOptions?.onUnsent?.(unsent);
+			return [...allResponses, ...rejected.values()];
+		}
 		const concurrency = requests.every((r) => r.method === 'GET') ? MAX_READ_CHUNKS : 1;
 		let pendingRequests = [...requests];
 		let attempt = 0;
@@ -234,22 +274,46 @@ export function createGraphClient(getAccessToken: () => Promise<string>): GraphC
 
 			for (let i = 0; i < chunks.length; i += concurrency) {
 				const wave = chunks.slice(i, i + concurrency);
-				const results = await Promise.all(
-					wave.map((chunk) =>
-						request<{ responses: BatchResponseItem[] }>('/$batch', {
-							method: 'POST',
-							body: { requests: chunk },
-							version: batchOptions?.version
-						})
-					)
-				);
+				let results: { responses: BatchResponseItem[] }[];
+				try {
+					results = await Promise.all(
+						wave.map((chunk) =>
+							request<{ responses: BatchResponseItem[] }>(
+								'/$batch',
+								{
+									method: 'POST',
+									body: { requests: chunk },
+									version: batchOptions?.version,
+									signal: batchOptions?.signal
+								},
+								() => {
+									for (const item of chunk) {
+										unsent?.delete(item.id);
+										rejected.delete(item.id);
+									}
+								},
+								({ status, code, message }) => {
+									if (!batchOptions?.returnPartial) return;
+									const body = { error: { code, message } };
+									for (const { id } of chunk) rejected.set(id, { id, status, body });
+								}
+							)
+						)
+					);
+				} catch (error) {
+					if (batchOptions?.returnPartial) return partialResponses();
+					throw error;
+				}
 
 				for (const [index, result] of results.entries()) {
 					const chunk = wave[index];
+					if (batchOptions?.returnPartial && !Array.isArray(result?.responses))
+						return partialResponses();
 					for (const item of result.responses) {
-						if (item.status === 429) {
+						if (item.status === 429 && !batchOptions?.signal?.aborted) {
 							const original = chunk.find((r) => r.id === item.id);
 							if (original) {
+								rejected.set(item.id, item);
 								retryItems.push(original);
 								const retryAfter = parseInt(
 									new Headers(item.headers).get('Retry-After') ?? '5',
@@ -269,7 +333,7 @@ export function createGraphClient(getAccessToken: () => Promise<string>): GraphC
 				break;
 			}
 
-			await sleep(maxRetryAfter * 1000);
+			await sleep(maxRetryAfter * 1000, batchOptions?.signal);
 			pendingRequests = retryItems;
 			attempt++;
 		}
