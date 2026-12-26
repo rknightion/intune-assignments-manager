@@ -66,6 +66,8 @@
 	let cachedScripts: DeviceManagementScript[] = $state([]);
 
 	// ─── URL Param Pre-selection ───────────────────────────────────
+	const preselectedScriptId = graphIdParam(page.url.searchParams, 'scriptId');
+	const preselectedRemediationId = graphIdParam(page.url.searchParams, 'remediationId');
 	const preselectedAppId = graphIdParam(page.url.searchParams, 'appId');
 	const preselectedProfileId = graphIdParam(page.url.searchParams, 'profileId');
 	const preselectedCompliancePolicyId = graphIdParam(page.url.searchParams, 'compliancePolicyId');
@@ -368,6 +370,8 @@
 						selectedUpdateRings={wizard.selectedUpdateRings}
 						selectedRemediations={wizard.selectedRemediations}
 						selectedScripts={wizard.selectedScripts}
+						{preselectedRemediationId}
+						{preselectedScriptId}
 						{preselectedAppId}
 						{preselectedProfileId}
 						{preselectedCompliancePolicyId}
