@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { fly } from 'svelte/transition';
 	import AuthGuard from '#lib/components/ui/AuthGuard.svelte';
 	import PermissionGuard from '#lib/components/ui/PermissionGuard.svelte';
@@ -141,20 +142,15 @@
 	}
 
 	$effect(() => {
-		if (activeTab === 'devices' && !devicesLoaded && !devicesLoading) {
-			fetchDevices();
+		if (activeTab === 'devices' && !devicesLoaded && !devicesLoading && !devicesError) {
+			untrack(fetchDevices);
 		}
 	});
 
 	$effect(() => {
-		if (activeTab === 'profiles' && !profilesLoaded && !profilesLoading) {
-			fetchProfiles();
+		if (activeTab === 'profiles' && !profilesLoaded && !profilesLoading && !profilesError) {
+			untrack(fetchProfiles);
 		}
-	});
-
-	// Auto-load devices on first mount
-	$effect(() => {
-		fetchDevices();
 	});
 </script>
 
