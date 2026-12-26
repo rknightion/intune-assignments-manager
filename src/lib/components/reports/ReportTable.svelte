@@ -7,6 +7,7 @@
 		label: string;
 		sortable?: boolean;
 		align?: 'left' | 'center' | 'right';
+		nullText?: string;
 	}
 
 	interface Props {
@@ -19,8 +20,8 @@
 
 	const { columns, rows, sortKey, sortDir, onsort }: Props = $props();
 
-	function formatCell(value: unknown): string {
-		if (value === null || value === undefined) return '--';
+	function formatCell(value: unknown, nullText = '--'): string {
+		if (value === null || value === undefined) return nullText;
 		if (typeof value === 'boolean') return value ? 'Yes' : 'No';
 		if (typeof value === 'number') return value.toLocaleString();
 		return String(value);
@@ -89,7 +90,7 @@
 									{col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left'}
 									{getCellColor(col.key, row[col.key])}"
 							>
-								{formatCell(row[col.key])}
+								{formatCell(row[col.key], col.nullText)}
 							</td>
 						{/each}
 					</tr>

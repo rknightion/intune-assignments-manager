@@ -65,7 +65,7 @@ export type AssignmentCoverageItem = {
 	id: string;
 	displayName: string;
 	itemType: string;
-	assignmentCount: number;
-	hasAllDevices: boolean;
-	hasAllUsers: boolean;
+	assignmentCount: number | null;
+	hasAllDevices: boolean | null;
+	hasAllUsers: boolean | null;
 };

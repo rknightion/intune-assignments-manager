@@ -108,43 +108,45 @@ describe('coverage report UI and CSV export unavailable vs zero', () => {
 			}
 			if (url.pathname === '/beta/$batch') {
 				const parsed = JSON.parse(String(init?.body ?? '{}')) as { requests: BatchRequestItem[] };
-				const responses: BatchResponseItem[] = parsed.requests.flatMap((req) => {
-					if (req.url.includes('app-assigned')) {
-						return [
-							{
-								id: req.id,
-								status: 200,
-								body: {
-									value: [
-										{
-											target: {
-												'@odata.type': '#microsoft.graph.allDevicesAssignmentTarget'
+				const responses: BatchResponseItem[] = parsed.requests.flatMap(
+					(req): BatchResponseItem[] => {
+						if (req.url.includes('app-assigned')) {
+							return [
+								{
+									id: req.id,
+									status: 200,
+									body: {
+										value: [
+											{
+												target: {
+													'@odata.type': '#microsoft.graph.allDevicesAssignmentTarget'
+												}
+											},
+											{
+												target: {
+													'@odata.type': '#microsoft.graph.groupAssignmentTarget'
+												}
 											}
-										},
-										{
-											target: {
-												'@odata.type': '#microsoft.graph.groupAssignmentTarget'
-											}
-										}
-									]
+										]
+									}
 								}
-							}
-						];
+							];
+						}
+						if (req.url.includes('app-empty')) {
+							return [{ id: req.id, status: 200, body: { value: [] } }];
+						}
+						if (req.url.includes('profile-failed')) {
+							return [
+								{
+									id: req.id,
+									status: 500,
+									body: { error: { code: 'InternalServerError', message: 'Backend failure' } }
+								}
+							];
+						}
+						return [];
 					}
-					if (req.url.includes('app-empty')) {
-						return [{ id: req.id, status: 200, body: { value: [] } }];
-					}
-					if (req.url.includes('profile-failed')) {
-						return [
-							{
-								id: req.id,
-								status: 500,
-								body: { error: { code: 'InternalServerError', message: 'Backend failure' } }
-							}
-						];
-					}
-					return [];
-				});
+				);
 				return Response.json({ responses });
 			}
 			throw new Error(`Unexpected Graph path: ${url.pathname}`);
@@ -244,38 +246,40 @@ describe('coverage report UI and CSV export unavailable vs zero', () => {
 			}
 			if (url.pathname === '/beta/$batch') {
 				const parsed = JSON.parse(String(init?.body ?? '{}')) as { requests: BatchRequestItem[] };
-				const responses: BatchResponseItem[] = parsed.requests.flatMap((req) => {
-					if (req.url.includes('pol-assigned')) {
-						return [
-							{
-								id: req.id,
-								status: 200,
-								body: {
-									value: [
-										{
-											target: {
-												'@odata.type': '#microsoft.graph.allLicensedUsersAssignmentTarget'
+				const responses: BatchResponseItem[] = parsed.requests.flatMap(
+					(req): BatchResponseItem[] => {
+						if (req.url.includes('pol-assigned')) {
+							return [
+								{
+									id: req.id,
+									status: 200,
+									body: {
+										value: [
+											{
+												target: {
+													'@odata.type': '#microsoft.graph.allLicensedUsersAssignmentTarget'
+												}
 											}
-										}
-									]
+										]
+									}
 								}
-							}
-						];
+							];
+						}
+						if (req.url.includes('pol-empty')) {
+							return [{ id: req.id, status: 200, body: { value: [] } }];
+						}
+						if (req.url.includes('pol-failed')) {
+							return [
+								{
+									id: req.id,
+									status: 403,
+									body: { error: { code: 'Forbidden', message: 'No access' } }
+								}
+							];
+						}
+						return [];
 					}
-					if (req.url.includes('pol-empty')) {
-						return [{ id: req.id, status: 200, body: { value: [] } }];
-					}
-					if (req.url.includes('pol-failed')) {
-						return [
-							{
-								id: req.id,
-								status: 403,
-								body: { error: { code: 'Forbidden', message: 'No access' } }
-							}
-						];
-					}
-					return [];
-				});
+				);
 				return Response.json({ responses });
 			}
 			throw new Error(`Unexpected Graph path: ${url.pathname}`);
@@ -360,13 +364,11 @@ describe('coverage report UI and CSV export unavailable vs zero', () => {
 			if (url.pathname === '/beta/$batch') {
 				const parsed = JSON.parse(String(init?.body ?? '{}')) as { requests: BatchRequestItem[] };
 				return Response.json({
-					responses: parsed.requests
-						.slice(0, 1)
-						.map((req) => ({
-							id: req.id,
-							status: 503,
-							body: { error: { message: 'Unavailable' } }
-						}))
+					responses: parsed.requests.slice(0, 1).map((req) => ({
+						id: req.id,
+						status: 503,
+						body: { error: { message: 'Unavailable' } }
+					}))
 				});
 			}
 			throw new Error(`Unexpected Graph path: ${url.pathname}`);

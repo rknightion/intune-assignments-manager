@@ -44,7 +44,13 @@
 	// ─── Column definitions per report type ────────────────────────────
 	const columnDefs: Record<
 		ReportType,
-		{ key: string; label: string; sortable?: boolean; align?: 'left' | 'center' | 'right' }[]
+		{
+			key: string;
+			label: string;
+			sortable?: boolean;
+			align?: 'left' | 'center' | 'right';
+			nullText?: string;
+		}[]
 	> = {
 		appDeployment: [
 			{ key: 'displayName', label: 'App Name', sortable: true },
@@ -90,15 +96,51 @@
 		assignmentCoverage: [
 			{ key: 'displayName', label: 'Name', sortable: true },
 			{ key: 'itemType', label: 'Type', sortable: true },
-			{ key: 'assignmentCount', label: 'Assignments', sortable: true, align: 'right' },
-			{ key: 'hasAllDevices', label: 'All Devices', sortable: true, align: 'center' },
-			{ key: 'hasAllUsers', label: 'All Users', sortable: true, align: 'center' }
+			{
+				key: 'assignmentCount',
+				label: 'Assignments',
+				sortable: true,
+				align: 'right',
+				nullText: 'Unavailable'
+			},
+			{
+				key: 'hasAllDevices',
+				label: 'All Devices',
+				sortable: true,
+				align: 'center',
+				nullText: 'Unavailable'
+			},
+			{
+				key: 'hasAllUsers',
+				label: 'All Users',
+				sortable: true,
+				align: 'center',
+				nullText: 'Unavailable'
+			}
 		],
 		complianceSummary: [
 			{ key: 'displayName', label: 'Policy Name', sortable: true },
-			{ key: 'assignmentCount', label: 'Assignments', sortable: true, align: 'right' },
-			{ key: 'hasAllDevices', label: 'All Devices', sortable: true, align: 'center' },
-			{ key: 'hasAllUsers', label: 'All Users', sortable: true, align: 'center' }
+			{
+				key: 'assignmentCount',
+				label: 'Assignments',
+				sortable: true,
+				align: 'right',
+				nullText: 'Unavailable'
+			},
+			{
+				key: 'hasAllDevices',
+				label: 'All Devices',
+				sortable: true,
+				align: 'center',
+				nullText: 'Unavailable'
+			},
+			{
+				key: 'hasAllUsers',
+				label: 'All Users',
+				sortable: true,
+				align: 'center',
+				nullText: 'Unavailable'
+			}
 		]
 	};
 
@@ -163,39 +205,38 @@
 						color: 'ember' as const
 					}
 				];
-			case 'assignmentCoverage': {
-				const noAssignments = data.filter((r) => Number(r.assignmentCount) === 0).length;
-				const withAllDevices = data.filter((r) => r.hasAllDevices === true).length;
-				return [
-					{ label: 'Total Items', value: data.length },
-					{
-						label: 'No Assignments',
-						value: noAssignments,
-						color: 'warn' as const
-					},
-					{
-						label: 'All Devices Target',
-						value: withAllDevices,
-						color: 'accent' as const
-					}
-				];
-			}
+			case 'assignmentCoverage':
 			case 'complianceSummary': {
-				const noAssignments = data.filter((r) => Number(r.assignmentCount) === 0).length;
+				const isCompliance = reportType === 'complianceSummary';
+				const unavailableCount = data.filter((r) => r.assignmentCount === null).length;
+				const allUnavailable = unavailableCount === data.length;
+				const noAssignments = data.filter((r) => r.assignmentCount === 0).length;
 				const withAllDevices = data.filter((r) => r.hasAllDevices === true).length;
-				return [
-					{ label: 'Total Policies', value: data.length },
+				const stats: {
+					label: string;
+					value: string | number;
+					color?: 'default' | 'accent' | 'success' | 'warn' | 'ember';
+				}[] = [
+					{ label: isCompliance ? 'Total Policies' : 'Total Items', value: data.length },
 					{
-						label: 'Unassigned',
-						value: noAssignments,
+						label: isCompliance ? 'Unassigned' : 'No Assignments',
+						value: allUnavailable ? 'Unavailable' : noAssignments,
 						color: 'warn' as const
 					},
 					{
 						label: 'All Devices Target',
-						value: withAllDevices,
+						value: allUnavailable ? 'Unavailable' : withAllDevices,
 						color: 'accent' as const
 					}
 				];
+				if (unavailableCount > 0) {
+					stats.push({
+						label: 'Unavailable',
+						value: unavailableCount,
+						color: allUnavailable ? ('ember' as const) : ('warn' as const)
+					});
+				}
+				return stats;
 			}
 			default:
 				return [{ label: 'Total Items', value: data.length }];
@@ -209,10 +250,23 @@
 		// Text search
 		if (search.trim()) {
 			const q = search.trim().toLowerCase();
-			rows = rows.filter((row) =>
-				Object.values(row).some(
-					(val) => val !== null && val !== undefined && String(val).toLowerCase().includes(q)
-				)
+			rows = rows.filter(
+				(row) =>
+					columns.some((col) => {
+						const val = row[col.key];
+						const text =
+							val === null || val === undefined
+								? (col.nullText ?? '')
+								: typeof val === 'boolean'
+									? val
+										? 'yes'
+										: 'no'
+									: String(val);
+						return text.toLowerCase().includes(q);
+					}) ||
+					Object.values(row).some(
+						(val) => val !== null && val !== undefined && String(val).toLowerCase().includes(q)
+					)
 			);
 		}
 
@@ -221,6 +275,7 @@
 			rows = [...rows].sort((a, b) => {
 				const av = a[sortKey];
 				const bv = b[sortKey];
+				if (av == null && bv == null) return 0;
 				if (av === null || av === undefined) return 1;
 				if (bv === null || bv === undefined) return -1;
 				if (typeof av === 'number' && typeof bv === 'number') {
@@ -294,7 +349,7 @@
 		const rows = filteredRows.map((row) =>
 			columns.map((c) => {
 				const val = row[c.key];
-				if (val === null || val === undefined) return '';
+				if (val === null || val === undefined) return c.nullText ?? '';
 				if (typeof val === 'boolean') return val ? 'Yes' : 'No';
 				return String(val);
 			})
