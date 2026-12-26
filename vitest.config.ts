@@ -5,12 +5,12 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-	// Compiles the runes in `*.svelte.ts` stores.
+	// Compiles route components and the runes in `*.svelte.ts` stores.
 	plugins: [svelte()],
 	resolve: {
 		alias: [
 			{
-				find: /^\$app\/env$/,
+				find: /^\$app\/(env(?:\/public)?|navigation|state)$/,
 				replacement: fileURLToPath(new URL('./tests/stubs/app-env.ts', import.meta.url))
 			}
 		]
