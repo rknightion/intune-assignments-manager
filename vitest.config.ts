@@ -11,8 +11,16 @@ export default defineConfig({
 	resolve: {
 		alias: [
 			{
-				find: /^\$app\/(env(?:\/public)?|navigation|state)$/,
+				find: /^\$app\/env(?:\/public)?$/,
 				replacement: fileURLToPath(new URL('./tests/stubs/app-env.ts', import.meta.url))
+			},
+			{
+				find: /^\$app\/navigation$/,
+				replacement: fileURLToPath(new URL('./tests/stubs/app-navigation.ts', import.meta.url))
+			},
+			{
+				find: /^\$app\/state$/,
+				replacement: fileURLToPath(new URL('./tests/stubs/app-state.ts', import.meta.url))
 			}
 		]
 	},

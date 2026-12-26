@@ -7,7 +7,7 @@
 	import ErrorState from '#lib/components/ui/ErrorState.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
-	import Tabs from '#lib/components/ui/Tabs.svelte';
+	import Tabs, { tabPanel } from '#lib/components/ui/Tabs.svelte';
 	import AssignmentRow from '#lib/components/assignments/AssignmentRow.svelte';
 	import AssignmentEditor from '#lib/components/assignments/AssignmentEditor.svelte';
 	import ConfirmDialog from '#lib/components/ui/ConfirmDialog.svelte';
@@ -36,6 +36,7 @@
 	let saveError = $state<string | null>(null);
 
 	// Tab state
+	const tabsId = $props.id();
 	let activeTab = $state('assignments');
 
 	// Editor state
@@ -335,63 +336,66 @@
 
 			<div class="mb-4">
 				<Tabs
+					id={tabsId}
 					tabs={[{ id: 'assignments', label: 'Assignments' }]}
 					active={activeTab}
 					onchange={(id) => (activeTab = id)}
 				/>
 			</div>
 
-			{#if activeTab === 'assignments'}
-				<div class="mb-3 flex items-center justify-between">
-					<h2 class="text-ink text-lg font-semibold">Assignments</h2>
-					<Button
-						variant="secondary"
-						size="sm"
-						icon={Plus}
-						onclick={openAddEditor}
-						loading={saving}
-					>
-						Add Assignment
-					</Button>
-				</div>
-
-				{#if assignments.length === 0}
-					<EmptyState
-						icon={ShieldCheck}
-						title="No assignments yet"
-						description="Add an assignment or use Bulk Assign to get started."
-					>
-						{#snippet action()}
-							<Button variant="primary" size="sm" icon={Plus} onclick={openAddEditor}>
-								Add Assignment
-							</Button>
-						{/snippet}
-					</EmptyState>
-				{:else}
-					<div class="panel overflow-clip p-0">
-						<div
-							class="border-border bg-surface/95 text-muted sticky top-12 z-10 grid grid-cols-12 gap-2 border-b px-4 py-2 text-xs font-medium tracking-wide uppercase backdrop-blur-sm"
+			<div {...tabPanel(tabsId, activeTab)}>
+				{#if activeTab === 'assignments'}
+					<div class="mb-3 flex items-center justify-between">
+						<h2 class="text-ink text-lg font-semibold">Assignments</h2>
+						<Button
+							variant="secondary"
+							size="sm"
+							icon={Plus}
+							onclick={openAddEditor}
+							loading={saving}
 						>
-							<div class="col-span-5">Target</div>
-							<div class="col-span-3">Intent</div>
-							<div class="col-span-4">Filter</div>
-						</div>
-						{#each assignments as assignment (assignment.id)}
-							<AssignmentRow
-								targetName={resolveTargetName(assignment.target)}
-								targetType={assignment.target['@odata.type']}
-								intent={null}
-								filterName={resolveFilterName(assignment.target)}
-								filterType={assignment.target.deviceAndAppManagementAssignmentFilterType}
-								isExclusion={assignment.target['@odata.type'] ===
-									'#microsoft.graph.exclusionGroupAssignmentTarget'}
-								onEdit={() => openEditEditor(assignment)}
-								onDelete={() => openDeleteDialog(assignment)}
-							/>
-						{/each}
+							Add Assignment
+						</Button>
 					</div>
+
+					{#if assignments.length === 0}
+						<EmptyState
+							icon={ShieldCheck}
+							title="No assignments yet"
+							description="Add an assignment or use Bulk Assign to get started."
+						>
+							{#snippet action()}
+								<Button variant="primary" size="sm" icon={Plus} onclick={openAddEditor}>
+									Add Assignment
+								</Button>
+							{/snippet}
+						</EmptyState>
+					{:else}
+						<div class="panel overflow-clip p-0">
+							<div
+								class="border-border bg-surface/95 text-muted sticky top-12 z-10 grid grid-cols-12 gap-2 border-b px-4 py-2 text-xs font-medium tracking-wide uppercase backdrop-blur-sm"
+							>
+								<div class="col-span-5">Target</div>
+								<div class="col-span-3">Intent</div>
+								<div class="col-span-4">Filter</div>
+							</div>
+							{#each assignments as assignment (assignment.id)}
+								<AssignmentRow
+									targetName={resolveTargetName(assignment.target)}
+									targetType={assignment.target['@odata.type']}
+									intent={null}
+									filterName={resolveFilterName(assignment.target)}
+									filterType={assignment.target.deviceAndAppManagementAssignmentFilterType}
+									isExclusion={assignment.target['@odata.type'] ===
+										'#microsoft.graph.exclusionGroupAssignmentTarget'}
+									onEdit={() => openEditEditor(assignment)}
+									onDelete={() => openDeleteDialog(assignment)}
+								/>
+							{/each}
+						</div>
+					{/if}
 				{/if}
-			{/if}
+			</div>
 		{/if}
 	</div>
 

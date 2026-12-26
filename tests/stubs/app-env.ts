@@ -3,7 +3,3 @@
 // SvelteKit values used when routes and browser stores run outside the app shell.
 export const browser = true;
 export const PUBLIC_ENTRA_CLIENT_ID = '';
-export const page = { params: { id: 'fixture-item' } };
-export const goto = async () => {
-	throw new Error('Unexpected navigation from a mounted route');
-};

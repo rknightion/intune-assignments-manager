@@ -9,6 +9,7 @@
 	import ErrorState from '#lib/components/ui/ErrorState.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import DropdownMenu from '#lib/components/ui/DropdownMenu.svelte';
+	import AssignmentStatusFilter from '#lib/components/ui/AssignmentStatusFilter.svelte';
 	import CompliancePolicyRow from '#lib/components/ui/CompliancePolicyRow.svelte';
 	import MultiSelectFilter from '#lib/components/ui/MultiSelectFilter.svelte';
 	import { Search, ShieldAlert, ArrowDownAZ, ArrowUpZA, SlidersHorizontal } from 'lucide-svelte';
@@ -138,22 +139,7 @@
 				options={COMPLIANCE_PLATFORM_OPTIONS}
 				bind:selected={platformFilter}
 			/>
-			<div class="flex gap-1" role="radiogroup" aria-label="Assignment status">
-				{#each statusOptions as option (option.id)}
-					<button
-						type="button"
-						role="radio"
-						aria-checked={assignmentStatus === option.id}
-						onclick={() => (assignmentStatus = option.id)}
-						class="rounded-full border px-3 py-1.5 text-xs font-medium transition-colors {assignmentStatus ===
-						option.id
-							? 'border-accent bg-accent text-white'
-							: 'border-border text-ink-faint hover:border-accent hover:text-accent'}"
-					>
-						{option.label}
-					</button>
-				{/each}
-			</div>
+			<AssignmentStatusFilter options={statusOptions} bind:value={assignmentStatus} />
 			<DropdownMenu
 				items={sortOptions}
 				selected={sortBy}

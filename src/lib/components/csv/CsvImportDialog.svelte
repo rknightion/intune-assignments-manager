@@ -139,12 +139,11 @@
 	<div class="p-6">
 		{#if dialogState === 'idle'}
 			<label
-				class="border-border hover:border-accent hover:bg-canvas flex cursor-pointer flex-col items-center gap-3 rounded-lg border-2 border-dashed px-6 py-10 transition-colors"
+				class="border-border hover:border-accent hover:bg-canvas focus-within:outline-accent flex cursor-pointer flex-col items-center gap-3 rounded-lg border-2 border-dashed px-6 py-10 transition-colors focus-within:outline-2 focus-within:outline-offset-2"
 			>
 				<FileText size={32} class="text-muted" />
 				<span class="text-ink text-sm font-medium">Choose a CSV file</span>
-				<span class="text-muted text-xs">or drag and drop</span>
-				<input type="file" accept=".csv" class="hidden" onchange={handleFileChange} />
+				<input type="file" accept=".csv" class="sr-only" onchange={handleFileChange} />
 			</label>
 		{:else if dialogState === 'parsing'}
 			<div class="flex flex-col items-center gap-3 py-10">
@@ -180,11 +179,13 @@
 					<table class="w-full text-left text-xs">
 						<thead class="bg-canvas sticky top-0">
 							<tr class="border-border border-b">
-								<th class="text-muted px-3 py-2 font-medium"></th>
-								<th class="text-muted px-3 py-2 font-medium">Type</th>
-								<th class="text-muted px-3 py-2 font-medium">Item</th>
-								<th class="text-muted px-3 py-2 font-medium">Target</th>
-								<th class="text-muted px-3 py-2 font-medium">Intent</th>
+								<th scope="col" class="text-muted px-3 py-2 font-medium">
+									<span class="sr-only">Validation</span>
+								</th>
+								<th scope="col" class="text-muted px-3 py-2 font-medium">Type</th>
+								<th scope="col" class="text-muted px-3 py-2 font-medium">Item</th>
+								<th scope="col" class="text-muted px-3 py-2 font-medium">Target</th>
+								<th scope="col" class="text-muted px-3 py-2 font-medium">Intent</th>
 							</tr>
 						</thead>
 						<tbody>

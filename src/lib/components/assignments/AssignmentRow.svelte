@@ -85,7 +85,9 @@
 		<Badge variant={intentConfig.variant}>{intentConfig.label}</Badge>
 
 		{#if onEdit || onDelete}
-			<div class="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+			<div
+				class="flex items-center gap-1 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0"
+			>
 				{#if onEdit}
 					<button
 						type="button"

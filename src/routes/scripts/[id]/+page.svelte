@@ -9,7 +9,7 @@
 	import ErrorState from '#lib/components/ui/ErrorState.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
-	import Tabs from '#lib/components/ui/Tabs.svelte';
+	import Tabs, { tabPanel } from '#lib/components/ui/Tabs.svelte';
 	import SearchInput from '#lib/components/ui/SearchInput.svelte';
 	import StatusSummaryCard from '#lib/components/status/StatusSummaryCard.svelte';
 	import DeviceStatusRow from '#lib/components/status/DeviceStatusRow.svelte';
@@ -48,6 +48,7 @@
 	let saveError = $state<string | null>(null);
 
 	// Tab state
+	const tabsId = $props.id();
 	let activeTab = $state('script');
 
 	// Device status tab state
@@ -432,6 +433,7 @@
 
 				<div class="mb-4">
 					<Tabs
+						id={tabsId}
 						tabs={[
 							{ id: 'script', label: 'Script Content' },
 							{ id: 'assignments', label: 'Assignments' },
@@ -442,178 +444,187 @@
 					/>
 				</div>
 
-				{#if activeTab === 'script'}
-					<!-- Script metadata -->
-					<div class="panel mb-4">
-						<div class="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-4">
-							<div>
-								<p class="text-muted text-xs font-medium uppercase">File Name</p>
-								<p class="text-ink mt-1 text-sm font-medium">{script.fileName}</p>
-							</div>
-							<div>
-								<p class="text-muted text-xs font-medium uppercase">Run As Account</p>
-								<p class="text-ink mt-1 text-sm font-medium capitalize">
-									{script.runAsAccount}
-								</p>
-							</div>
-							<div>
-								<p class="text-muted text-xs font-medium uppercase">Signature Check</p>
-								<p class="text-ink mt-1 text-sm font-medium">
-									{script.enforceSignatureCheck ? 'Enforced' : 'Not enforced'}
-								</p>
-							</div>
-							<div>
-								<p class="text-muted text-xs font-medium uppercase">Run as 32-bit</p>
-								<p class="text-ink mt-1 text-sm font-medium">
-									{script.runAs32Bit ? 'Yes' : 'No'}
-								</p>
-							</div>
-						</div>
-					</div>
-
-					<!-- Script content -->
-					{#if decodedScriptContent}
-						<div class="panel overflow-clip p-0">
-							<div class="border-border flex items-center justify-between border-b px-4 py-2.5">
-								<p class="text-muted text-xs font-medium tracking-wide uppercase">Script Content</p>
-								<Button variant="ghost" size="sm" icon={copied ? Check : Copy} onclick={copyScript}>
-									{copied ? 'Copied!' : 'Copy'}
-								</Button>
-							</div>
-							<div class="overflow-x-auto p-4">
-								<pre class="text-ink text-xs leading-relaxed"><code>{decodedScriptContent}</code
-									></pre>
-							</div>
-						</div>
-					{:else}
-						<EmptyState
-							icon={FileCode}
-							title="No script content"
-							description="The script content is not available or could not be decoded."
-						/>
-					{/if}
-				{:else if activeTab === 'assignments'}
-					<div class="mb-3 flex items-center justify-between">
-						<h2 class="text-ink text-lg font-semibold">Assignments</h2>
-						<Button
-							variant="secondary"
-							size="sm"
-							icon={Plus}
-							onclick={openAddEditor}
-							loading={saving}
-						>
-							Add Assignment
-						</Button>
-					</div>
-
-					{#if assignments.length === 0}
-						<EmptyState
-							icon={FileCode}
-							title="No assignments yet"
-							description="Add an assignment or use Bulk Assign to get started."
-						>
-							{#snippet action()}
-								<Button variant="primary" size="sm" icon={Plus} onclick={openAddEditor}>
-									Add Assignment
-								</Button>
-							{/snippet}
-						</EmptyState>
-					{:else}
-						<div class="panel overflow-clip p-0">
-							<div
-								class="border-border bg-surface/95 text-muted sticky top-12 z-10 grid grid-cols-12 gap-2 border-b px-4 py-2 text-xs font-medium tracking-wide uppercase backdrop-blur-sm"
-							>
-								<div class="col-span-5">Target</div>
-								<div class="col-span-3">Intent</div>
-								<div class="col-span-4">Filter</div>
-							</div>
-							{#each assignments as assignment (assignment.id)}
-								<AssignmentRow
-									targetName={resolveTargetName(assignment.target)}
-									targetType={assignment.target['@odata.type']}
-									intent={null}
-									filterName={resolveFilterName(assignment.target)}
-									filterType={assignment.target.deviceAndAppManagementAssignmentFilterType}
-									isExclusion={assignment.target['@odata.type'] ===
-										'#microsoft.graph.exclusionGroupAssignmentTarget'}
-									onEdit={() => openEditEditor(assignment)}
-									onDelete={() => openDeleteDialog(assignment)}
-								/>
-							{/each}
-						</div>
-					{/if}
-				{:else if activeTab === 'status'}
-					{#if statusLoading}
-						<div class="space-y-4">
-							<Skeleton height="8rem" rounded="lg" />
-							{#each Array(4) as _, i (i)}
-								<Skeleton height="3rem" rounded="lg" />
-							{/each}
-						</div>
-					{:else if statusError}
-						<EmptyState icon={FileCode} title="Status unavailable" description={statusError}>
-							{#snippet action()}
-								<Button variant="outline" size="sm" onclick={fetchStatusData}>Try again</Button>
-							{/snippet}
-						</EmptyState>
-					{:else if runSummary}
-						<div class="mb-4">
-							<StatusSummaryCard
-								title="Run Summary"
-								segments={[
-									{
-										label: 'Success',
-										value: runSummary.successDeviceCount,
-										color: 'bg-success'
-									},
-									{
-										label: 'Error',
-										value: runSummary.errorDeviceCount,
-										color: 'bg-ember'
-									}
-								]}
-							/>
-						</div>
-
-						{#if deviceStates.length > 0}
-							<div class="mb-3">
-								<SearchInput placeholder="Filter by device name..." bind:value={statusSearch} />
-							</div>
-							<div class="panel overflow-clip p-0">
-								<div
-									class="border-border bg-surface/95 text-muted sticky top-12 z-10 grid grid-cols-12 gap-2 border-b px-4 py-2 text-xs font-medium tracking-wide uppercase backdrop-blur-sm"
-								>
-									<div class="col-span-4">Device</div>
-									<div class="col-span-3">Status</div>
-									<div class="col-span-3">Last Updated</div>
-									<div class="col-span-2">Error</div>
+				<div {...tabPanel(tabsId, activeTab)}>
+					{#if activeTab === 'script'}
+						<!-- Script metadata -->
+						<div class="panel mb-4">
+							<div class="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-4">
+								<div>
+									<p class="text-muted text-xs font-medium uppercase">File Name</p>
+									<p class="text-ink mt-1 text-sm font-medium">{script.fileName}</p>
 								</div>
-								{#each filteredDeviceStates as state, i (`${state.id}-${i}`)}
-									<DeviceStatusRow
-										deviceName={state.managedDevice?.deviceName ?? 'Unknown'}
-										userName=""
-										statusVariant={getRunStateVariant(state.runState)}
-										statusLabel={getRunStateLabel(state.runState)}
-										lastReported={state.lastStateUpdateDateTime}
-										errorDetail={state.resultMessage ||
-											(state.errorCode !== 0 ? `Error code: ${state.errorCode}` : null)}
-									/>
-								{/each}
-								{#if filteredDeviceStates.length === 0}
-									<div class="px-4 py-8 text-center">
-										<p class="text-muted text-sm">No devices match your search.</p>
-									</div>
-								{/if}
+								<div>
+									<p class="text-muted text-xs font-medium uppercase">Run As Account</p>
+									<p class="text-ink mt-1 text-sm font-medium capitalize">
+										{script.runAsAccount}
+									</p>
+								</div>
+								<div>
+									<p class="text-muted text-xs font-medium uppercase">Signature Check</p>
+									<p class="text-ink mt-1 text-sm font-medium">
+										{script.enforceSignatureCheck ? 'Enforced' : 'Not enforced'}
+									</p>
+								</div>
+								<div>
+									<p class="text-muted text-xs font-medium uppercase">Run as 32-bit</p>
+									<p class="text-ink mt-1 text-sm font-medium">
+										{script.runAs32Bit ? 'Yes' : 'No'}
+									</p>
+								</div>
+							</div>
+						</div>
+
+						<!-- Script content -->
+						{#if decodedScriptContent}
+							<div class="panel overflow-clip p-0">
+								<div class="border-border flex items-center justify-between border-b px-4 py-2.5">
+									<p class="text-muted text-xs font-medium tracking-wide uppercase">
+										Script Content
+									</p>
+									<Button
+										variant="ghost"
+										size="sm"
+										icon={copied ? Check : Copy}
+										onclick={copyScript}
+									>
+										{copied ? 'Copied!' : 'Copy'}
+									</Button>
+								</div>
+								<div class="overflow-x-auto p-4">
+									<pre class="text-ink text-xs leading-relaxed"><code>{decodedScriptContent}</code
+										></pre>
+								</div>
 							</div>
 						{:else}
 							<EmptyState
 								icon={FileCode}
-								title="No device run states"
-								description="No device run state data is available for this script."
+								title="No script content"
+								description="The script content is not available or could not be decoded."
 							/>
 						{/if}
+					{:else if activeTab === 'assignments'}
+						<div class="mb-3 flex items-center justify-between">
+							<h2 class="text-ink text-lg font-semibold">Assignments</h2>
+							<Button
+								variant="secondary"
+								size="sm"
+								icon={Plus}
+								onclick={openAddEditor}
+								loading={saving}
+							>
+								Add Assignment
+							</Button>
+						</div>
+
+						{#if assignments.length === 0}
+							<EmptyState
+								icon={FileCode}
+								title="No assignments yet"
+								description="Add an assignment or use Bulk Assign to get started."
+							>
+								{#snippet action()}
+									<Button variant="primary" size="sm" icon={Plus} onclick={openAddEditor}>
+										Add Assignment
+									</Button>
+								{/snippet}
+							</EmptyState>
+						{:else}
+							<div class="panel overflow-clip p-0">
+								<div
+									class="border-border bg-surface/95 text-muted sticky top-12 z-10 grid grid-cols-12 gap-2 border-b px-4 py-2 text-xs font-medium tracking-wide uppercase backdrop-blur-sm"
+								>
+									<div class="col-span-5">Target</div>
+									<div class="col-span-3">Intent</div>
+									<div class="col-span-4">Filter</div>
+								</div>
+								{#each assignments as assignment (assignment.id)}
+									<AssignmentRow
+										targetName={resolveTargetName(assignment.target)}
+										targetType={assignment.target['@odata.type']}
+										intent={null}
+										filterName={resolveFilterName(assignment.target)}
+										filterType={assignment.target.deviceAndAppManagementAssignmentFilterType}
+										isExclusion={assignment.target['@odata.type'] ===
+											'#microsoft.graph.exclusionGroupAssignmentTarget'}
+										onEdit={() => openEditEditor(assignment)}
+										onDelete={() => openDeleteDialog(assignment)}
+									/>
+								{/each}
+							</div>
+						{/if}
+					{:else if activeTab === 'status'}
+						{#if statusLoading}
+							<div class="space-y-4">
+								<Skeleton height="8rem" rounded="lg" />
+								{#each Array(4) as _, i (i)}
+									<Skeleton height="3rem" rounded="lg" />
+								{/each}
+							</div>
+						{:else if statusError}
+							<EmptyState icon={FileCode} title="Status unavailable" description={statusError}>
+								{#snippet action()}
+									<Button variant="outline" size="sm" onclick={fetchStatusData}>Try again</Button>
+								{/snippet}
+							</EmptyState>
+						{:else if runSummary}
+							<div class="mb-4">
+								<StatusSummaryCard
+									title="Run Summary"
+									segments={[
+										{
+											label: 'Success',
+											value: runSummary.successDeviceCount,
+											color: 'bg-success'
+										},
+										{
+											label: 'Error',
+											value: runSummary.errorDeviceCount,
+											color: 'bg-ember'
+										}
+									]}
+								/>
+							</div>
+
+							{#if deviceStates.length > 0}
+								<div class="mb-3">
+									<SearchInput placeholder="Filter by device name..." bind:value={statusSearch} />
+								</div>
+								<div class="panel overflow-clip p-0">
+									<div
+										class="border-border bg-surface/95 text-muted sticky top-12 z-10 grid grid-cols-12 gap-2 border-b px-4 py-2 text-xs font-medium tracking-wide uppercase backdrop-blur-sm"
+									>
+										<div class="col-span-4">Device</div>
+										<div class="col-span-3">Status</div>
+										<div class="col-span-3">Last Updated</div>
+										<div class="col-span-2">Error</div>
+									</div>
+									{#each filteredDeviceStates as state, i (`${state.id}-${i}`)}
+										<DeviceStatusRow
+											deviceName={state.managedDevice?.deviceName ?? 'Unknown'}
+											userName=""
+											statusVariant={getRunStateVariant(state.runState)}
+											statusLabel={getRunStateLabel(state.runState)}
+											lastReported={state.lastStateUpdateDateTime}
+											errorDetail={state.resultMessage ||
+												(state.errorCode !== 0 ? `Error code: ${state.errorCode}` : null)}
+										/>
+									{/each}
+									{#if filteredDeviceStates.length === 0}
+										<div class="px-4 py-8 text-center">
+											<p class="text-muted text-sm">No devices match your search.</p>
+										</div>
+									{/if}
+								</div>
+							{:else}
+								<EmptyState
+									icon={FileCode}
+									title="No device run states"
+									description="No device run state data is available for this script."
+								/>
+							{/if}
+						{/if}
 					{/if}
-				{/if}
+				</div>
 			{/if}
 		</div>
 

@@ -6,7 +6,8 @@
 	import Skeleton from '#lib/components/ui/Skeleton.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import ErrorState from '#lib/components/ui/ErrorState.svelte';
-	import Tabs from '#lib/components/ui/Tabs.svelte';
+	import Tabs, { tabPanel } from '#lib/components/ui/Tabs.svelte';
+	import AssignmentStatusFilter from '#lib/components/ui/AssignmentStatusFilter.svelte';
 	import { getAppTypeInfo } from '#lib/utils/app-types';
 	import { getProfileTypeInfo } from '#lib/utils/profile-types';
 	import { getCompliancePlatformInfo } from '#lib/utils/compliance-types';
@@ -110,6 +111,7 @@
 	}: Props = $props();
 
 	// ─── Internal State ──────────────────────────────────────────────
+	const tabsId = $props.id();
 	let activeTab = $state<string>('apps');
 	let appSearch = $state('');
 	let profileSearch = $state('');
@@ -645,7 +647,7 @@
 
 <!-- Tabs with animated underline -->
 <div class="mb-4">
-	<Tabs {tabs} active={activeTab} onchange={(id) => (activeTab = id)} />
+	<Tabs id={tabsId} {tabs} active={activeTab} onchange={(id) => (activeTab = id)} />
 </div>
 
 <!-- Selected Items Chips -->
@@ -678,8 +680,8 @@
 {/if}
 
 <!-- Tab Panels -->
-{#if activeTab === 'apps'}
-	<div role="tabpanel">
+<div {...tabPanel(tabsId, activeTab)}>
+	{#if activeTab === 'apps'}
 		<div class="mb-3">
 			<SearchInput placeholder="Search apps by name..." bind:value={appSearch} />
 		</div>
@@ -690,22 +692,7 @@
 				bind:selected={appPlatformFilter}
 			/>
 			<MultiSelectFilter label="App Type" options={appTypeOptions} bind:selected={appTypeFilter} />
-			<div class="flex gap-1" role="radiogroup" aria-label="Assignment status">
-				{#each appStatusOptions as option (option.id)}
-					<button
-						type="button"
-						role="radio"
-						aria-checked={appAssignmentStatus === option.id}
-						onclick={() => (appAssignmentStatus = option.id)}
-						class="rounded-full border px-2.5 py-1 text-xs font-medium transition-colors {appAssignmentStatus ===
-						option.id
-							? 'border-accent bg-accent text-white'
-							: 'border-border text-ink-faint hover:border-accent hover:text-accent'}"
-					>
-						{option.label}
-					</button>
-				{/each}
-			</div>
+			<AssignmentStatusFilter compact options={appStatusOptions} bind:value={appAssignmentStatus} />
 		</div>
 
 		{#if appsError}
@@ -769,9 +756,7 @@
 				{/each}
 			</div>
 		{/if}
-	</div>
-{:else if activeTab === 'profiles'}
-	<div role="tabpanel">
+	{:else if activeTab === 'profiles'}
 		<div class="mb-3">
 			<SearchInput placeholder="Search profiles by name..." bind:value={profileSearch} />
 		</div>
@@ -786,22 +771,11 @@
 				options={PROFILE_TECHNOLOGY_OPTIONS}
 				bind:selected={profileTechnologyFilter}
 			/>
-			<div class="flex gap-1" role="radiogroup" aria-label="Assignment status">
-				{#each profileStatusOptions as option (option.id)}
-					<button
-						type="button"
-						role="radio"
-						aria-checked={profileAssignmentStatus === option.id}
-						onclick={() => (profileAssignmentStatus = option.id)}
-						class="rounded-full border px-2.5 py-1 text-xs font-medium transition-colors {profileAssignmentStatus ===
-						option.id
-							? 'border-accent bg-accent text-white'
-							: 'border-border text-ink-faint hover:border-accent hover:text-accent'}"
-					>
-						{option.label}
-					</button>
-				{/each}
-			</div>
+			<AssignmentStatusFilter
+				compact
+				options={profileStatusOptions}
+				bind:value={profileAssignmentStatus}
+			/>
 		</div>
 
 		{#if profilesError}
@@ -863,9 +837,7 @@
 				{/each}
 			</div>
 		{/if}
-	</div>
-{:else if activeTab === 'compliance'}
-	<div role="tabpanel">
+	{:else if activeTab === 'compliance'}
 		<div class="mb-3">
 			<SearchInput
 				placeholder="Search compliance policies by name..."
@@ -878,22 +850,11 @@
 				options={COMPLIANCE_PLATFORM_OPTIONS}
 				bind:selected={compliancePlatformFilter}
 			/>
-			<div class="flex gap-1" role="radiogroup" aria-label="Assignment status">
-				{#each complianceStatusOptions as option (option.id)}
-					<button
-						type="button"
-						role="radio"
-						aria-checked={complianceAssignmentStatus === option.id}
-						onclick={() => (complianceAssignmentStatus = option.id)}
-						class="rounded-full border px-2.5 py-1 text-xs font-medium transition-colors {complianceAssignmentStatus ===
-						option.id
-							? 'border-accent bg-accent text-white'
-							: 'border-border text-ink-faint hover:border-accent hover:text-accent'}"
-					>
-						{option.label}
-					</button>
-				{/each}
-			</div>
+			<AssignmentStatusFilter
+				compact
+				options={complianceStatusOptions}
+				bind:value={complianceAssignmentStatus}
+			/>
 		</div>
 
 		{#if complianceError}
@@ -955,9 +916,7 @@
 				{/each}
 			</div>
 		{/if}
-	</div>
-{:else if activeTab === 'security'}
-	<div role="tabpanel">
+	{:else if activeTab === 'security'}
 		<div class="mb-3">
 			<SearchInput
 				placeholder="Search endpoint security policies by name..."
@@ -970,22 +929,11 @@
 				options={SECURITY_CATEGORY_OPTIONS}
 				bind:selected={securityCategoryFilter}
 			/>
-			<div class="flex gap-1" role="radiogroup" aria-label="Assignment status">
-				{#each securityStatusOptions as option (option.id)}
-					<button
-						type="button"
-						role="radio"
-						aria-checked={securityAssignmentStatus === option.id}
-						onclick={() => (securityAssignmentStatus = option.id)}
-						class="rounded-full border px-2.5 py-1 text-xs font-medium transition-colors {securityAssignmentStatus ===
-						option.id
-							? 'border-accent bg-accent text-white'
-							: 'border-border text-ink-faint hover:border-accent hover:text-accent'}"
-					>
-						{option.label}
-					</button>
-				{/each}
-			</div>
+			<AssignmentStatusFilter
+				compact
+				options={securityStatusOptions}
+				bind:value={securityAssignmentStatus}
+			/>
 		</div>
 
 		{#if securityError}
@@ -1048,9 +996,7 @@
 				{/each}
 			</div>
 		{/if}
-	</div>
-{:else if activeTab === 'updateRings'}
-	<div role="tabpanel">
+	{:else if activeTab === 'updateRings'}
 		<div class="mb-3">
 			<SearchInput placeholder="Search update rings by name..." bind:value={updateRingSearch} />
 		</div>
@@ -1113,9 +1059,7 @@
 				{/each}
 			</div>
 		{/if}
-	</div>
-{:else if activeTab === 'remediations'}
-	<div role="tabpanel">
+	{:else if activeTab === 'remediations'}
 		<div class="mb-3">
 			<SearchInput
 				placeholder="Search remediation scripts by name..."
@@ -1184,9 +1128,7 @@
 				{/each}
 			</div>
 		{/if}
-	</div>
-{:else if activeTab === 'scripts'}
-	<div role="tabpanel">
+	{:else if activeTab === 'scripts'}
 		<div class="mb-3">
 			<SearchInput placeholder="Search platform scripts by name..." bind:value={scriptSearch} />
 		</div>
@@ -1246,5 +1188,5 @@
 				{/each}
 			</div>
 		{/if}
-	</div>
-{/if}
+	{/if}
+</div>

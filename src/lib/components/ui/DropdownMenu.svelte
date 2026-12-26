@@ -20,12 +20,19 @@
 
 	const { items, selected, label = 'Options', onselect, trigger }: Props = $props();
 
+	const panelId = $props.id();
 	let open = $state(false);
 	let menuEl: HTMLDivElement;
+	let triggerEl: HTMLButtonElement;
+
+	function closeAndFocus() {
+		open = false;
+		triggerEl.focus();
+	}
 
 	function handleSelect(id: string) {
+		closeAndFocus();
 		onselect(id);
-		open = false;
 	}
 
 	function handleClickOutside(event: MouseEvent) {
@@ -34,41 +41,56 @@
 		}
 	}
 
+	function handleFocusOut(event: FocusEvent) {
+		if (event.relatedTarget && !menuEl.contains(event.relatedTarget as Node)) open = false;
+	}
+
 	function handleKeydown(event: KeyboardEvent) {
-		if (event.key === 'Escape') open = false;
+		if (
+			!open ||
+			event.key !== 'Escape' ||
+			!(event.target instanceof Node) ||
+			!menuEl.contains(event.target)
+		)
+			return;
+		event.preventDefault();
+		event.stopPropagation();
+		closeAndFocus();
 	}
 </script>
 
-<svelte:window onclick={handleClickOutside} onkeydown={handleKeydown} />
+<svelte:window onclick={handleClickOutside} onkeydowncapture={handleKeydown} />
 
-<div class="relative" bind:this={menuEl}>
-	{#if trigger}
-		<button type="button" onclick={() => (open = !open)}>
+<div class="relative" bind:this={menuEl} onfocusout={handleFocusOut}>
+	<button
+		type="button"
+		bind:this={triggerEl}
+		onclick={() => (open = !open)}
+		class={trigger
+			? undefined
+			: 'border-border bg-surface text-ink hover:bg-canvas hover:border-border-hover inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium shadow-sm transition-colors'}
+		aria-expanded={open}
+		aria-controls={panelId}
+	>
+		{#if trigger}
 			{@render trigger()}
-		</button>
-	{:else}
-		<button
-			type="button"
-			onclick={() => (open = !open)}
-			class="border-border bg-surface text-ink hover:bg-canvas hover:border-border-hover inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium shadow-sm transition-colors"
-			aria-haspopup="menu"
-			aria-expanded={open}
-		>
+		{:else}
 			{label}
 			<ChevronDown size={14} class="text-muted transition-transform {open ? 'rotate-180' : ''}" />
-		</button>
-	{/if}
+		{/if}
+	</button>
 
-	{#if open}
-		<div
-			role="menu"
-			class="border-border bg-surface animate-slide-down absolute right-0 z-50 mt-1 min-w-44 overflow-hidden rounded-xl border p-1 shadow-lg"
-		>
+	<div
+		id={panelId}
+		hidden={!open}
+		class="border-border bg-surface animate-slide-down absolute right-0 z-50 mt-1 min-w-44 overflow-hidden rounded-xl border p-1 shadow-lg"
+	>
+		{#if open}
 			{#each items as item (item.id)}
 				{@const Icon = item.icon}
 				<button
 					type="button"
-					role="menuitem"
+					aria-current={selected === item.id ? true : undefined}
 					onclick={() => handleSelect(item.id)}
 					class="hover:bg-canvas flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors {selected ===
 					item.id
@@ -81,6 +103,6 @@
 					{item.label}
 				</button>
 			{/each}
-		</div>
-	{/if}
+		{/if}
+	</div>
 </div>

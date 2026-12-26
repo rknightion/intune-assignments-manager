@@ -8,7 +8,8 @@
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import ErrorState from '#lib/components/ui/ErrorState.svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
-	import Tabs from '#lib/components/ui/Tabs.svelte';
+	import Tabs, { tabPanel } from '#lib/components/ui/Tabs.svelte';
+	import AssignmentStatusFilter from '#lib/components/ui/AssignmentStatusFilter.svelte';
 	import DropdownMenu from '#lib/components/ui/DropdownMenu.svelte';
 	import {
 		Search,
@@ -45,6 +46,7 @@
 	let loading = $state(false);
 	let error = $state<string | null>(null);
 	let sortBy = $state<string>('name-asc');
+	const tabsId = $props.id();
 	let activeCategory = $state('all');
 	let assignmentStatus = $state<AssignmentStatus>('all');
 
@@ -112,7 +114,12 @@
 
 		<!-- Category tabs -->
 		<div class="mb-4">
-			<Tabs tabs={categoryTabs} active={activeCategory} onchange={(id) => (activeCategory = id)} />
+			<Tabs
+				id={tabsId}
+				tabs={categoryTabs}
+				active={activeCategory}
+				onchange={(id) => (activeCategory = id)}
+			/>
 		</div>
 
 		<!-- Filter bar -->
@@ -120,22 +127,7 @@
 			<div class="min-w-0 flex-1">
 				<SearchInput placeholder="Filter policies by name..." bind:value={search} />
 			</div>
-			<div class="flex gap-1" role="radiogroup" aria-label="Assignment status">
-				{#each statusOptions as option (option.id)}
-					<button
-						type="button"
-						role="radio"
-						aria-checked={assignmentStatus === option.id}
-						onclick={() => (assignmentStatus = option.id)}
-						class="rounded-full border px-3 py-1.5 text-xs font-medium transition-colors {assignmentStatus ===
-						option.id
-							? 'border-accent bg-accent text-white'
-							: 'border-border text-ink-faint hover:border-accent hover:text-accent'}"
-					>
-						{option.label}
-					</button>
-				{/each}
-			</div>
+			<AssignmentStatusFilter options={statusOptions} bind:value={assignmentStatus} />
 			<DropdownMenu
 				items={sortOptions}
 				selected={sortBy}
@@ -144,101 +136,105 @@
 			/>
 		</div>
 
-		{#if error}
-			<div class="mb-4">
-				<ErrorState message={error} onretry={fetchPolicies} />
-			</div>
-		{/if}
-
-		{#if loading}
-			<div class="panel overflow-clip p-0">
-				<div class="border-border border-b px-4 py-2.5">
-					<Skeleton width="10rem" height="0.75rem" />
+		<div {...tabPanel(tabsId, activeCategory)}>
+			{#if error}
+				<div class="mb-4">
+					<ErrorState message={error} onretry={fetchPolicies} />
 				</div>
-				{#each Array(8) as _, i (i)}
-					<div class="border-border flex items-center gap-4 border-b px-4 py-3">
-						<Skeleton width="2.5rem" height="2.5rem" rounded="lg" />
-						<div class="flex-1 space-y-1">
-							<Skeleton width="{60 - i * 3}%" height="0.875rem" />
-							<Skeleton width="30%" height="0.75rem" />
+			{/if}
+
+			{#if loading}
+				<div class="panel overflow-clip p-0">
+					<div class="border-border border-b px-4 py-2.5">
+						<Skeleton width="10rem" height="0.75rem" />
+					</div>
+					{#each Array(8) as _, i (i)}
+						<div class="border-border flex items-center gap-4 border-b px-4 py-3">
+							<Skeleton width="2.5rem" height="2.5rem" rounded="lg" />
+							<div class="flex-1 space-y-1">
+								<Skeleton width="{60 - i * 3}%" height="0.875rem" />
+								<Skeleton width="30%" height="0.75rem" />
+							</div>
+							<Skeleton width="4rem" height="1.25rem" rounded="full" />
 						</div>
-						<Skeleton width="4rem" height="1.25rem" rounded="full" />
-					</div>
-				{/each}
-			</div>
-		{:else if !error && filteredPolicies.length === 0 && (search.trim() !== '' || filtersActive)}
-			<EmptyState
-				icon={Search}
-				title="No policies match your filters"
-				description="Try adjusting your filters or search term."
-			/>
-		{:else if !error && policies.length === 0}
-			<EmptyState
-				icon={Swords}
-				title="No endpoint security policies found"
-				description="Your Intune tenant doesn't have any endpoint security policies configured."
-			/>
-		{:else if !error || filteredPolicies.length > 0}
-			<div class="panel overflow-clip p-0">
-				<div
-					class="border-border bg-surface/95 sticky top-12 z-10 border-b px-4 py-2.5 backdrop-blur-sm"
-				>
-					<p class="text-muted text-xs font-medium tracking-wide uppercase">
-						{filteredPolicies.length}{filtersActive || search.trim() !== ''
-							? ` of ${policies.length}`
-							: ''} polic{filteredPolicies.length !== 1 ? 'ies' : 'y'}
-						{#if search.trim() !== ''}
-							matching "{search.trim()}"
-						{/if}
-					</p>
+					{/each}
 				</div>
-
-				{#each filteredPolicies as policy, i (policy.id)}
-					{@const catInfo = getSecurityCategoryInfo(policy.templateReference?.templateFamily ?? '')}
-					{@const CatIcon = catInfo?.icon ?? Swords}
-					<div in:fly={{ y: 10, duration: 200, delay: Math.min(i * 30, 300) }}>
-						<a
-							href="/security/{policy.id}"
-							class="group border-border hover:bg-accent-subtle hover:border-l-accent flex items-center gap-4 border-b border-l-2 border-l-transparent px-4 py-3 transition-all"
-						>
-							<!-- Category icon -->
-							<div
-								class="bg-accent-light flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-							>
-								<CatIcon size={20} class="text-accent" />
-							</div>
-
-							<!-- Name and category -->
-							<div class="min-w-0 flex-1">
-								<p
-									class="text-ink group-hover:text-accent truncate text-sm font-medium transition-colors"
-								>
-									{policy.name}
-								</p>
-								<p class="text-ink-faint truncate text-xs">
-									{getSecurityCategoryLabel(policy.templateReference?.templateFamily ?? '')}
-								</p>
-							</div>
-
-							<!-- Platform label (hidden on mobile) -->
-							<span class="text-ink-faint hidden text-xs whitespace-nowrap sm:block">
-								{getPlatformLabel(policy.platforms)}
-							</span>
-
-							<!-- Assignment status -->
-							<Badge variant={policy.isAssigned ? 'required' : 'neutral'} dot>
-								{policy.isAssigned ? 'Assigned' : 'Unassigned'}
-							</Badge>
-
-							<!-- Chevron -->
-							<ChevronRight
-								size={16}
-								class="text-muted shrink-0 transition-transform group-hover:translate-x-0.5"
-							/>
-						</a>
+			{:else if !error && filteredPolicies.length === 0 && (search.trim() !== '' || filtersActive)}
+				<EmptyState
+					icon={Search}
+					title="No policies match your filters"
+					description="Try adjusting your filters or search term."
+				/>
+			{:else if !error && policies.length === 0}
+				<EmptyState
+					icon={Swords}
+					title="No endpoint security policies found"
+					description="Your Intune tenant doesn't have any endpoint security policies configured."
+				/>
+			{:else if !error || filteredPolicies.length > 0}
+				<div class="panel overflow-clip p-0">
+					<div
+						class="border-border bg-surface/95 sticky top-12 z-10 border-b px-4 py-2.5 backdrop-blur-sm"
+					>
+						<p class="text-muted text-xs font-medium tracking-wide uppercase">
+							{filteredPolicies.length}{filtersActive || search.trim() !== ''
+								? ` of ${policies.length}`
+								: ''} polic{filteredPolicies.length !== 1 ? 'ies' : 'y'}
+							{#if search.trim() !== ''}
+								matching "{search.trim()}"
+							{/if}
+						</p>
 					</div>
-				{/each}
-			</div>
-		{/if}
+
+					{#each filteredPolicies as policy, i (policy.id)}
+						{@const catInfo = getSecurityCategoryInfo(
+							policy.templateReference?.templateFamily ?? ''
+						)}
+						{@const CatIcon = catInfo?.icon ?? Swords}
+						<div in:fly={{ y: 10, duration: 200, delay: Math.min(i * 30, 300) }}>
+							<a
+								href="/security/{policy.id}"
+								class="group border-border hover:bg-accent-subtle hover:border-l-accent flex items-center gap-4 border-b border-l-2 border-l-transparent px-4 py-3 transition-all"
+							>
+								<!-- Category icon -->
+								<div
+									class="bg-accent-light flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+								>
+									<CatIcon size={20} class="text-accent" />
+								</div>
+
+								<!-- Name and category -->
+								<div class="min-w-0 flex-1">
+									<p
+										class="text-ink group-hover:text-accent truncate text-sm font-medium transition-colors"
+									>
+										{policy.name}
+									</p>
+									<p class="text-ink-faint truncate text-xs">
+										{getSecurityCategoryLabel(policy.templateReference?.templateFamily ?? '')}
+									</p>
+								</div>
+
+								<!-- Platform label (hidden on mobile) -->
+								<span class="text-ink-faint hidden text-xs whitespace-nowrap sm:block">
+									{getPlatformLabel(policy.platforms)}
+								</span>
+
+								<!-- Assignment status -->
+								<Badge variant={policy.isAssigned ? 'required' : 'neutral'} dot>
+									{policy.isAssigned ? 'Assigned' : 'Unassigned'}
+								</Badge>
+
+								<!-- Chevron -->
+								<ChevronRight
+									size={16}
+									class="text-muted shrink-0 transition-transform group-hover:translate-x-0.5"
+								/>
+							</a>
+						</div>
+					{/each}
+				</div>
+			{/if}
+		</div>
 	</div>
 </AuthGuard>
