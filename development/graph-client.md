@@ -133,7 +133,7 @@ for (const response of responses) {
 }
 ```
 
-**Auto-chunking**: The Graph API limits batches to 20 requests. The client automatically splits larger arrays into chunks of 20 and executes them sequentially.
+**Auto-chunking**: The Graph API limits batches to 20 requests. The client splits larger arrays into chunks of 20. For GET-only batches it sends up to three chunks at once to limit throttling. If any request writes data, the client sends all chunks sequentially, including retries.
 
 **429 handling in batch responses**: Individual items within a batch can return 429. The client:
 

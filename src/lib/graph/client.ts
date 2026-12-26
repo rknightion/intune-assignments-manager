@@ -8,6 +8,7 @@ const GRAPH_BASE = 'https://graph.microsoft.com';
 const GRAPH_BASE_URL = `${GRAPH_BASE}/beta`;
 const MAX_RETRIES = 3;
 const MAX_BATCH_SIZE = 20;
+const MAX_READ_CHUNKS = 3;
 const DEFAULT_MAX_PAGES = 50;
 
 // ─── Types ──────────────────────────────────────────────────────────
@@ -218,6 +219,7 @@ export function createGraphClient(getAccessToken: () => Promise<string>): GraphC
 		batchOptions?: BatchOptions
 	): Promise<BatchResponseItem[]> {
 		const allResponses: BatchResponseItem[] = [];
+		const concurrency = requests.every((r) => r.method === 'GET') ? MAX_READ_CHUNKS : 1;
 		let pendingRequests = [...requests];
 		let attempt = 0;
 
@@ -230,23 +232,34 @@ export function createGraphClient(getAccessToken: () => Promise<string>): GraphC
 			const retryItems: BatchRequestItem[] = [];
 			let maxRetryAfter = 0;
 
-			for (const chunk of chunks) {
-				const result = await request<{ responses: BatchResponseItem[] }>('/$batch', {
-					method: 'POST',
-					body: { requests: chunk },
-					version: batchOptions?.version
-				});
+			for (let i = 0; i < chunks.length; i += concurrency) {
+				const wave = chunks.slice(i, i + concurrency);
+				const results = await Promise.all(
+					wave.map((chunk) =>
+						request<{ responses: BatchResponseItem[] }>('/$batch', {
+							method: 'POST',
+							body: { requests: chunk },
+							version: batchOptions?.version
+						})
+					)
+				);
 
-				for (const item of result.responses) {
-					if (item.status === 429) {
-						const original = chunk.find((r) => r.id === item.id);
-						if (original) {
-							retryItems.push(original);
-							const retryAfter = parseInt(new Headers(item.headers).get('Retry-After') ?? '5', 10);
-							maxRetryAfter = Math.max(maxRetryAfter, Number.isNaN(retryAfter) ? 5 : retryAfter);
+				for (const [index, result] of results.entries()) {
+					const chunk = wave[index];
+					for (const item of result.responses) {
+						if (item.status === 429) {
+							const original = chunk.find((r) => r.id === item.id);
+							if (original) {
+								retryItems.push(original);
+								const retryAfter = parseInt(
+									new Headers(item.headers).get('Retry-After') ?? '5',
+									10
+								);
+								maxRetryAfter = Math.max(maxRetryAfter, Number.isNaN(retryAfter) ? 5 : retryAfter);
+							}
+						} else {
+							allResponses.push(item);
 						}
-					} else {
-						allResponses.push(item);
 					}
 				}
 			}
