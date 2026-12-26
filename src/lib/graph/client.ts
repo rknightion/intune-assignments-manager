@@ -150,7 +150,11 @@ async function parseGraphError(
 // ─── Factory ────────────────────────────────────────────────────────
 
 export function createGraphClient(getAccessToken: () => Promise<string>): GraphClient {
-	async function request<T>(path: string, options?: RequestOptions): Promise<T> {
+	async function request<T>(
+		path: string,
+		options?: RequestOptions,
+		onDispatch?: () => void
+	): Promise<T> {
 		const { method = 'GET', body, headers: extraHeaders, params, version } = options ?? {};
 		let lastError: GraphApiError | null = null;
 		let authRetried = false;
@@ -168,6 +172,7 @@ export function createGraphClient(getAccessToken: () => Promise<string>): GraphC
 				...extraHeaders
 			};
 
+			onDispatch?.();
 			const response = await fetch(url, {
 				method,
 				headers,
@@ -239,6 +244,11 @@ export function createGraphClient(getAccessToken: () => Promise<string>): GraphC
 		batchOptions?: BatchOptions
 	): Promise<BatchResponseItem[]> {
 		const allResponses: BatchResponseItem[] = [];
+		// A throttled write is a confirmed rejection until its retry actually leaves the client.
+		const throttled = new Map<string, BatchResponseItem>();
+		function partialResponses() {
+			return [...allResponses, ...throttled.values()];
+		}
 		const concurrency = requests.every((r) => r.method === 'GET') ? MAX_READ_CHUNKS : 1;
 		let pendingRequests = [...requests];
 		let attempt = 0;
@@ -258,26 +268,34 @@ export function createGraphClient(getAccessToken: () => Promise<string>): GraphC
 				try {
 					results = await Promise.all(
 						wave.map((chunk) =>
-							request<{ responses: BatchResponseItem[] }>('/$batch', {
-								method: 'POST',
-								body: { requests: chunk },
-								version: batchOptions?.version,
-								signal: batchOptions?.signal
-							})
+							request<{ responses: BatchResponseItem[] }>(
+								'/$batch',
+								{
+									method: 'POST',
+									body: { requests: chunk },
+									version: batchOptions?.version,
+									signal: batchOptions?.signal
+								},
+								() => {
+									for (const item of chunk) throttled.delete(item.id);
+								}
+							)
 						)
 					);
 				} catch (error) {
-					if (batchOptions?.returnPartial) return allResponses;
+					if (batchOptions?.returnPartial) return partialResponses();
 					throw error;
 				}
 
 				for (const [index, result] of results.entries()) {
 					const chunk = wave[index];
-					if (batchOptions?.returnPartial && !Array.isArray(result?.responses)) return allResponses;
+					if (batchOptions?.returnPartial && !Array.isArray(result?.responses))
+						return partialResponses();
 					for (const item of result.responses) {
 						if (item.status === 429 && !batchOptions?.signal?.aborted) {
 							const original = chunk.find((r) => r.id === item.id);
 							if (original) {
+								throttled.set(item.id, item);
 								retryItems.push(original);
 								const retryAfter = parseInt(
 									new Headers(item.headers).get('Retry-After') ?? '5',
