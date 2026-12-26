@@ -8,7 +8,7 @@
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import ErrorState from '#lib/components/ui/ErrorState.svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
-	import Tabs from '#lib/components/ui/Tabs.svelte';
+	import Tabs, { tabPanel } from '#lib/components/ui/Tabs.svelte';
 	import DropdownMenu from '#lib/components/ui/DropdownMenu.svelte';
 	import { Search, RefreshCw, ArrowDownAZ, ArrowUpZA, ChevronRight } from 'lucide-svelte';
 	import { getGraphClient } from '#lib/stores/graph';
@@ -35,6 +35,7 @@
 	let loading = $state(false);
 	let error = $state<string | null>(null);
 	let sortBy = $state<string>('name-asc');
+	const tabsId = $props.id();
 	let activeCategory = $state('all');
 
 	const sortOptions = [
@@ -185,7 +186,12 @@
 
 		<!-- Category tabs -->
 		<div class="mb-4">
-			<Tabs tabs={categoryTabs} active={activeCategory} onchange={(id) => (activeCategory = id)} />
+			<Tabs
+				id={tabsId}
+				tabs={categoryTabs}
+				active={activeCategory}
+				onchange={(id) => (activeCategory = id)}
+			/>
 		</div>
 
 		<!-- Filter bar -->
@@ -201,109 +207,111 @@
 			/>
 		</div>
 
-		{#if error}
-			<div class="mb-4">
-				<ErrorState message={error} onretry={fetchAll} />
-			</div>
-		{/if}
-
-		{#if loading}
-			<div class="panel overflow-clip p-0">
-				<div class="border-border border-b px-4 py-2.5">
-					<Skeleton width="10rem" height="0.75rem" />
+		<div {...tabPanel(tabsId, activeCategory)}>
+			{#if error}
+				<div class="mb-4">
+					<ErrorState message={error} onretry={fetchAll} />
 				</div>
-				{#each Array(8) as _, i (i)}
-					<div class="border-border flex items-center gap-4 border-b px-4 py-3">
-						<Skeleton width="2.5rem" height="2.5rem" rounded="lg" />
-						<div class="flex-1 space-y-1">
-							<Skeleton width="{60 - i * 3}%" height="0.875rem" />
-							<Skeleton width="30%" height="0.75rem" />
+			{/if}
+
+			{#if loading}
+				<div class="panel overflow-clip p-0">
+					<div class="border-border border-b px-4 py-2.5">
+						<Skeleton width="10rem" height="0.75rem" />
+					</div>
+					{#each Array(8) as _, i (i)}
+						<div class="border-border flex items-center gap-4 border-b px-4 py-3">
+							<Skeleton width="2.5rem" height="2.5rem" rounded="lg" />
+							<div class="flex-1 space-y-1">
+								<Skeleton width="{60 - i * 3}%" height="0.875rem" />
+								<Skeleton width="30%" height="0.75rem" />
+							</div>
+							<Skeleton width="4rem" height="1.25rem" rounded="full" />
 						</div>
-						<Skeleton width="4rem" height="1.25rem" rounded="full" />
-					</div>
-				{/each}
-			</div>
-		{:else if filteredItems.length === 0 && (search.trim() !== '' || filtersActive)}
-			<EmptyState
-				icon={Search}
-				title="No updates match your filters"
-				description="Try adjusting your filters or search term."
-			/>
-		{:else if items.length === 0}
-			<EmptyState
-				icon={RefreshCw}
-				title="No Windows update policies found"
-				description="Your Intune tenant doesn't have any Windows update policies configured."
-			/>
-		{:else}
-			<div class="panel overflow-clip p-0">
-				<div
-					class="border-border bg-surface/95 sticky top-12 z-10 border-b px-4 py-2.5 backdrop-blur-sm"
-				>
-					<p class="text-muted text-xs font-medium tracking-wide uppercase">
-						{filteredItems.length}{filtersActive || search.trim() !== ''
-							? ` of ${items.length}`
-							: ''} polic{filteredItems.length !== 1 ? 'ies' : 'y'}
-						{#if search.trim() !== ''}
-							matching "{search.trim()}"
-						{/if}
-					</p>
+					{/each}
 				</div>
-
-				{#each filteredItems as item, i (item.data.id)}
-					{@const catInfo = getUpdateCategoryInfo(item.category)}
-					{@const CatIcon = catInfo.icon}
-					<div in:fly={{ y: 10, duration: 200, delay: Math.min(i * 30, 300) }}>
-						<a
-							href={getItemHref(item)}
-							class="group border-border hover:bg-accent-subtle hover:border-l-accent flex items-center gap-4 border-b border-l-2 border-l-transparent px-4 py-3 transition-all"
-						>
-							<!-- Category icon -->
-							<div
-								class="bg-accent-light flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-							>
-								<CatIcon size={20} class="text-accent" />
-							</div>
-
-							<!-- Name and summary -->
-							<div class="min-w-0 flex-1">
-								<p
-									class="text-ink group-hover:text-accent truncate text-sm font-medium transition-colors"
-								>
-									{getItemName(item)}
-								</p>
-								<p class="text-ink-faint truncate text-xs">
-									{getItemSummary(item)}
-								</p>
-							</div>
-
-							<!-- Category label (hidden on mobile) -->
-							<span class="text-ink-faint hidden text-xs whitespace-nowrap sm:block">
-								{catInfo.label}
-							</span>
-
-							<!-- Status badges -->
-							{#if item.category === 'updateRing' && isUpdateRingPaused(item)}
-								<Badge variant="available">Paused</Badge>
+			{:else if filteredItems.length === 0 && (search.trim() !== '' || filtersActive)}
+				<EmptyState
+					icon={Search}
+					title="No updates match your filters"
+					description="Try adjusting your filters or search term."
+				/>
+			{:else if items.length === 0}
+				<EmptyState
+					icon={RefreshCw}
+					title="No Windows update policies found"
+					description="Your Intune tenant doesn't have any Windows update policies configured."
+				/>
+			{:else}
+				<div class="panel overflow-clip p-0">
+					<div
+						class="border-border bg-surface/95 sticky top-12 z-10 border-b px-4 py-2.5 backdrop-blur-sm"
+					>
+						<p class="text-muted text-xs font-medium tracking-wide uppercase">
+							{filteredItems.length}{filtersActive || search.trim() !== ''
+								? ` of ${items.length}`
+								: ''} polic{filteredItems.length !== 1 ? 'ies' : 'y'}
+							{#if search.trim() !== ''}
+								matching "{search.trim()}"
 							{/if}
-							{#if item.category === 'qualityUpdate' && isExpedited(item)}
-								<Badge variant="info">Expedited</Badge>
-							{/if}
-							{#if item.category === 'driverUpdate'}
-								<Badge variant={item.data.approvalType === 'automatic' ? 'required' : 'neutral'}>
-									{item.data.approvalType === 'automatic' ? 'Auto' : 'Manual'}
-								</Badge>
-							{/if}
-
-							<!-- Chevron -->
-							<ChevronRight
-								size={16}
-								class="text-muted shrink-0 transition-transform group-hover:translate-x-0.5"
-							/>
-						</a>
+						</p>
 					</div>
-				{/each}
-			</div>
-		{/if}
+
+					{#each filteredItems as item, i (item.data.id)}
+						{@const catInfo = getUpdateCategoryInfo(item.category)}
+						{@const CatIcon = catInfo.icon}
+						<div in:fly={{ y: 10, duration: 200, delay: Math.min(i * 30, 300) }}>
+							<a
+								href={getItemHref(item)}
+								class="group border-border hover:bg-accent-subtle hover:border-l-accent flex items-center gap-4 border-b border-l-2 border-l-transparent px-4 py-3 transition-all"
+							>
+								<!-- Category icon -->
+								<div
+									class="bg-accent-light flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+								>
+									<CatIcon size={20} class="text-accent" />
+								</div>
+
+								<!-- Name and summary -->
+								<div class="min-w-0 flex-1">
+									<p
+										class="text-ink group-hover:text-accent truncate text-sm font-medium transition-colors"
+									>
+										{getItemName(item)}
+									</p>
+									<p class="text-ink-faint truncate text-xs">
+										{getItemSummary(item)}
+									</p>
+								</div>
+
+								<!-- Category label (hidden on mobile) -->
+								<span class="text-ink-faint hidden text-xs whitespace-nowrap sm:block">
+									{catInfo.label}
+								</span>
+
+								<!-- Status badges -->
+								{#if item.category === 'updateRing' && isUpdateRingPaused(item)}
+									<Badge variant="available">Paused</Badge>
+								{/if}
+								{#if item.category === 'qualityUpdate' && isExpedited(item)}
+									<Badge variant="info">Expedited</Badge>
+								{/if}
+								{#if item.category === 'driverUpdate'}
+									<Badge variant={item.data.approvalType === 'automatic' ? 'required' : 'neutral'}>
+										{item.data.approvalType === 'automatic' ? 'Auto' : 'Manual'}
+									</Badge>
+								{/if}
+
+								<!-- Chevron -->
+								<ChevronRight
+									size={16}
+									class="text-muted shrink-0 transition-transform group-hover:translate-x-0.5"
+								/>
+							</a>
+						</div>
+					{/each}
+				</div>
+			{/if}
+		</div>
 	</div>
 </AuthGuard>

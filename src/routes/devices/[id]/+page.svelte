@@ -9,7 +9,7 @@
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
-	import Tabs from '#lib/components/ui/Tabs.svelte';
+	import Tabs, { tabPanel } from '#lib/components/ui/Tabs.svelte';
 	import DeviceOverviewCard from '#lib/components/devices/DeviceOverviewCard.svelte';
 	import DevicePolicyList from '#lib/components/devices/DevicePolicyList.svelte';
 	import DeviceActionBar from '#lib/components/devices/DeviceActionBar.svelte';
@@ -25,6 +25,7 @@
 	let loading = $state(false);
 	let error = $state<string | null>(null);
 
+	const tabsId = $props.id();
 	let activeTab = $state('overview');
 
 	const tabs = [
@@ -144,79 +145,83 @@
 
 				<!-- Tabs -->
 				<div class="mb-4">
-					<Tabs {tabs} active={activeTab} onchange={(id) => (activeTab = id)} />
+					<Tabs id={tabsId} {tabs} active={activeTab} onchange={(id) => (activeTab = id)} />
 				</div>
 
 				<!-- Tab content -->
-				{#if activeTab === 'overview'}
-					<DeviceOverviewCard {device} />
-				{:else if activeTab === 'compliance'}
-					<DevicePolicyList
-						policies={deviceDetail.compliancePolicyStates}
-						type="compliance"
-						emptyMessage="No compliance policies"
-					/>
-				{:else if activeTab === 'config'}
-					<DevicePolicyList
-						policies={deviceDetail.configurationStates}
-						type="configuration"
-						emptyMessage="No configuration profiles"
-					/>
-				{:else if activeTab === 'apps'}
-					{@const detectedApps = deviceDetail.detectedApps}
-					{#if detectedApps.length === 0}
-						<EmptyState
-							icon={Package}
-							title="No detected apps"
-							description="No applications have been detected on this device."
+				<div {...tabPanel(tabsId, activeTab)}>
+					{#if activeTab === 'overview'}
+						<DeviceOverviewCard {device} />
+					{:else if activeTab === 'compliance'}
+						<DevicePolicyList
+							policies={deviceDetail.compliancePolicyStates}
+							type="compliance"
+							emptyMessage="No compliance policies"
 						/>
-					{:else}
-						<div class="panel overflow-clip p-0">
-							<div class="border-border bg-surface/95 sticky top-12 z-10 border-b backdrop-blur-sm">
-								<div class="px-4 py-2">
-									<p class="text-muted text-xs font-medium tracking-wide uppercase">
-										{detectedApps.length} detected app{detectedApps.length !== 1 ? 's' : ''}
-									</p>
-								</div>
+					{:else if activeTab === 'config'}
+						<DevicePolicyList
+							policies={deviceDetail.configurationStates}
+							type="configuration"
+							emptyMessage="No configuration profiles"
+						/>
+					{:else if activeTab === 'apps'}
+						{@const detectedApps = deviceDetail.detectedApps}
+						{#if detectedApps.length === 0}
+							<EmptyState
+								icon={Package}
+								title="No detected apps"
+								description="No applications have been detected on this device."
+							/>
+						{:else}
+							<div class="panel overflow-clip p-0">
 								<div
-									class="border-border grid grid-cols-12 gap-2 border-t px-4 py-1.5 text-[10px] font-semibold tracking-wider uppercase"
+									class="border-border bg-surface/95 sticky top-12 z-10 border-b backdrop-blur-sm"
 								>
-									<div class="text-muted col-span-6 sm:col-span-7">App Name</div>
-									<div class="text-muted col-span-3 sm:col-span-3">Version</div>
-									<div class="text-muted col-span-3 text-right sm:col-span-2">Size</div>
-								</div>
-							</div>
-
-							{#each detectedApps as app, i (i)}
-								<div
-									class="border-border grid grid-cols-12 items-center gap-2 border-b px-4 py-2.5"
-								>
-									<div class="col-span-6 min-w-0 sm:col-span-7">
-										<p class="text-ink truncate text-sm">
-											{app.displayName ?? 'Unknown App'}
+									<div class="px-4 py-2">
+										<p class="text-muted text-xs font-medium tracking-wide uppercase">
+											{detectedApps.length} detected app{detectedApps.length !== 1 ? 's' : ''}
 										</p>
 									</div>
-									<div class="col-span-3 sm:col-span-3">
-										<span class="text-ink-faint font-mono text-sm">
-											{app.version ?? '—'}
-										</span>
-									</div>
-									<div class="col-span-3 text-right sm:col-span-2">
-										<span class="text-ink-faint text-sm">
-											{app.sizeInByte > 0 ? formatStorageSize(app.sizeInByte) : '—'}
-										</span>
+									<div
+										class="border-border grid grid-cols-12 gap-2 border-t px-4 py-1.5 text-[10px] font-semibold tracking-wider uppercase"
+									>
+										<div class="text-muted col-span-6 sm:col-span-7">App Name</div>
+										<div class="text-muted col-span-3 sm:col-span-3">Version</div>
+										<div class="text-muted col-span-3 text-right sm:col-span-2">Size</div>
 									</div>
 								</div>
-							{/each}
-						</div>
+
+								{#each detectedApps as app, i (i)}
+									<div
+										class="border-border grid grid-cols-12 items-center gap-2 border-b px-4 py-2.5"
+									>
+										<div class="col-span-6 min-w-0 sm:col-span-7">
+											<p class="text-ink truncate text-sm">
+												{app.displayName ?? 'Unknown App'}
+											</p>
+										</div>
+										<div class="col-span-3 sm:col-span-3">
+											<span class="text-ink-faint font-mono text-sm">
+												{app.version ?? '—'}
+											</span>
+										</div>
+										<div class="col-span-3 text-right sm:col-span-2">
+											<span class="text-ink-faint text-sm">
+												{app.sizeInByte > 0 ? formatStorageSize(app.sizeInByte) : '—'}
+											</span>
+										</div>
+									</div>
+								{/each}
+							</div>
+						{/if}
+					{:else if activeTab === 'actions'}
+						<DeviceActionBar
+							deviceId={device.id}
+							deviceName={device.deviceName}
+							onActionComplete={handleActionComplete}
+						/>
 					{/if}
-				{:else if activeTab === 'actions'}
-					<DeviceActionBar
-						deviceId={device.id}
-						deviceName={device.deviceName}
-						onActionComplete={handleActionComplete}
-					/>
-				{/if}
+				</div>
 			{/if}
 		</div>
 	</PermissionGuard>

@@ -12,8 +12,10 @@
 
 	let { label, options, selected = $bindable([]), onchange }: Props = $props();
 
+	const panelId = $props.id();
 	let open = $state(false);
 	let menuEl: HTMLDivElement;
+	let triggerEl: HTMLButtonElement;
 
 	const activeCount = $derived(selected.length);
 
@@ -27,6 +29,7 @@
 	}
 
 	function clear() {
+		triggerEl.focus();
 		selected = [];
 		onchange?.(selected);
 	}
@@ -37,23 +40,38 @@
 		}
 	}
 
+	function handleFocusOut(event: FocusEvent) {
+		if (event.relatedTarget && !menuEl.contains(event.relatedTarget as Node)) open = false;
+	}
+
 	function handleKeydown(event: KeyboardEvent) {
-		if (event.key === 'Escape') open = false;
+		if (
+			!open ||
+			event.key !== 'Escape' ||
+			!(event.target instanceof Node) ||
+			!menuEl.contains(event.target)
+		)
+			return;
+		event.preventDefault();
+		event.stopPropagation();
+		open = false;
+		triggerEl.focus();
 	}
 </script>
 
-<svelte:window onclick={handleClickOutside} onkeydown={handleKeydown} />
+<svelte:window onclick={handleClickOutside} onkeydowncapture={handleKeydown} />
 
-<div class="relative" bind:this={menuEl}>
+<div class="relative" bind:this={menuEl} onfocusout={handleFocusOut}>
 	<button
 		type="button"
+		bind:this={triggerEl}
 		onclick={() => (open = !open)}
 		class="bg-surface hover:bg-canvas inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium shadow-sm transition-colors {activeCount >
 		0
 			? 'border-accent/30 text-accent hover:border-accent/50'
 			: 'border-border text-ink hover:border-border-hover'}"
-		aria-haspopup="listbox"
 		aria-expanded={open}
+		aria-controls={panelId}
 	>
 		{label}
 		{#if activeCount > 0}
@@ -67,31 +85,34 @@
 		{/if}
 	</button>
 
-	{#if open}
-		<div
-			role="listbox"
-			aria-multiselectable="true"
-			class="border-border bg-surface animate-slide-down absolute left-0 z-50 mt-1 min-w-48 overflow-hidden rounded-xl border p-1 shadow-lg"
-		>
-			{#each options as option (option.id)}
-				{@const Icon = option.icon}
-				<label
-					class="hover:bg-canvas flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors"
-				>
-					<input
-						type="checkbox"
-						class="accent-accent h-3.5 w-3.5 rounded"
-						checked={selected.includes(option.id)}
-						onchange={() => toggle(option.id)}
-					/>
-					{#if Icon}
-						<Icon size={15} class="text-muted" />
-					{/if}
-					<span class={selected.includes(option.id) ? 'text-accent font-medium' : 'text-ink'}>
-						{option.label}
-					</span>
-				</label>
-			{/each}
+	<div
+		id={panelId}
+		hidden={!open}
+		class="border-border bg-surface animate-slide-down absolute left-0 z-50 mt-1 min-w-48 overflow-hidden rounded-xl border p-1 shadow-lg"
+	>
+		{#if open}
+			<fieldset>
+				<legend class="sr-only">{label}</legend>
+				{#each options as option (option.id)}
+					{@const Icon = option.icon}
+					<label
+						class="hover:bg-canvas flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors"
+					>
+						<input
+							type="checkbox"
+							class="accent-accent h-3.5 w-3.5 rounded"
+							checked={selected.includes(option.id)}
+							onchange={() => toggle(option.id)}
+						/>
+						{#if Icon}
+							<Icon size={15} class="text-muted" />
+						{/if}
+						<span class={selected.includes(option.id) ? 'text-accent font-medium' : 'text-ink'}>
+							{option.label}
+						</span>
+					</label>
+				{/each}
+			</fieldset>
 
 			{#if activeCount > 0}
 				<div class="border-border mt-1 border-t pt-1">
@@ -105,6 +126,6 @@
 					</button>
 				</div>
 			{/if}
-		</div>
-	{/if}
+		{/if}
+	</div>
 </div>

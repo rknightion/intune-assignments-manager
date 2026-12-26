@@ -11,11 +11,14 @@
 </script>
 
 <nav aria-label="Wizard progress">
-	<div class="flex items-center gap-2">
+	<ol class="flex items-center gap-2">
 		{#each steps as step, i (step.id)}
 			{@const isCompleted = i < currentStepIndex}
 			{@const isCurrent = i === currentStepIndex}
-			<div class="flex flex-1 flex-col items-center gap-1.5">
+			<li
+				class="flex flex-1 flex-col items-center gap-1.5"
+				aria-current={isCurrent ? 'step' : undefined}
+			>
 				<!-- Segment bar -->
 				<div
 					class="h-1.5 w-full rounded-full transition-all duration-500 ease-out {isCompleted
@@ -35,7 +38,7 @@
 					<span class="sm:hidden">{step.shortLabel}</span>
 					<span class="hidden sm:block">{step.label}</span>
 				</span>
-			</div>
+			</li>
 		{/each}
-	</div>
+	</ol>
 </nav>

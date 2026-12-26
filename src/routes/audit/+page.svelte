@@ -25,6 +25,7 @@
 	let loadingMore = $state(false);
 	let error = $state<string | null>(null);
 	let expandedId = $state<string | null>(null);
+	const eventDetailsId = $props.id();
 
 	// Server-side filters (sent as OData $filter, trigger re-fetch)
 	let dateFrom = $state('');
@@ -36,20 +37,15 @@
 	let resultFilter = $state<string[]>([]);
 
 	// Date presets
+	function presetRange(days: number | null): [string, string] {
+		if (days === null) return ['', ''];
+		const now = new Date();
+		const from = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+		return [from.toISOString().split('T')[0], now.toISOString().split('T')[0]];
+	}
+
 	function setPreset(days: number | null) {
-		if (days === null) {
-			dateFrom = '';
-			dateTo = '';
-		} else if (days === 0) {
-			const today = new Date().toISOString().split('T')[0];
-			dateFrom = today;
-			dateTo = today;
-		} else {
-			const now = new Date();
-			const from = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
-			dateFrom = from.toISOString().split('T')[0];
-			dateTo = now.toISOString().split('T')[0];
-		}
+		[dateFrom, dateTo] = presetRange(days);
 		applyFilters();
 	}
 
@@ -156,9 +152,8 @@
 	}
 
 	function isPresetActive(days: number | null): boolean {
-		if (days === null) return !dateFrom && !dateTo;
-		if (days === 0) return dateFrom === new Date().toISOString().split('T')[0];
-		return false;
+		const [from, to] = presetRange(days);
+		return dateFrom === from && dateTo === to;
 	}
 
 	$effect(() => {
@@ -178,6 +173,8 @@
 		<div class="mb-4 flex flex-wrap gap-2">
 			{#each [{ label: 'Today', days: 0 }, { label: '7 days', days: 7 }, { label: '30 days', days: 30 }, { label: 'All time', days: null }] as preset (preset.label)}
 				<button
+					type="button"
+					aria-pressed={isPresetActive(preset.days)}
 					onclick={() => setPreset(preset.days)}
 					class="border-border hover:border-accent hover:text-accent rounded-full border px-3 py-1 text-xs font-medium transition-colors {isPresetActive(
 						preset.days
@@ -225,6 +222,8 @@
 			/>
 
 			<button
+				type="button"
+				aria-pressed={assignmentOnly}
 				onclick={() => {
 					assignmentOnly = !assignmentOnly;
 					applyFilters();
@@ -298,6 +297,9 @@
 				{#each filteredEvents as evt (evt.id)}
 					<!-- Event row -->
 					<button
+						type="button"
+						aria-expanded={expandedId === evt.id}
+						aria-controls={expandedId === evt.id ? `${eventDetailsId}-${evt.id}` : undefined}
 						onclick={() => toggleExpand(evt.id)}
 						class="border-border hover:bg-canvas flex w-full items-center gap-3 border-b px-4 py-3 text-left transition-colors"
 					>
@@ -309,16 +311,16 @@
 							{/if}
 						</span>
 
-						<div class="min-w-0 flex-1">
-							<p class="text-ink truncate text-sm font-medium">
+						<span class="min-w-0 flex-1">
+							<span class="text-ink block truncate text-sm font-medium">
 								{evt.activity ?? evt.displayName ?? 'Unknown activity'}
-							</p>
-							<p class="text-ink-faint truncate text-xs">
+							</span>
+							<span class="text-ink-faint block truncate text-xs">
 								{evt.actor.userPrincipalName ?? evt.actor.applicationDisplayName ?? 'System'}
 								<span class="text-muted mx-1">&middot;</span>
 								{evt.category}
-							</p>
-						</div>
+							</span>
+						</span>
 
 						<span class="text-ink-faint hidden truncate text-xs sm:block sm:max-w-48">
 							{primaryResource(evt)}
@@ -336,6 +338,7 @@
 					<!-- Expanded detail with slide transition -->
 					{#if expandedId === evt.id}
 						<div
+							id="{eventDetailsId}-{evt.id}"
 							transition:slide={{ duration: 200 }}
 							class="border-border bg-canvas border-b px-4 py-4 pl-11"
 						>
