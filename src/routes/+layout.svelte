@@ -140,7 +140,7 @@
 			<button
 				type="button"
 				onclick={() => (sidebarOpen = !sidebarOpen)}
-				class="text-white/80 hover:text-white"
+				class="-ml-1.5 inline-flex size-9 items-center justify-center rounded-lg text-white/80 hover:text-white"
 				aria-label="Toggle menu"
 				aria-expanded={sidebarOpen}
 				aria-controls="sidebar"

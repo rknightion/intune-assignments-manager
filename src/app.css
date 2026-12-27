@@ -307,6 +307,18 @@
    Base Layer
    ============================================================ */
 @layer base {
+	html {
+		scroll-padding-top: 3.5rem;
+		scroll-padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+	}
+
+	@media (min-width: 48rem) {
+		html {
+			scroll-padding-top: calc(3rem + 1px);
+			scroll-padding-bottom: 0;
+		}
+	}
+
 	body {
 		font-family: var(--font-sans);
 		color: var(--color-ink);
