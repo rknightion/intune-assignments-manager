@@ -13,10 +13,12 @@ facts is edited here; changes to the rest go to that repository.
 <!-- vended:repo-facts:begin -->
 
 This is a SvelteKit app that runs entirely in the browser: there is no server backend and no server
-secret. `just setup` needs Node, pnpm (the version pinned in `package.json`) and `just`.
+secret. `just setup` needs Node.js (>= 22.19; CI runs Node 26), pnpm (the version pinned in
+`package.json`) and `just`.
 
-- `just check` runs the formatter check, lint, `svelte-check`, `knip` and the Vitest suite. Pull request
-  CI also runs `just build`, so run it too for a change that touches routes, config or dependencies.
+- `just check` runs the formatter check (`prettier` and `just --fmt --check`), lint (ESLint and
+  Biome), type checks (`tsc` and `svelte-check`), `knip` and the Vitest suite. Pull request CI
+  also runs `just build`, so run it too for a change that touches routes, config or dependencies.
   Both finish in under a minute.
 - `just build` and `just dev` need `PUBLIC_ENTRA_CLIENT_ID`. The justfile and CI export an inert
   all-zeros placeholder, so the build works without a real value; a real sign-in needs a real client

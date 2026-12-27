@@ -9,7 +9,7 @@ Do not include secrets, tokens, tenant identifiers, or any Entra ID / Intune rec
 
 ## Checklist
 
-- [ ] `pnpm lint`, `pnpm check` and `pnpm build` are all green
+- [ ] `just check` and `just build` are all green
 - [ ] New `.ts` / `.svelte` files carry the `SPDX-License-Identifier: AGPL-3.0-only` header
 - [ ] Conventional Commit title (`feat:` / `fix:` / `docs:` / … ; `!` for breaking)
 - [ ] No tenant-specific or customer-specific values added (kept configurable)

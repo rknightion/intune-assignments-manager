@@ -21,7 +21,7 @@ Before you begin, ensure you have:
 - A **Microsoft 365 subscription** with **Microsoft Intune** licensed
 - An **Azure AD (Entra ID) tenant** where you can create app registrations
 - An account with permission to **create app registrations** in your tenant (or an admin who can do it for you)
-- For local development: **Node.js 20+** and **pnpm**
+- For local development: **Node.js 22.19+** and **pnpm** (version pinned in `package.json`)
 
 ## Azure App Registration
 

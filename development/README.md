@@ -11,14 +11,14 @@ The Intune Assignments Manager is a client-side SvelteKit SPA that authenticates
 
 ## Tech Stack
 
-| Technology                                                                    | Version             | Purpose                                                                         |
-| ----------------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------- |
-| [SvelteKit](https://kit.svelte.dev/)                                          | 2.x                 | Application framework and routing                                               |
-| [Svelte](https://svelte.dev/)                                                 | 5.x                 | UI components with runes reactivity (`$state`, `$derived`, `$effect`, `$props`) |
-| [TypeScript](https://www.typescriptlang.org/)                                 | Strict mode         | Type safety with `noUnusedLocals` and `noUnusedParameters`                      |
-| [Tailwind CSS](https://tailwindcss.com/)                                      | 4.x                 | Utility-first styling with OKLCH color tokens                                   |
-| [MSAL.js](https://github.com/AzureAD/microsoft-authentication-library-for-js) | @azure/msal-browser | OAuth2 PKCE authentication against Microsoft Entra ID                           |
-| [Zod](https://zod.dev/)                                                       | 4.x                 | Runtime validation of Graph API responses                                       |
-| [Lucide](https://lucide.dev/)                                                 | lucide-svelte       | Icon library                                                                    |
-| [pnpm](https://pnpm.io/)                                                      | Enforced via .npmrc | Package manager                                                                 |
-| [Cloudflare Pages](https://pages.cloudflare.com/)                             | adapter-cloudflare  | Deployment target (no Node.js built-ins)                                        |
+| Technology                                                                    | Version                                       | Purpose                                                                         |
+| ----------------------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------- |
+| [SvelteKit](https://kit.svelte.dev/)                                          | 2.x                                           | Application framework and routing                                               |
+| [Svelte](https://svelte.dev/)                                                 | 5.x                                           | UI components with runes reactivity (`$state`, `$derived`, `$effect`, `$props`) |
+| [TypeScript](https://www.typescriptlang.org/)                                 | Strict mode                                   | Type safety with `noUnusedLocals` and `noUnusedParameters`                      |
+| [Tailwind CSS](https://tailwindcss.com/)                                      | 4.x                                           | Utility-first styling with OKLCH color tokens                                   |
+| [MSAL.js](https://github.com/AzureAD/microsoft-authentication-library-for-js) | @azure/msal-browser                           | OAuth2 PKCE authentication against Microsoft Entra ID                           |
+| [Zod](https://zod.dev/)                                                       | 4.x                                           | Runtime validation of Graph API responses                                       |
+| [Lucide](https://lucide.dev/)                                                 | lucide-svelte                                 | Icon library                                                                    |
+| [pnpm](https://pnpm.io/)                                                      | Pinned via `packageManager` in `package.json` | Package manager                                                                 |
+| [Cloudflare Pages](https://pages.cloudflare.com/)                             | adapter-cloudflare                            | Deployment target (no Node.js built-ins)                                        |

@@ -5,7 +5,6 @@
 
 set -Eeuo pipefail
 
-readonly PNPM_VERSION='12.21.0'
 readonly PNPM_PREFIX="$HOME/.local"
 export PATH="$PNPM_PREFIX/bin:$PATH"
 export npm_config_registry=https://registry.npmjs.org
@@ -26,6 +25,20 @@ find_repo_root() {
 	# Also support direct invocation when the caller is not in the checkout root.
 	cd -- "$script_dir/.." || exit 1
 	pwd -P
+}
+
+read_pnpm_version() {
+	node -e '
+		const fs = require("node:fs");
+		const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+		const pm = typeof pkg.packageManager === "string" ? pkg.packageManager : "";
+		const match = pm.match(/^pnpm@([^+\s]+)/);
+		if (!match) {
+			console.error("Error: package.json must declare packageManager as pnpm@<version>.");
+			process.exit(1);
+		}
+		process.stdout.write(match[1]);
+	'
 }
 
 install_pnpm() {
@@ -49,6 +62,9 @@ command -v npm >/dev/null 2>&1 || {
 	printf 'Error: npm is required but is not installed.\n' >&2
 	exit 1
 }
+
+PNPM_VERSION="$(read_pnpm_version)"
+readonly PNPM_VERSION
 
 log "Activating pnpm ${PNPM_VERSION}"
 install_pnpm

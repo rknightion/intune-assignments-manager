@@ -72,7 +72,7 @@ knip:
 test filter="":
     pnpm exec vitest run {{ filter }}
 
-# the full PR gate — exactly what CI enforces
+# local check gate (CI also runs `just build` and workflow checks)
 [group('check')]
 check: fmt-check lint typecheck knip test
 

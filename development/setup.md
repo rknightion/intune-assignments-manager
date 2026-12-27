@@ -2,18 +2,18 @@
 
 ## Prerequisites
 
-- **Node.js** >= 20
-- **pnpm** (enforced via `.npmrc` — npm and yarn will not work)
+- **Node.js** `>= 22.19` (CI runs Node 26; `.npmrc` sets `engine-strict=true`)
+- **pnpm** (version pinned via `packageManager` in `package.json`)
+- **[just](https://just.systems/)** (task runner for setup, checks and builds)
 
-Install pnpm if you don't have it:
+Install pnpm matching the version pinned in `package.json`'s `packageManager` field:
 
 ```bash
-# Option A: corepack (built into Node.js >= 16.13)
-corepack enable
-corepack prepare pnpm@latest --activate
+# Using npm (replace <version> with the version from package.json's packageManager)
+npm install -g pnpm@<version>
 
-# Option B: npm global install
-npm install -g pnpm
+# Or with Corepack on Node.js versions that include it
+corepack enable
 ```
 
 ## Clone and Install
@@ -21,8 +21,10 @@ npm install -g pnpm
 ```bash
 git clone https://github.com/rknightion/intune-assignments-manager.git
 cd intune-assignments-manager
-pnpm install
+just setup
 ```
+
+`just setup` installs dependencies from `pnpm-lock.yaml` (`pnpm install --frozen-lockfile`) and runs `pnpm exec svelte-kit sync`.
 
 ## Environment Configuration
 
@@ -32,7 +34,7 @@ Create a `.env` file in the project root with your Azure app registration client
 PUBLIC_ENTRA_CLIENT_ID=your-client-id-here
 ```
 
-See `.env.example` for the template. This is the only environment variable required.
+See `.env.example` for the template. This is the only environment variable required. `justfile` and CI export an inert all-zeros placeholder so `just typecheck` and `just build` resolve `$env/static/public` without a `.env` file; `just dev` needs a real client ID in `.env` to sign in.
 
 ### Azure App Registration
 
@@ -57,45 +59,51 @@ You need a Microsoft Entra ID (Azure AD) app registration to authenticate:
 ## Dev Server
 
 ```bash
-pnpm dev
+just dev
 ```
 
-Opens the app at [http://localhost:5173](http://localhost:5173). Vite provides hot module replacement for instant feedback during development.
+Opens the app at [http://localhost:5173](http://localhost:5173) (`pnpm exec vite dev`). Vite provides hot module replacement for instant feedback during development.
 
 ## Type Checking
 
 ```bash
-pnpm check
+just typecheck
 ```
 
-Runs `svelte-check` with TypeScript in strict mode. This catches type errors across both `.ts` and `.svelte` files.
+Runs `pnpm exec svelte-kit sync`, `pnpm exec tsc --noEmit` and `pnpm exec svelte-check --tsconfig ./tsconfig.json --fail-on-warnings --compiler-warnings const_tag_deprecated:ignore`. (The underlying `pnpm check` script omits `--fail-on-warnings`.)
 
 ## Linting
 
 ```bash
-pnpm lint
+just lint
 ```
 
-Runs ESLint with a flat config and strict TypeScript rules.
-
-> [!NOTE]
-> There are approximately 31 pre-existing lint warnings in the codebase (unused `_` variables in `{#each}` blocks, some `any` types). These are known and should not be treated as blockers.
+Runs both `pnpm exec eslint .` and `pnpm exec biome lint --error-on-warnings .`.
 
 ## Formatting
 
 ```bash
-pnpm format
+just fmt        # format in place (Prettier)
+just fmt-check  # verify Prettier and justfile formatting
 ```
 
 Runs Prettier with the project's configuration: tabs, single quotes, no trailing commas, 100-character line width.
 
-## Production Build
+## Dead Exports and Tests
 
 ```bash
-pnpm build
+just knip  # unused files and exports (knip)
+just test  # Vitest contract suite
 ```
 
-Builds the app using the Cloudflare Pages adapter. Output goes to `.svelte-kit/cloudflare/`.
+## Gate and Production Build
+
+```bash
+just check  # local check gate: fmt-check, lint, typecheck, knip, test
+just build  # production build to .svelte-kit/cloudflare/
+```
+
+CI's `validate` job runs `just lint`, `just fmt-check`, `just typecheck`, `just knip`, `just test` and `just build` (alongside workflow checks such as `docs-check`, `privacy-sweep`, `dependency-review` and `zizmor` on pull requests). Run both `just check` and `just build` locally before pushing.
 
 > [!WARNING]
 > **Cloudflare Pages Constraint**
@@ -111,11 +119,15 @@ Builds the app using the Cloudflare Pages adapter. Output goes to `.svelte-kit/c
 
 ## Commands Reference
 
-| Command        | Description                               |
-| -------------- | ----------------------------------------- |
-| `pnpm install` | Install dependencies                      |
-| `pnpm dev`     | Start Vite dev server with HMR            |
-| `pnpm build`   | Production build for Cloudflare Pages     |
-| `pnpm check`   | TypeScript type-checking via svelte-check |
-| `pnpm lint`    | Run ESLint                                |
-| `pnpm format`  | Auto-format with Prettier                 |
+| Command          | Description                                                          |
+| ---------------- | -------------------------------------------------------------------- |
+| `just setup`     | Install dependencies from `pnpm-lock.yaml` and run `svelte-kit sync` |
+| `just dev`       | Start Vite dev server with HMR                                       |
+| `just fmt`       | Auto-format with Prettier                                            |
+| `just fmt-check` | Verify Prettier and `justfile` formatting                            |
+| `just lint`      | Run ESLint and Biome (`--error-on-warnings`)                         |
+| `just typecheck` | Run `svelte-kit sync`, `tsc --noEmit` and strict `svelte-check`      |
+| `just knip`      | Check for unused files and exports                                   |
+| `just test`      | Run the Vitest contract suite                                        |
+| `just check`     | Local check gate (`fmt-check`, `lint`, `typecheck`, `knip`, `test`)  |
+| `just build`     | Production build for Cloudflare Pages (also run in CI `validate`)    |
