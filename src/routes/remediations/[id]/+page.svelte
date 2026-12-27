@@ -13,11 +13,10 @@
 	import SearchInput from '#lib/components/ui/SearchInput.svelte';
 	import StatusSummaryCard from '#lib/components/status/StatusSummaryCard.svelte';
 	import DeviceStatusRow from '#lib/components/status/DeviceStatusRow.svelte';
-	import AssignmentRow from '#lib/components/assignments/AssignmentRow.svelte';
-	import AssignmentEditor from '#lib/components/assignments/AssignmentEditor.svelte';
-	import ConfirmDialog from '#lib/components/ui/ConfirmDialog.svelte';
-	import { Stethoscope, Plus, Layers } from 'lucide-svelte';
+	import ResourceAssignmentsSection from '#lib/components/assignments/ResourceAssignmentsSection.svelte';
+	import { Stethoscope, Layers } from 'lucide-svelte';
 	import { getGraphClient } from '#lib/stores/graph';
+	import { createResourceAssignmentsController } from '#lib/stores/resource-assignments.svelte';
 	import {
 		getRemediationScript,
 		getRemediationAssignments,
@@ -25,10 +24,6 @@
 		getRemediationDeviceStates,
 		getRemediationRunSummary
 	} from '#lib/graph/remediations';
-	import { getTargetKey } from '#lib/graph/merge';
-	import { resolveGroupNames } from '#lib/stores/group-cache';
-	import { ensureFiltersLoaded, getFilterById } from '#lib/stores/filter-cache';
-	import { toFriendlyMessage } from '#lib/graph/errors';
 	import type {
 		DeviceHealthScript,
 		DeviceHealthScriptAssignment,
@@ -36,15 +31,22 @@
 		DeviceHealthScriptRunSummary,
 		DeviceHealthScriptDetectionState
 	} from '#lib/types/remediation';
-	import type { AssignmentTarget, AssignmentIntent } from '#lib/types/graph';
 
-	let script = $state<DeviceHealthScript | null>(null);
-	let assignments = $state<DeviceHealthScriptAssignment[]>([]);
-	let groupNames = $state<Map<string, string>>(new Map());
-	let loading = $state(false);
-	let error = $state<string | null>(null);
-	let saving = $state(false);
-	let saveError = $state<string | null>(null);
+	const assignmentsController = createResourceAssignmentsController<
+		DeviceHealthScript,
+		DeviceHealthScriptAssignment
+	>({
+		fetchResource: getRemediationScript,
+		fetchAssignments: getRemediationAssignments,
+		saveAssignments: assignRemediation,
+		getResourceId: (item) => item.id,
+		buildAssignment: (existing, target) => ({
+			id: existing?.id ?? '',
+			target,
+			runRemediationScript: existing ? existing.runRemediationScript : true,
+			runSchedule: existing ? existing.runSchedule : null
+		})
+	});
 
 	// Tab state
 	const tabsId = $props.id();
@@ -58,16 +60,8 @@
 	let statusSearch = $state('');
 	let statusLoaded = $state(false);
 
-	// Editor state
-	let editorOpen = $state(false);
-	let editorMode = $state<'add' | 'edit'>('add');
-	let editingAssignment = $state<DeviceHealthScriptAssignment | null>(null);
-
-	// Delete confirmation state
-	let deleteDialogOpen = $state(false);
-	let deletingAssignment = $state<DeviceHealthScriptAssignment | null>(null);
-
-	const hasAssignments = $derived(assignments.length > 0);
+	const script = $derived(assignmentsController.resource);
+	const hasAssignments = $derived(assignmentsController.hasAssignments);
 
 	function decodeBase64(content: string | null): string {
 		if (!content) return '';
@@ -78,154 +72,12 @@
 		}
 	}
 
-	function resolveTargetName(target: AssignmentTarget): string {
-		switch (target['@odata.type']) {
-			case '#microsoft.graph.allDevicesAssignmentTarget':
-				return 'All Devices';
-			case '#microsoft.graph.allLicensedUsersAssignmentTarget':
-				return 'All Users';
-			case '#microsoft.graph.groupAssignmentTarget':
-			case '#microsoft.graph.exclusionGroupAssignmentTarget':
-				return groupNames.get(target.groupId) ?? target.groupId;
-			default:
-				return 'Unknown target';
-		}
-	}
-
-	function resolveFilterName(target: AssignmentTarget): string | null {
-		const filterId = target.deviceAndAppManagementAssignmentFilterId;
-		if (!filterId) return null;
-		const filter = getFilterById(filterId);
-		return filter?.displayName ?? filterId;
-	}
-
-	async function fetchData(): Promise<void> {
-		const id = page.params.id!;
-		loading = true;
-		error = null;
-		try {
-			const client = getGraphClient();
-
-			const [scriptData, assignmentData] = await Promise.all([
-				getRemediationScript(client, id),
-				getRemediationAssignments(client, id),
-				ensureFiltersLoaded(client)
-			]);
-
-			script = scriptData;
-			assignments = assignmentData;
-
-			const groupIds = assignmentData
-				.map((a) => a.target)
-				.filter((t): t is Extract<AssignmentTarget, { groupId: string }> => 'groupId' in t)
-				.map((t) => t.groupId);
-
-			const uniqueGroupIds = [...new Set(groupIds)];
-			if (uniqueGroupIds.length > 0) {
-				groupNames = await resolveGroupNames(client, uniqueGroupIds);
-			}
-		} catch (err) {
-			error = toFriendlyMessage(err);
-		} finally {
-			loading = false;
-		}
-	}
-
-	async function refreshAssignments(): Promise<void> {
-		const id = page.params.id!;
-		const client = getGraphClient();
-		const assignmentData = await getRemediationAssignments(client, id);
-		assignments = assignmentData;
-
-		const groupIds = assignmentData
-			.map((a) => a.target)
-			.filter((t): t is Extract<AssignmentTarget, { groupId: string }> => 'groupId' in t)
-			.map((t) => t.groupId);
-
-		const uniqueGroupIds = [...new Set(groupIds)];
-		if (uniqueGroupIds.length > 0) {
-			groupNames = await resolveGroupNames(client, uniqueGroupIds);
-		}
-	}
-
 	$effect(() => {
-		fetchData();
+		const id = page.params.id!;
+		untrack(() => {
+			void assignmentsController.load(id);
+		});
 	});
-
-	// ─── Inline editing handlers ───────────────────────────────────────
-
-	function openAddEditor(): void {
-		editorMode = 'add';
-		editingAssignment = null;
-		editorOpen = true;
-	}
-
-	function openEditEditor(assignment: DeviceHealthScriptAssignment): void {
-		editorMode = 'edit';
-		editingAssignment = assignment;
-		editorOpen = true;
-	}
-
-	function openDeleteDialog(assignment: DeviceHealthScriptAssignment): void {
-		deletingAssignment = assignment;
-		deleteDialogOpen = true;
-	}
-
-	async function handleEditorSave(
-		target: AssignmentTarget,
-		_: AssignmentIntent | null
-	): Promise<void> {
-		if (!script) return;
-		editorOpen = false;
-		saving = true;
-		saveError = null;
-
-		try {
-			const key = getTargetKey(target);
-			const updated = [...assignments];
-			const existingIdx = updated.findIndex((a) => getTargetKey(a.target) === key);
-
-			const newAssignment: DeviceHealthScriptAssignment = {
-				id: existingIdx >= 0 ? updated[existingIdx].id : '',
-				target,
-				runRemediationScript: existingIdx >= 0 ? updated[existingIdx].runRemediationScript : true,
-				runSchedule: existingIdx >= 0 ? updated[existingIdx].runSchedule : null
-			};
-
-			if (existingIdx >= 0) {
-				updated[existingIdx] = newAssignment;
-			} else {
-				updated.push(newAssignment);
-			}
-
-			await assignRemediation(getGraphClient(), script.id, updated);
-			await refreshAssignments();
-		} catch (err) {
-			saveError = toFriendlyMessage(err);
-		} finally {
-			saving = false;
-		}
-	}
-
-	async function handleDelete(): Promise<void> {
-		if (!script || !deletingAssignment) return;
-		deleteDialogOpen = false;
-		saving = true;
-		saveError = null;
-
-		try {
-			const key = getTargetKey(deletingAssignment.target);
-			const updated = assignments.filter((a) => getTargetKey(a.target) !== key);
-
-			await assignRemediation(getGraphClient(), script.id, updated);
-			await refreshAssignments();
-		} catch (err) {
-			saveError = toFriendlyMessage(err);
-		} finally {
-			saving = false;
-			deletingAssignment = null;
-		}
-	}
 
 	// ─── Status tab ───────────────────────────────────────────────────
 
@@ -304,19 +156,25 @@
 		featureName="Remediation Scripts"
 	>
 		<div class="animate-fade-in-up">
-			{#if error}
+			{#if assignmentsController.error}
 				<div class="mb-4">
-					<ErrorState message={error} onretry={fetchData} />
+					<ErrorState
+						message={assignmentsController.error}
+						onretry={assignmentsController.reload}
+					/>
 				</div>
 			{/if}
 
-			{#if saveError}
+			{#if assignmentsController.saveError}
 				<div class="mb-4">
-					<ErrorState message={saveError} onretry={() => (saveError = null)} />
+					<ErrorState
+						message={assignmentsController.saveError}
+						onretry={assignmentsController.clearSaveError}
+					/>
 				</div>
 			{/if}
 
-			{#if loading}
+			{#if assignmentsController.loading}
 				<div class="space-y-4">
 					<div class="flex items-center gap-4">
 						<Skeleton width="3rem" height="3rem" rounded="lg" />
@@ -475,55 +333,11 @@
 							</div>
 						</div>
 					{:else if activeTab === 'assignments'}
-						<div class="mb-3 flex items-center justify-between">
-							<h2 class="text-ink text-lg font-semibold">Assignments</h2>
-							<Button
-								variant="secondary"
-								size="sm"
-								icon={Plus}
-								onclick={openAddEditor}
-								loading={saving}
-							>
-								Add Assignment
-							</Button>
-						</div>
-
-						{#if assignments.length === 0}
-							<EmptyState
-								icon={Stethoscope}
-								title="No assignments yet"
-								description="Add an assignment or use Bulk Assign to get started."
-							>
-								{#snippet action()}
-									<Button variant="primary" size="sm" icon={Plus} onclick={openAddEditor}>
-										Add Assignment
-									</Button>
-								{/snippet}
-							</EmptyState>
-						{:else}
-							<div class="panel overflow-clip p-0">
-								<div
-									class="border-border bg-surface/95 text-muted sticky top-12 z-10 grid grid-cols-12 gap-2 border-b px-4 py-2 text-xs font-medium tracking-wide uppercase backdrop-blur-sm"
-								>
-									<div class="col-span-5">Target</div>
-									<div class="col-span-3">Intent</div>
-									<div class="col-span-4">Filter</div>
-								</div>
-								{#each assignments as assignment (assignment.id)}
-									<AssignmentRow
-										targetName={resolveTargetName(assignment.target)}
-										targetType={assignment.target['@odata.type']}
-										intent={null}
-										filterName={resolveFilterName(assignment.target)}
-										filterType={assignment.target.deviceAndAppManagementAssignmentFilterType}
-										isExclusion={assignment.target['@odata.type'] ===
-											'#microsoft.graph.exclusionGroupAssignmentTarget'}
-										onEdit={() => openEditEditor(assignment)}
-										onDelete={() => openDeleteDialog(assignment)}
-									/>
-								{/each}
-							</div>
-						{/if}
+						<ResourceAssignmentsSection
+							controller={assignmentsController}
+							itemKind="compliance"
+							emptyIcon={Stethoscope}
+						/>
 					{:else if activeTab === 'status'}
 						{#if statusLoading}
 							<div class="space-y-4">
@@ -620,32 +434,5 @@
 				</div>
 			{/if}
 		</div>
-
-		<!-- Assignment editor dialog -->
-		<AssignmentEditor
-			open={editorOpen}
-			mode={editorMode}
-			itemKind="compliance"
-			existingTarget={editingAssignment?.target}
-			existingIntent={null}
-			existingTargetName={editingAssignment
-				? resolveTargetName(editingAssignment.target)
-				: undefined}
-			onSave={handleEditorSave}
-			onCancel={() => (editorOpen = false)}
-		/>
-
-		<!-- Delete confirmation dialog -->
-		<ConfirmDialog
-			open={deleteDialogOpen}
-			title="Delete Assignment"
-			message="Are you sure you want to remove this assignment? This will take effect immediately."
-			confirmLabel="Delete"
-			onConfirm={handleDelete}
-			onCancel={() => {
-				deleteDialogOpen = false;
-				deletingAssignment = null;
-			}}
-		/>
 	</PermissionGuard>
 </AuthGuard>
