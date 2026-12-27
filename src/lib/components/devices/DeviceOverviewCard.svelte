@@ -227,7 +227,14 @@
 					<span class="text-ink text-sm">Storage</span>
 				</div>
 				{#if device.totalStorageSpaceInBytes > 0}
-					<div class="bg-canvas-deep mb-1 h-2 overflow-hidden rounded-full">
+					<div
+						role="progressbar"
+						aria-label="Storage used"
+						aria-valuenow={storagePercent}
+						aria-valuemin={0}
+						aria-valuemax={100}
+						class="bg-canvas-deep mb-1 h-2 overflow-hidden rounded-full"
+					>
 						<div
 							class="h-full rounded-full transition-all {storagePercent > 90
 								? 'bg-ember'

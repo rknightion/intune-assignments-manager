@@ -240,7 +240,14 @@
 						{progress?.completed ?? 0} / {progress?.total ?? devices.length}
 					</span>
 				</div>
-				<div class="bg-canvas-deep h-2 overflow-hidden rounded-full">
+				<div
+					role="progressbar"
+					aria-label="{actionInfo.label} progress"
+					aria-valuenow={progressPercent}
+					aria-valuemin={0}
+					aria-valuemax={100}
+					class="bg-canvas-deep h-2 overflow-hidden rounded-full"
+				>
 					<div
 						class="bg-accent h-full rounded-full transition-all duration-300"
 						style="width: {progressPercent}%"
@@ -292,7 +299,7 @@
 			</h2>
 
 			<!-- Summary -->
-			<div class="mb-4 flex items-center gap-4">
+			<div role="status" class="mb-4 flex items-center gap-4">
 				{#if progress}
 					<div class="flex items-center gap-1.5">
 						<CheckCircle2 size={16} class="text-success" />

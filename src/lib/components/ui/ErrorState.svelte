@@ -11,7 +11,7 @@
 	const { message, onretry }: Props = $props();
 </script>
 
-<div class="panel border-ember/20 bg-ember-light/50">
+<div class="panel border-ember/20 bg-ember-light/50" role="alert">
 	<div class="flex items-start gap-3">
 		<AlertTriangle size={20} class="text-ember mt-0.5 shrink-0" />
 		<div class="min-w-0 flex-1">
