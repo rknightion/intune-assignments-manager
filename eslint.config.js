@@ -219,7 +219,6 @@ export default [
 	},
 	{
 		files: ['src/lib/graph/**/*.ts'],
-		ignores: ['src/lib/graph/errors.ts'],
 		rules: {
 			'no-restricted-imports': [
 				'error',
@@ -235,23 +234,6 @@ export default [
 							],
 							message:
 								'src/lib/graph/ must stay decoupled from UI components, auth, stores, and SvelteKit $app.'
-						}
-					]
-				}
-			]
-		}
-	},
-	{
-		files: ['src/lib/graph/errors.ts'],
-		rules: {
-			'no-restricted-imports': [
-				'error',
-				{
-					patterns: [
-						{
-							group: [...NODE_BUILTIN_PATTERNS, '#lib/components/*', '#lib/auth/*', '$app/*'],
-							message:
-								'src/lib/graph/ must stay decoupled from UI components, auth, and SvelteKit $app.'
 						}
 					]
 				}

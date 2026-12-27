@@ -198,20 +198,6 @@ try {
 }
 ```
 
-### `notifyGraphError(error)`
-
-Convenience function that converts the error to a friendly message and dispatches it to the toast notification system:
-
-```typescript
-import { notifyGraphError } from '#lib/graph/errors';
-
-try {
-	await client.request('/some/endpoint');
-} catch (err) {
-	notifyGraphError(err);
-}
-```
-
 ## Version Override
 
 Most endpoints use the `beta` API version. Some endpoints only work correctly on `v1.0`:
