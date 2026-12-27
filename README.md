@@ -5,8 +5,9 @@
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/rknightion/intune-assignments-manager/badge)](https://scorecard.dev/viewer/?uri=github.com/rknightion/intune-assignments-manager)
 [![Licence: AGPL-3.0-only](https://img.shields.io/github/license/rknightion/intune-assignments-manager)](LICENSE)
 
-A browser-based, client-side web application for bulk-managing Microsoft Intune app, policy and
-script assignments through the Microsoft Graph API.
+Bulk-manage Microsoft Intune app, policy and script assignments from your browser.
+Review changes before applying them to Microsoft Graph, and use CSV files to repeat
+assignments across batches.
 
 The Microsoft Intune admin centre edits assignments one item at a time. Intune Assignments Manager
 lets you select any number of apps, policies or scripts, target Entra ID groups, `All Devices` or
@@ -18,7 +19,9 @@ Built for interactive, delegated-user administration rather than unattended CI p
 [When to use this](https://m7kni.io/intune-assignments-manager/comparison/) for how it fits
 alongside the Intune admin centre and Graph PowerShell scripts.
 
-**Documentation:** <https://m7kni.io/intune-assignments-manager/>
+Follow the [setup guide](https://m7kni.io/intune-assignments-manager/getting-started/) to
+register the app in Microsoft Entra ID and deploy it on Cloudflare Pages, or
+[run it locally](#running-it-locally).
 
 ## How it works
 
