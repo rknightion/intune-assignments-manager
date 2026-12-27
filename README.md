@@ -62,7 +62,8 @@ flowchart LR
 
 ## Running it locally
 
-Requires [pnpm](https://pnpm.io/) and a Microsoft Entra ID app registration (see the
+Requires [Node.js](https://nodejs.org/) (>= 22.19; CI runs Node 26), [pnpm](https://pnpm.io/) (the
+version pinned in `package.json`) and a Microsoft Entra ID app registration (see the
 [authentication docs](https://m7kni.io/intune-assignments-manager/authentication/) for the
 redirect URI and delegated API permissions).
 
@@ -77,12 +78,15 @@ pnpm dev
 Other tasks via `just`:
 
 ```sh
+just setup      # install dependencies from pnpm-lock.yaml and run svelte-kit sync
 just build      # production build to .svelte-kit/cloudflare
 just typecheck  # TypeScript (tsc) and svelte-check
 just lint       # ESLint and Biome
 just fmt        # Prettier (in place)
+just fmt-check  # Prettier and justfile formatting checks
+just knip       # dead-export and unused-file detection
 just test       # Vitest contract suite
-just check      # full PR gate (fmt-check, lint, typecheck, knip, test)
+just check      # local check gate (fmt-check, lint, typecheck, knip, test; CI also runs just build)
 ```
 
 Run `just --list` for the complete task surface.

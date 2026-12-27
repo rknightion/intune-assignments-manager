@@ -43,7 +43,8 @@ test order and compatibility. For `review` or `code-review` use `pre-pr-review`.
 
 ## Task interface
 
-`just check` is the PR gate, but CI runs a separate build job, so a change is not proven until both
+`just check` is the local PR gate (`fmt-check`, `lint`, `typecheck`, `knip`, `test`), and CI also
+runs `just build` in `validate` (plus workflow checks), so a change is not proven until both
 `just check` and `just build` pass. There is no `just ci` recipe. `just test` runs the Vitest
 contract suite under `tests/`.
 

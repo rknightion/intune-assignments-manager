@@ -7,7 +7,8 @@
 The project uses Prettier for formatting. Run it before committing:
 
 ```bash
-pnpm format
+just fmt        # format in place
+just fmt-check  # verify Prettier and justfile formatting
 ```
 
 Configuration (from `.prettierrc`):
@@ -28,24 +29,19 @@ TypeScript is configured in strict mode with additional constraints:
 - Always type function return values for public APIs
 - Avoid `any` — use `unknown` and narrow with type guards
 
-Run the type checker:
+Run the type checker (`svelte-kit sync`, `tsc --noEmit` and strict `svelte-check`):
 
 ```bash
-pnpm check
+just typecheck
 ```
 
-### ESLint
+### Linting
 
-ESLint uses a flat config (`eslint.config.js`) with strict TypeScript rules:
+Linting runs both ESLint (`eslint.config.js` flat config with strict TypeScript rules) and Biome (`biome.json`, with `--error-on-warnings`):
 
 ```bash
-pnpm lint
+just lint
 ```
-
-> [!NOTE]
-> **Pre-existing warnings**
->
-> There are approximately 31 pre-existing ESLint warnings in the codebase (unused `_` variables in `{#each}` blocks, some `any` types). These are known and should not block your changes. Avoid introducing new warnings.
 
 ## Svelte 5 Runes
 
