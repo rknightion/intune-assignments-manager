@@ -193,7 +193,7 @@ importers:
         version: 5.32.0
       '@fontsource-variable/jetbrains-mono':
         specifier: ^6.0.0
-        version: 6.0.0
+        version: 6.0.1
       '@fontsource/geist-sans':
         specifier: ^6.0.0
         version: 6.0.0
@@ -661,8 +661,8 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
-  '@fontsource-variable/jetbrains-mono@6.0.0':
-    resolution: {integrity: sha512-AT+eaG6UbSPcSRfaavnNI7qQMYWUW8lZEOM88VXM5LnTjCyIcLEkQvq8SK2/tvMpSUnBB3m40Ac6WoqhVR4eXg==}
+  '@fontsource-variable/jetbrains-mono@6.0.1':
+    resolution: {integrity: sha512-pEUszzkFWBr/FrxImOcZTdfCiTFD1iZZzgQUfz78UpTJdCBpvJvixxseHjzBzlwPRW31JtKlJ8xT7jCurnUqOg==}
 
   '@fontsource/geist-sans@6.0.0':
     resolution: {integrity: sha512-P+rECDaDu6Pegp6eeSSjlJ6vW6xSuivyst8evOv19ds9NdRoxsKrDx4PIBIYJQgO7HnKBacRRHNbo+4xnS/ezg==}
@@ -2860,7 +2860,7 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@fontsource-variable/jetbrains-mono@6.0.0': {}
+  '@fontsource-variable/jetbrains-mono@6.0.1': {}
 
   '@fontsource/geist-sans@6.0.0': {}
 
