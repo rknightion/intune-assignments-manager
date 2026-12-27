@@ -13,6 +13,7 @@ import { getConfigPolicy, listConfigPolicies } from '#lib/graph/configurations';
 import { resolveGroupIdByName } from '#lib/graph/groups';
 import { isGraphId } from '#lib/graph/query';
 import { ensureFiltersLoaded } from '#lib/stores/filter-cache';
+import { resolveTargetName } from './assignments';
 import { mapWithConcurrency } from './concurrency';
 import { serializeCsv, unguardFormula } from './csv';
 
@@ -62,17 +63,10 @@ export function resolveTargetGroupName(
 	target: AssignmentTarget,
 	groupNames: Map<string, string>
 ): string {
-	switch (target['@odata.type']) {
-		case '#microsoft.graph.allDevicesAssignmentTarget':
-			return 'All Devices';
-		case '#microsoft.graph.allLicensedUsersAssignmentTarget':
-			return 'All Users';
-		case '#microsoft.graph.groupAssignmentTarget':
-		case '#microsoft.graph.exclusionGroupAssignmentTarget':
-			return groupNames.get(target.groupId) ?? `Unknown (${target.groupId})`;
-		default:
-			return 'Unknown';
-	}
+	return resolveTargetName(target, groupNames, {
+		unknownGroupLabel: (id) => `Unknown (${id})`,
+		unknownTargetLabel: 'Unknown'
+	});
 }
 
 function resolveTargetGroupId(target: AssignmentTarget): string {

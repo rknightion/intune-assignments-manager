@@ -12,9 +12,10 @@
 	import { resolveGroupNames } from '#lib/stores/group-cache';
 	import { ensureFiltersLoaded } from '#lib/stores/filter-cache';
 	import { getTargetKey, buildAssignmentTarget, buildExclusionTarget } from '#lib/graph/merge';
+	import { resolveTargetName } from '#lib/utils/assignments';
 	import { computeFullDiff } from '#lib/utils/diff';
 	import { AlertTriangle, ArrowRight } from 'lucide-svelte';
-	import type { AssignmentIntent, AssignmentTarget } from '#lib/types/graph';
+	import type { AssignmentIntent } from '#lib/types/graph';
 	import type {
 		AssignableItem,
 		WizardState,
@@ -153,7 +154,9 @@
 							itemId: item.id,
 							itemName: item.name,
 							itemType: item.type,
-							targetDisplayName: resolveTargetDisplayName(assignment.target, groupNames),
+							targetDisplayName: resolveTargetName(assignment.target, groupNames, {
+								unknownTargetLabel: 'Unknown'
+							}),
 							targetKey: key,
 							existingIntent: assignment.intent ?? null,
 							existingFilterId: assignment.target.deviceAndAppManagementAssignmentFilterId,
@@ -199,23 +202,6 @@
 			loadError = toFriendlyMessage(err);
 		} finally {
 			loading = false;
-		}
-	}
-
-	function resolveTargetDisplayName(
-		target: AssignmentTarget,
-		groupNames: Map<string, string>
-	): string {
-		switch (target['@odata.type']) {
-			case '#microsoft.graph.allDevicesAssignmentTarget':
-				return 'All Devices';
-			case '#microsoft.graph.allLicensedUsersAssignmentTarget':
-				return 'All Users';
-			case '#microsoft.graph.groupAssignmentTarget':
-			case '#microsoft.graph.exclusionGroupAssignmentTarget':
-				return groupNames.get(target.groupId) ?? target.groupId;
-			default:
-				return 'Unknown';
 		}
 	}
 

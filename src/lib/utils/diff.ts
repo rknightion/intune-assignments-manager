@@ -9,6 +9,7 @@ import type {
 import type { ConflictChoice, GroupTarget, FilterConfig } from '#lib/types/wizard';
 import type { AssignmentDiffResult, ItemDiff, DiffEntry, DiffStatus } from '#lib/types/diff';
 import { getTargetKey, buildAssignmentTarget, buildExclusionTarget } from '#lib/graph/merge';
+import { resolveTargetName } from '#lib/utils/assignments';
 
 export interface DiffItemParams {
 	itemId: string;
@@ -25,20 +26,6 @@ export interface DiffItemParams {
 	replaceIntents?: AssignmentIntent[];
 	replaceInclusions?: boolean;
 	replaceExclusions?: boolean;
-}
-
-function resolveDisplayName(target: AssignmentTarget, groupNames: Map<string, string>): string {
-	switch (target['@odata.type']) {
-		case '#microsoft.graph.allDevicesAssignmentTarget':
-			return 'All Devices';
-		case '#microsoft.graph.allLicensedUsersAssignmentTarget':
-			return 'All Users';
-		case '#microsoft.graph.groupAssignmentTarget':
-		case '#microsoft.graph.exclusionGroupAssignmentTarget':
-			return groupNames.get(target.groupId) ?? `Unknown (${target.groupId})`;
-		default:
-			return 'Unknown';
-	}
 }
 
 function getFilterInfo(
@@ -87,7 +74,10 @@ export function computeItemDiff(
 			intent: assignment.intent,
 			filterName: filterInfo.name,
 			filterMode: filterInfo.mode,
-			displayName: resolveDisplayName(assignment.target, params.groupNames),
+			displayName: resolveTargetName(assignment.target, params.groupNames, {
+				unknownGroupLabel: (id) => `Unknown (${id})`,
+				unknownTargetLabel: 'Unknown'
+			}),
 			isExclusion
 		});
 	}
