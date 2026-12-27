@@ -53,15 +53,6 @@ export class PermissionError extends GraphApiError {
 	}
 }
 
-/** @public Dispatches a user-friendly toast notification for a Graph API error. */
-export function notifyGraphError(error: unknown): void {
-	// Lazy import to avoid circular dependency at module load time
-	import('#lib/stores/notifications.svelte').then(({ notifyError }) => {
-		const message = toFriendlyMessage(error);
-		notifyError('Graph API Error', message);
-	});
-}
-
 export function toFriendlyMessage(error: unknown): string {
 	if (error instanceof RateLimitError) {
 		return `Microsoft Graph is rate limiting requests. Please wait ${error.retryAfterSeconds} seconds and try again.`;

@@ -189,20 +189,6 @@ Scopes are organized into four tiers, defined in `src/lib/auth/config.ts` and de
 
 Tier 1 scopes are requested at sign-in. Higher tiers are requested via incremental consent when the user navigates to a feature that requires them.
 
-### Feature-to-scope mapping
-
-The `getRequiredScopes(feature)` function maps route prefixes to the additional scopes they require:
-
-```typescript
-const FEATURE_PERMISSIONS: Record<string, readonly string[]> = {
-	'/devices/actions': [...TIER_3_SCOPES],
-	'/devices': [...TIER_2_SCOPES],
-	'/autopilot': [...TIER_4_SCOPES]
-};
-```
-
-Routes not listed only need Tier 1 scopes (already granted at sign-in). Entries are sorted by specificity (longest prefix first) so `/devices/actions` matches before `/devices`.
-
 ### PermissionTier type
 
 ```typescript
@@ -215,7 +201,7 @@ interface PermissionTier {
 }
 ```
 
-The `PERMISSION_TIERS` array and helper functions (`getTierForScope`, `getTierById`) are available from `src/lib/auth/permissions.ts` for building consent UIs.
+The `PERMISSION_TIERS` array is available from `src/lib/auth/permissions.ts` for building consent UIs.
 
 ## Auth Store
 

@@ -45,23 +45,6 @@ export const PERMISSION_TIERS: PermissionTier[] = [
 	}
 ];
 
-// ─── Feature → Scopes Map ──────────────────────────────────────────
-
-/**
- * Maps route prefixes to the additional scopes they require beyond Tier 1.
- * Routes not listed here only need Tier 1 scopes (granted at sign-in).
- */
-const FEATURE_PERMISSIONS: Record<string, readonly string[]> = {
-	'/devices/actions': [...TIER_3_SCOPES],
-	'/devices': [...TIER_2_SCOPES],
-	'/autopilot': [...TIER_4_SCOPES]
-};
-
-// Sorted entries by specificity (longest prefix first) for correct matching
-const FEATURE_ENTRIES = Object.entries(FEATURE_PERMISSIONS).sort(
-	(a, b) => b[0].length - a[0].length
-);
-
 // ─── Scope Descriptions ────────────────────────────────────────────
 
 /** Human-readable descriptions for permission scopes */
@@ -75,36 +58,3 @@ export const SCOPE_DESCRIPTIONS: Record<string, string> = {
 	'DeviceManagementManagedDevices.ReadWrite.All': 'Perform device actions (sync, restart, retire)',
 	'DeviceManagementServiceConfig.Read.All': 'View Autopilot device and deployment profile data'
 };
-
-// ─── Utility Functions ─────────────────────────────────────────────
-
-/**
- * @public
- * Returns the scopes required for a given feature route.
- * Returns an empty array for routes that only need Tier 1 (sign-in) scopes.
- */
-export function getRequiredScopes(feature: string): string[] {
-	for (const [prefix, scopes] of FEATURE_ENTRIES) {
-		if (feature === prefix || feature.startsWith(prefix + '/') || feature.startsWith(prefix)) {
-			return [...scopes];
-		}
-	}
-	return [];
-}
-
-/**
- * @public
- * Returns the PermissionTier that contains the given scope,
- * or undefined if the scope is not in any tier.
- */
-export function getTierForScope(scope: string): PermissionTier | undefined {
-	return PERMISSION_TIERS.find((tier) => tier.scopes.includes(scope));
-}
-
-/**
- * @public
- * Returns the PermissionTier for a given tier ID.
- */
-export function getTierById(id: number): PermissionTier | undefined {
-	return PERMISSION_TIERS.find((tier) => tier.id === id);
-}

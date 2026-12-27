@@ -123,32 +123,6 @@
 			}
 		},
 		{
-			"includes": ["src/lib/graph/errors.ts"],
-			"linter": {
-				"rules": {
-					"style": {
-						"noRestrictedImports": {
-							"level": "error",
-							"options": {
-								"paths": {
-									"#lib/graph/client": {
-										"importNames": ["createGraphClient"],
-										"message": "Use getGraphClient() from #lib/stores/graph instead of createGraphClient()."
-									}
-								},
-								"patterns": [
-									{
-										"group": ["#lib/components/*", "#lib/auth/*", "$app/*"],
-										"message": "src/lib/graph/ must stay decoupled from UI components, auth, and SvelteKit $app."
-									}
-								]
-							}
-						}
-					}
-				}
-			}
-		},
-		{
 			"includes": ["src/lib/utils/**"],
 			"linter": {
 				"rules": {

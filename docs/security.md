@@ -126,7 +126,7 @@ The app does not collect analytics, telemetry, or usage data, and there is no ba
 to (see [Authentication - Security Model](authentication.md#security-model) and the
 [FAQ](faq.md#general)). Any logging that does happen -- browser console output during
 development, or errors surfaced via the notification system (see [Graph API Client -
-notifyGraphError](https://github.com/rknightion/intune-assignments-manager/blob/main/development/graph-client.md#notifygrapherrorerror)) -- stays local to your
+toFriendlyMessage](https://github.com/rknightion/intune-assignments-manager/blob/main/development/graph-client.md#tofriendlymessageerror)) -- stays local to your
 browser and is never transmitted. Graph API error responses rendered in the UI can include
 tenant-specific identifiers (app names, group names, object IDs) as part of normal error
 messages; treat browser console output and screenshots of error states as potentially
