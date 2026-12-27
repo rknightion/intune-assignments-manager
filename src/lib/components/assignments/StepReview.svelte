@@ -275,7 +275,7 @@
 		<button
 			type="button"
 			onclick={detectConflicts}
-			class="text-ember mt-2 text-sm font-medium underline"
+			class="text-ember mt-2 inline-flex min-h-6 items-center text-sm font-medium underline"
 		>
 			Try again
 		</button>

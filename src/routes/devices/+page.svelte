@@ -310,7 +310,7 @@
 					<div class="border-border bg-surface/95 sticky top-12 z-10 border-b backdrop-blur-sm">
 						<div class="flex items-center gap-3 px-4 py-2">
 							<!-- Select all checkbox -->
-							<label class="flex cursor-pointer items-center gap-2">
+							<label class="flex min-h-6 cursor-pointer items-center gap-2">
 								<input
 									type="checkbox"
 									aria-label="Select all devices"

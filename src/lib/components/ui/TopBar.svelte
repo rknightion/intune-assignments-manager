@@ -26,7 +26,10 @@
 						{#if i === breadcrumbs.length - 1}
 							<span class="text-ink font-medium" aria-current="page">{crumb.label}</span>
 						{:else if crumb.href}
-							<a href={crumb.href} class="text-muted hover:text-ink transition-colors">
+							<a
+								href={crumb.href}
+								class="text-muted hover:text-ink inline-flex min-h-6 items-center transition-colors"
+							>
 								{crumb.label}
 							</a>
 						{:else}
