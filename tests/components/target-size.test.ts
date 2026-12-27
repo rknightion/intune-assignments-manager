@@ -203,6 +203,8 @@ describe('WCAG 2.2 target size minimum (>= 24x24px)', () => {
 						title: 'Updated',
 						message: 'Saved',
 						persistent: false,
+						paused: false,
+						durationMs: 5000,
 						createdAt: 0
 					},
 					onDismiss: () => {}
