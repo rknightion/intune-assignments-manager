@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import type { IconComponent } from '#lib/types/ui';
 import { Monitor, Smartphone, TabletSmartphone, Laptop } from 'lucide-svelte';
 import type {
 	ComplianceState,
@@ -11,8 +12,7 @@ import type {
 
 export interface DeviceTypeInfo {
 	label: string;
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	icon: any;
+	icon: IconComponent;
 }
 
 // Map operatingSystem string to icon + label

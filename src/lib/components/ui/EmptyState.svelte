@@ -1,10 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { IconComponent } from '#lib/types/ui';
 
 	interface Props {
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any
-		icon: any;
+		icon: IconComponent;
 		title: string;
 		description?: string;
 		action?: Snippet;

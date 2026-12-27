@@ -4,21 +4,13 @@
 	import Button from '#lib/components/ui/Button.svelte';
 	import ConfirmDialog from '#lib/components/ui/ConfirmDialog.svelte';
 	import { TIER_3_SCOPES } from '#lib/auth/config';
+	import { DEVICE_ACTION_ICONS } from '#lib/utils/device-actions';
 	import { DEVICE_ACTIONS } from '#lib/utils/device-types';
 	import { executeDeviceAction } from '#lib/graph/devices';
 	import { getGraphClient } from '#lib/stores/graph';
 	import { notifySuccess, notifyError } from '#lib/stores/notifications.svelte';
 	import type { DeviceAction, DeviceActionInfo } from '#lib/types/device';
-	import {
-		RefreshCw,
-		RotateCcw,
-		Lock,
-		Power,
-		Trash2,
-		AlertTriangle,
-		UserMinus,
-		KeyRound
-	} from 'lucide-svelte';
+	import { AlertTriangle } from 'lucide-svelte';
 
 	interface Props {
 		deviceId: string;
@@ -48,17 +40,6 @@
 	});
 
 	const typedConfirmationMatch = $derived(typedConfirmation === deviceName);
-
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	const ACTION_ICONS: Record<DeviceAction, any> = {
-		syncDevice: RefreshCw,
-		rebootNow: RotateCcw,
-		remoteLock: Lock,
-		shutDown: Power,
-		resetPasscode: KeyRound,
-		retire: UserMinus,
-		wipe: Trash2
-	};
 
 	const nonDestructive = DEVICE_ACTIONS.filter((a) => !a.destructive);
 	const destructive = DEVICE_ACTIONS.filter((a) => a.destructive);
@@ -116,7 +97,7 @@
 				<Button
 					variant={actionInfo.action === 'syncDevice' ? 'primary' : 'secondary'}
 					size="sm"
-					icon={ACTION_ICONS[actionInfo.action]}
+					icon={DEVICE_ACTION_ICONS[actionInfo.action]}
 					loading={loadingAction === actionInfo.action}
 					disabled={loadingAction !== null && loadingAction !== actionInfo.action}
 					onclick={() => requestAction(actionInfo)}
@@ -133,7 +114,7 @@
 				<Button
 					variant="destructive"
 					size="sm"
-					icon={ACTION_ICONS[actionInfo.action]}
+					icon={DEVICE_ACTION_ICONS[actionInfo.action]}
 					loading={loadingAction === actionInfo.action}
 					disabled={loadingAction !== null && loadingAction !== actionInfo.action}
 					onclick={() => requestAction(actionInfo)}

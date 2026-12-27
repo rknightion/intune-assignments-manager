@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import type { IconComponent } from '#lib/types/ui';
 import { Monitor, Smartphone, TabletSmartphone, ShieldAlert } from 'lucide-svelte';
 
 // ─── Types ──────────────────────────────────────────────────────────
@@ -7,8 +8,7 @@ import { Monitor, Smartphone, TabletSmartphone, ShieldAlert } from 'lucide-svelt
 export interface CompliancePlatformInfo {
 	label: string;
 	platform: string;
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	icon: any;
+	icon: IconComponent;
 }
 
 // ─── Platform Mapping ───────────────────────────────────────────────

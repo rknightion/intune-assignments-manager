@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import type { IconComponent } from '#lib/types/ui';
 import { Monitor, Smartphone, TabletSmartphone, Settings } from 'lucide-svelte';
 
 export interface ProfileTypeInfo {
 	label: string;
 	technology: string;
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	icon: any;
+	icon: IconComponent;
 }
 
 const DEFAULT_PROFILE_TYPE: ProfileTypeInfo = {
@@ -15,8 +15,7 @@ const DEFAULT_PROFILE_TYPE: ProfileTypeInfo = {
 	icon: Settings
 };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const PLATFORM_MAP: Record<string, { label: string; icon: any }> = {
+const PLATFORM_MAP: Record<string, { label: string; icon: IconComponent }> = {
 	windows10: { label: 'Windows', icon: Monitor },
 	windows10AndLater: { label: 'Windows', icon: Monitor },
 	macOS: { label: 'macOS', icon: Monitor },

@@ -1,13 +1,13 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <script lang="ts">
 	import { browser } from '$app/env';
+	import type { IconComponent } from '#lib/types/ui';
 
 	interface Props {
 		label: string;
 		value: number | string;
 		detail?: string;
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any
-		icon: any;
+		icon: IconComponent;
 	}
 
 	const { label, value, detail, icon: Icon }: Props = $props();

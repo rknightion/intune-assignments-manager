@@ -1,23 +1,11 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <script lang="ts">
 	import Button from '#lib/components/ui/Button.svelte';
-	import { getActionInfo } from '#lib/utils/device-actions';
+	import { DEVICE_ACTION_ICONS, getActionInfo } from '#lib/utils/device-actions';
 	import { executeBulkDeviceActions } from '#lib/graph/device-actions';
 	import { getGraphClient } from '#lib/stores/graph';
 	import type { DeviceAction, BulkActionProgress } from '#lib/types/device';
-	import {
-		RefreshCw,
-		RotateCcw,
-		Lock,
-		Power,
-		Trash2,
-		UserMinus,
-		KeyRound,
-		AlertTriangle,
-		CheckCircle2,
-		XCircle,
-		RotateCw
-	} from 'lucide-svelte';
+	import { AlertTriangle, CheckCircle2, XCircle, RotateCw } from 'lucide-svelte';
 
 	interface DeviceTarget {
 		id: string;
@@ -33,17 +21,6 @@
 
 	const { open, action, devices, onClose }: Props = $props();
 
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	const ACTION_ICONS: Record<DeviceAction, any> = {
-		syncDevice: RefreshCw,
-		rebootNow: RotateCcw,
-		remoteLock: Lock,
-		shutDown: Power,
-		resetPasscode: KeyRound,
-		retire: UserMinus,
-		wipe: Trash2
-	};
-
 	type Phase = 'confirm' | 'progress' | 'results';
 
 	let phase = $state<Phase>('confirm');
@@ -54,7 +31,7 @@
 	let typedActionName = $state('');
 
 	const actionInfo = $derived(getActionInfo(action));
-	const ActionIcon = $derived(ACTION_ICONS[action] ?? AlertTriangle);
+	const ActionIcon = $derived(DEVICE_ACTION_ICONS[action] ?? AlertTriangle);
 	const isDestructive = $derived(actionInfo.destructive);
 	const isLargeBatch = $derived(devices.length >= 10);
 

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import type { IconComponent } from '#lib/types/ui';
 import { Shield, Flame, Lock, Radar, ShieldOff, UserCheck } from 'lucide-svelte';
 import type { EndpointSecurityCategory } from '#lib/types/security';
 
@@ -10,8 +11,7 @@ export interface SecurityCategoryInfo {
 	templateFamily: string;
 	label: string;
 	description: string;
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	icon: any;
+	icon: IconComponent;
 }
 
 // ─── Category Mapping ──────────────────────────────────────────────
