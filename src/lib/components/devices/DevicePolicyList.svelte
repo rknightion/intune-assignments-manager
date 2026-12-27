@@ -60,10 +60,10 @@
 		</div>
 
 		{#each policies as policy, i (getPolicyId(policy, i))}
-			{@const policyId = getPolicyId(policy, i)}
-			{@const stateInfo = getPolicyStateInfo(policy.state)}
-			{@const isExpanded = expandedIds.has(policyId)}
-			{@const hasSettings = policy.settingStates.length > 0}
+			{const policyId = $derived(getPolicyId(policy, i))}
+			{const stateInfo = $derived(getPolicyStateInfo(policy.state))}
+			{const isExpanded = $derived(expandedIds.has(policyId))}
+			{const hasSettings = $derived(policy.settingStates.length > 0)}
 
 			<!-- Policy row -->
 			<button
@@ -118,7 +118,7 @@
 						</thead>
 						<tbody>
 							{#each policy.settingStates as setting, si (si)}
-								{@const settingStateInfo = getPolicyStateInfo(setting.state)}
+								{const settingStateInfo = $derived(getPolicyStateInfo(setting.state))}
 								<tr class="border-border border-t">
 									<td class="text-ink py-2 pr-4">
 										{setting.settingName ?? 'Unknown Setting'}

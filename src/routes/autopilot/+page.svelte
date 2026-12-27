@@ -249,9 +249,9 @@
 							</div>
 
 							{#each filteredDevices as device, i (device.id)}
-								{@const enrollBadge = getEnrollmentBadge(device.enrollmentState)}
-								{@const profileBadge = getProfileAssignmentBadge(
-									device.deploymentProfileAssignmentStatus
+								{const enrollBadge = $derived(getEnrollmentBadge(device.enrollmentState))}
+								{const profileBadge = $derived(
+									getProfileAssignmentBadge(device.deploymentProfileAssignmentStatus)
 								)}
 								<a
 									href="/autopilot/devices/{device.id}"

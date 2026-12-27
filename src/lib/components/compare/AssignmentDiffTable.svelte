@@ -72,7 +72,7 @@
 			</thead>
 			<tbody>
 				{#each diffs as diff, i (`${diff.targetDisplayName}-${i}`)}
-					{@const style = statusStyles[diff.status]}
+					{const style = $derived(statusStyles[diff.status])}
 					<tr class="{style.row} border-border border-b transition-colors last:border-b-0">
 						<td class="px-4 py-3 text-sm">
 							<div class="flex items-center gap-2">

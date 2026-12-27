@@ -13,8 +13,8 @@
 <nav aria-label="Wizard progress">
 	<ol class="flex items-center gap-2">
 		{#each steps as step, i (step.id)}
-			{@const isCompleted = i < currentStepIndex}
-			{@const isCurrent = i === currentStepIndex}
+			{const isCompleted = $derived(i < currentStepIndex)}
+			{const isCurrent = $derived(i === currentStepIndex)}
 			<li
 				class="flex flex-1 flex-col items-center gap-1.5"
 				aria-current={isCurrent ? 'step' : undefined}

@@ -66,7 +66,7 @@
 
 <div class="flex flex-wrap items-center gap-2">
 	{#each filters as filter (filter.id)}
-		{@const Icon = filter.icon}
+		{const Icon = $derived(filter.icon)}
 		<button
 			type="button"
 			onclick={() => onfilter(filter.id)}

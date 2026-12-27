@@ -293,7 +293,7 @@
 		<h3 class="text-ink mb-3 text-sm font-semibold">Assignment Intent</h3>
 		<div class="space-y-3">
 			{#each intentOptions as option (option.value)}
-				{@const isSelected = intent === option.value}
+				{const isSelected = $derived(intent === option.value)}
 				<label
 					class="focus-within:outline-accent flex cursor-pointer items-start gap-3 rounded-lg border px-4 py-3 transition-colors focus-within:outline-2 focus-within:outline-offset-2 {isSelected
 						? 'border-accent bg-accent-light ring-accent ring-1'

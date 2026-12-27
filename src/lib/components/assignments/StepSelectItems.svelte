@@ -775,8 +775,8 @@
 		{:else}
 			<div class="border-border max-h-96 overflow-y-auto rounded-lg border">
 				{#each filteredApps as app (app.id)}
-					{@const typeInfo = getAppTypeInfo(app['@odata.type'])}
-					{@const Icon = typeInfo.icon}
+					{const typeInfo = $derived(getAppTypeInfo(app['@odata.type']))}
+					{const Icon = $derived(typeInfo.icon)}
 					<label
 						class="border-border hover:bg-canvas flex cursor-pointer items-center gap-3 border-b px-4 py-2.5 last:border-b-0"
 					>
@@ -862,8 +862,8 @@
 		{:else}
 			<div class="border-border max-h-96 overflow-y-auto rounded-lg border">
 				{#each filteredProfiles as profile (profile.id)}
-					{@const typeInfo = getProfileTypeInfo(profile.platforms, profile.technologies)}
-					{@const Icon = typeInfo.icon}
+					{const typeInfo = $derived(getProfileTypeInfo(profile.platforms, profile.technologies))}
+					{const Icon = $derived(typeInfo.icon)}
 					<label
 						class="border-border hover:bg-canvas flex cursor-pointer items-center gap-3 border-b px-4 py-2.5 last:border-b-0"
 					>
@@ -942,8 +942,8 @@
 		{:else}
 			<div class="border-border max-h-96 overflow-y-auto rounded-lg border">
 				{#each filteredCompliance as policy (policy.id)}
-					{@const platformInfo = getCompliancePlatformInfo(policy['@odata.type'])}
-					{@const Icon = platformInfo.icon}
+					{const platformInfo = $derived(getCompliancePlatformInfo(policy['@odata.type']))}
+					{const Icon = $derived(platformInfo.icon)}
 					<label
 						class="border-border hover:bg-canvas flex cursor-pointer items-center gap-3 border-b px-4 py-2.5 last:border-b-0"
 					>
@@ -1022,10 +1022,10 @@
 		{:else}
 			<div class="border-border max-h-96 overflow-y-auto rounded-lg border">
 				{#each filteredSecurity as policy (policy.id)}
-					{@const categoryInfo = getSecurityCategoryInfo(
-						policy.templateReference?.templateFamily ?? ''
+					{const categoryInfo = $derived(
+						getSecurityCategoryInfo(policy.templateReference?.templateFamily ?? '')
 					)}
-					{@const Icon = categoryInfo?.icon ?? Package}
+					{const Icon = $derived(categoryInfo?.icon ?? Package)}
 					<label
 						class="border-border hover:bg-canvas flex cursor-pointer items-center gap-3 border-b px-4 py-2.5 last:border-b-0"
 					>

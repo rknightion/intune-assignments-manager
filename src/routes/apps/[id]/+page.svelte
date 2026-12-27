@@ -396,7 +396,7 @@
 				<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 					<div class="flex items-center gap-4">
 						{#if appTypeInfo}
-							{@const TypeIcon = appTypeInfo.icon}
+							{const TypeIcon = $derived(appTypeInfo.icon)}
 							<div
 								class="bg-accent-light flex h-12 w-12 shrink-0 items-center justify-center rounded-xl"
 							>
