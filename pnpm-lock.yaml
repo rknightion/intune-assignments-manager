@@ -193,10 +193,10 @@ importers:
         version: 5.32.0
       '@fontsource-variable/jetbrains-mono':
         specifier: ^6.0.0
-        version: 6.0.1
+        version: 6.0.2
       '@fontsource/geist-sans':
         specifier: ^6.0.0
-        version: 6.0.1
+        version: 6.0.2
       lucide-svelte:
         specifier: ^1.0.0
         version: 1.0.1(svelte@5.64.0(@typescript-eslint/types@8.79.0))
@@ -628,11 +628,11 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
-  '@fontsource-variable/jetbrains-mono@6.0.1':
-    resolution: {integrity: sha512-pEUszzkFWBr/FrxImOcZTdfCiTFD1iZZzgQUfz78UpTJdCBpvJvixxseHjzBzlwPRW31JtKlJ8xT7jCurnUqOg==}
+  '@fontsource-variable/jetbrains-mono@6.0.2':
+    resolution: {integrity: sha512-ZtMKYw/1Ls+hGmccjoLraPvM+sYCSMZx5A57ULC6aQJ+ppp1QWZGbas/7rz6a9FOJb6f/FvQBf3rKf/N90eWxw==}
 
-  '@fontsource/geist-sans@6.0.1':
-    resolution: {integrity: sha512-YkQHpLBwA9ZMkLikY2Hjr6EZtdeXD2flkac911w2PPRc0Ht/qXdHGvQN1TPfQBaw0oIPwF8VbpNP+G0EuIZQ7Q==}
+  '@fontsource/geist-sans@6.0.2':
+    resolution: {integrity: sha512-9WdSrC/JfCLGy0XVuvaqmRpddYm1RQ1yVKZO+rfQMaU49HlMgb3/fG+LQjhUKHTsZ2jnli0Xbl5IhR3a5Uco0w==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -2678,9 +2678,9 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@fontsource-variable/jetbrains-mono@6.0.1': {}
+  '@fontsource-variable/jetbrains-mono@6.0.2': {}
 
-  '@fontsource/geist-sans@6.0.1': {}
+  '@fontsource/geist-sans@6.0.2': {}
 
   '@humanfs/core@0.19.2':
     dependencies:
