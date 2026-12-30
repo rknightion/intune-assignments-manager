@@ -36,7 +36,7 @@ jobs:
           persist-credentials: false
 
       - name: Check the docs
-        uses: rknightion/.github/.github/actions/docs-check@5219cef42be4ef05913f17b3a601b6abf7e1f003 # v1.69.13
+        uses: rknightion/.github/.github/actions/docs-check@a37844e40995d68bfcbe040c026960ef7bf65179 # v1.70.2
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
@@ -85,14 +85,14 @@ jobs:
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
-    uses: rknightion/.github/.github/workflows/privacy-sweep.yml@5219cef42be4ef05913f17b3a601b6abf7e1f003 # v1.69.13
+    uses: rknightion/.github/.github/workflows/privacy-sweep.yml@a37844e40995d68bfcbe040c026960ef7bf65179 # v1.70.2
 
   dependency-review:
     if: github.event_name == 'pull_request'
     permissions:
       contents: read # compares dependency changes in the pull request
       pull-requests: write # posts the dependency review summary
-    uses: rknightion/.github/.github/workflows/dependency-review.yml@5219cef42be4ef05913f17b3a601b6abf7e1f003 # v1.69.13
+    uses: rknightion/.github/.github/workflows/dependency-review.yml@a37844e40995d68bfcbe040c026960ef7bf65179 # v1.70.2
 
   # zizmor fails a pull request on any finding (enforce); push runs upload SARIF instead.
   zizmor:
@@ -100,7 +100,7 @@ jobs:
       contents: read
       security-events: write
       actions: read
-    uses: rknightion/.github/.github/workflows/zizmor.yml@5219cef42be4ef05913f17b3a601b6abf7e1f003 # v1.69.13
+    uses: rknightion/.github/.github/workflows/zizmor.yml@a37844e40995d68bfcbe040c026960ef7bf65179 # v1.70.2
     with:
       enforce: true
 
